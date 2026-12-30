@@ -97,9 +97,12 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 ### Equipment
 
 1. Every tool is built from two primitives: targeting (one pile or an area) and activation (one use per click with a cooldown, or continuous while held).
-2. Tweezers collect one pluck per click. Other click tools, such as a broom, use the same primitive.
+2. Tweezers collect one pluck per click. Other click tools, such as the lint roller, use the same primitive.
 3. The right mouse button does nothing in Phase 1. Secondary actions are designed in the Phase 2 equipment spec.
 4. The container's fill never changes movement speed.
+5. A tool always performs its motion when used, on a pile or not; it collects only when the crosshair is filled.
+6. The lint roller is the tier 2 tool: an area tool used per click whose hair visibly builds up on the roll.
+7. Upgrades apply to every tool or to one named tool. Each tool's attributes (amount per use, reach, area) can be upgraded separately, for example `Bigger Tweezers` taking 4 hair per pinch instead of 2.
 
 ### Economy
 
@@ -108,6 +111,8 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 3. The game keeps running while the pantry panel is open.
 4. Purchases are permanent; nothing sells back.
 5. The pantry is a cabinet next to the garbage bin, used from outside.
+6. The pantry sells from a market of offers. Each kind of offer is a plug-in with a price per level and an outcome, and a new offer joins the market with no change to the market or the pantry.
+7. Every playground offer costs 1 coin per level, for development.
 
 ### Saves
 
@@ -115,7 +120,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 ### Audio
 
-1. Every player action has a sound through one cue framework: footsteps, jumps and landings, collecting, container warnings, depositing, purchases and rejections, and panels.
+1. Every player action has a sound through one cue framework: footsteps, jumps and landings, every tool use, collecting, container warnings, depositing, purchases and rejections, and panels.
 2. In Phase 1 every tool shares one collection sound; each tool can get its own later by configuration.
 3. Phase 1 sounds are generated placeholders; final audio replaces them in Phase 6.
 

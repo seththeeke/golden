@@ -16,7 +16,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | `COL-1` | `Loadout.Equipped`, `EquipmentEquipped`, `Loadout.Grant`, `GameDefinition.Equipment` | Equipment display and commands |
 | `CTR-1` | `ContainerSystem` (`Current`, `ContentsHair`, `CapacityHair`, `FillFraction`, `DevFill`, `Empty`, `Replace`), `ContainerChanged`, `GameDefinition.Containers` | Container display and commands |
 | `ECO-1` | `EconomySystem.BalanceCoins`, `DevAddCoins`, `DevSetCoins`, `BalanceChanged`, `CoinFormat.Format`, `EconomyDefinition.CurrencyName` | Coins display and commands |
-| `UPG-2` | `PurchaseSystem.DevSetUpgradeLevel`, `GameDefinition.Upgrades` | Pantry commands |
+| `UPG-1` | `MarketSystem.DevGrantFree(CatalogItemId)`, `MarketSystem.Level`, `GameDefinition.Market` | Pantry commands |
 | `SAVE-1` | `SaveMapper.ToSave`, `SaveJson.Serialize` | State inspector |
 | `SAVE-2` | `GameServices.SaveStorage` | Service list |
 | `HAIR-2` | `GameRoot.ZoneRegistry`, `HairZoneRegistry.TryGetZone(Collider, out ZoneId)` | Zone labels, `Clear aimed zone` |
@@ -86,7 +86,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 3. Service list (`View` / `Toggle service list`): one line per service in `GameServices` as `<property name>: <implementation type name>, <Status.Detail>`. Off at start.
 4. FPS overlay (`View` / `Toggle FPS`): top right under the playtime, `<fps> FPS  worst <ms> ms` over the last 2 s, refreshed every 0.5 s. Off at start.
 5. Hide all presentation (`View` / `Toggle presentation`): disables every enabled `MonoBehaviour` in the loaded scenes whose type is in assembly `Golden.Presentation`, remembering them; toggling again re-enables exactly those. Every `Golden.Presentation` component hides every renderer, particle system, audio source and light it created or owns in `OnDisable` and restores them in `OnEnable`. Developer tools may search the scene; gameplay code never does.
-6. `HUD-3` commands: `Pantry` / `Max all upgrades` (`DevSetUpgradeLevel` to max for each), `Pantry` / `Reset upgrades` (to 0), and the toggles above.
+6. `HUD-3` commands: `Pantry` / `Grant everything` (`DevGrantFree` on each offer until it is at its maximum), and the toggles above.
 
 ## 4. Types
 

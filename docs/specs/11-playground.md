@@ -16,7 +16,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 | `COL-2` | `CollectionSystem.Collect(in CollectionRequest)`, `CooldownRemainingSeconds`, `EndHold()`, `Loadout.Equip`, `Loadout.Equipped` | Collection steps |
 | `CTR-1` | `ContainerSystem.SpaceHair` | `collectUntilFull` |
 | `ECO-1` | `EconomySystem.Deposit()` | `interact garbage-bin` |
-| `UPG-2` | `PurchaseSystem.Purchase(CatalogItemId)` | `buy` |
+| `UPG-1` | `MarketSystem.Purchase(CatalogItemId)` | `buy` |
 | `UPG-3` | `PantryPanel.Open()`, `ClickBuy(CatalogItemId)`, `Close()` | `buy` in PlayMode |
 | `SAVE-3` | `SaveSystem.SaveNow(SaveTrigger)`, `SaveLoader.Load`, `SaveMapper.ToSave`, `SaveJson.Serialize` | `saveAndReload`, `expect` |
 | `SAVE-4` | `DeleteSaveCommand` behavior: `Delete(slot)` then scene reload | `newGame` in PlayMode |
@@ -94,12 +94,12 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 2. `walkTo zone pg-pile-04`; `target pg-pile-04`; `measureRate tweezers`; `click 20`; `expect container.contentsHair == 40`.
 3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`.
 4. `interact garbage-bin`; `expect wallet.balanceCoins == 10`; `expect container.contentsHair == 0`.
-5. `buy handheld-vacuum`; `expect loadout.equipped == handheld-vacuum`; `expect wallet.balanceCoins == 0`.
-6. `target pg-pile-04`; `hold 2`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`.
-7. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate vacuum`; `hold 2`; `expectRatio vacuum tweezers 3.5`.
+5. `buy lint-roller`; `expect loadout.equipped == lint-roller`; `expect wallet.balanceCoins == 9`.
+6. `target pg-pile-04`; `click 9`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`.
+7. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate lint-roller`; `click 10`; `expectRatio lint-roller tweezers 1.75`.
 8. `saveAndReload`.
 
-With the playground values, tweezers collect 8 hair per second at their fastest click rate and the handheld vacuum 30, a ratio of 3.75.
+With the playground values, tweezers collect 8 hair per second at their fastest click rate and the lint roller 15, a ratio of 1.875.
 
 ### 3.7 Phase 1 Sign-off
 
@@ -107,7 +107,7 @@ The owner plays from a new save in the Editor without opening the developer pane
 
 1. Within the first minute it is clear what to do, and that the hair ring keeps the player in.
 2. Plucking with tweezers feels slow in a funny way, not a tedious way.
-3. The jump from tweezers to the handheld vacuum feels big.
+3. The jump from tweezers to the lint roller feels big.
 4. The container warnings, seen and heard, arrive before a full bag stops play.
 5. The walk to the bin is short enough not to feel like a chore.
 6. The room visibly looks cleaner after 5 minutes.
@@ -206,7 +206,7 @@ The playground balance is the sum of the specs' configuration sections:
 | Four tools | `docs/specs/05-collection-and-equipment.md` section 5 |
 | Two containers, warnings | `docs/specs/06-container.md` section 5 |
 | 10 hair per coin, 0 starting coins | `docs/specs/07-economy-and-disposal.md` section 5 |
-| Four upgrades, eight pantry items | `docs/specs/08-pantry-and-upgrades.md` section 5 |
+| Five market offers at 1 coin each | `docs/specs/08-pantry-and-upgrades.md` section 5 |
 | Save slot, autosave every 60 s | `docs/specs/09-persistence.md` section 5 |
 | HUD timings and colors | `docs/specs/10-hud-and-devtools.md` section 5 |
 | Cue bank and stride | `docs/specs/12-audio-feedback.md` section 5 |

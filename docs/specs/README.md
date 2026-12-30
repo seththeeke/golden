@@ -11,10 +11,10 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `02-player-controller.md` | `PLR` | 0 | Input actions, walk, sprint, jump, look, pause | Approved |
 | `03-interaction.md` | `INT` | 1 | Focus ray, prompts, press to interact | Draft |
 | `04-hair-world.md` | `HAIR` | 1 | Hair zones, rooms, removal, cleanliness, authoring, placeholder piles | Draft |
-| `05-collection-and-equipment.md` | `COL` | 1 | Loadout, click and hold tools, targeted and area collection, four tools, placeholder effects | Draft |
+| `05-collection-and-equipment.md` | `COL` | 1 | Loadout, click and hold tools, targeted and area collection, tweezers, lint roller and two vacuums, placeholder effects | Draft |
 | `06-container.md` | `CTR` | 1 | Capacity, warnings, held container | Draft |
 | `07-economy-and-disposal.md` | `ECO` | 1 | Wallet, deposit, payout with carry, garbage bin | Draft |
-| `08-pantry-and-upgrades.md` | `UPG` | 1 | Catalog, purchases, stat upgrades, pantry panel | Draft |
+| `08-pantry-and-upgrades.md` | `UPG` | 1 | Pluggable market of offers, stat, tool and container plug-ins, pantry panel | Draft |
 | `09-persistence.md` | `SAVE` | 1 | Save schema v1, atomic storage, backup, migration, autosave | Draft |
 | `10-hud-and-devtools.md` | `HUD` | 1 | HUD, developer panel, overlays, presentation toggle | Draft |
 | `11-playground.md` | `PG` | 1 | Starting clearing, layout, balance profile, scenarios, smoke gate, Phase 1 acceptance | Draft |
@@ -28,8 +28,9 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 |---|---|
 | 0. Foundation | `FND-1`, `FND-2`, `FND-3`, `FND-4`, `ARC-1`, `ARC-2`, `PLR-1`, `PLR-2` |
 | 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
-| 1b. Upgrade and save | `PLR-3`, `HUD-2`, `COL-5`, `CTR-3`, `UPG-1`, `UPG-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `UPG-3`, `SAVE-4`, `SND-1`, `SND-2`, `HUD-3` |
-| 1c. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
+| 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2` |
+| 1c. Pause, tools and save | `PLR-3`, `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
+| 1d. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 
 Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds pause, the developer panel, the other three tools, the second container, upgrades and saves; after `UPG-3` the upgrade loop is playable, and after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them.
 
