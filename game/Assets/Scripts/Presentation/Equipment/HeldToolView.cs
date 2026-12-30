@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Equipment
 {
-    /// <summary>Two placeholder hands and the equipped tool's model in view, with the pinch and push of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4).</summary>
+    /// <summary>The first-person hands and the equipped tool's model in view, with the pinch and push of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4, docs/specs/22-art-pipeline.md section 6).</summary>
     public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     {
         private const float OpenYawDegrees = 3f;
@@ -18,15 +18,17 @@ namespace Golden.Presentation.Equipment
         private const float OpenSeconds = 0.08f;
         private const float PushMeters = 0.05f;
         private const float PushSeconds = 0.12f;
-        private const float ArmThickness = 0.006f;
-        private const float ArmLength = 0.16f;
         private const float FallbackSize = 0.1f;
+        private const float FullBlendShape = 100f;
+        private const string LogCategory = "Equipment";
+        private const string PinchShape = "Pinch";
 
         [SerializeField] private ToolVisualCatalog? catalog;
-        [SerializeField] private Material? skinMaterial;
+        [SerializeField] private GameObject? handsModel;
+        [SerializeField] private GameObject? tweezersModel;
         [SerializeField] private Material? toolMaterial;
 
-        private readonly List<MeshRenderer> _renderers = new List<MeshRenderer>();
+        private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
         private IDisposable? _equipped;
         private Transform? _model;
@@ -37,6 +39,9 @@ namespace Golden.Presentation.Equipment
         private GameObject? _fallback;
         private Transform? _fallbackTip;
         private Transform? _tip;
+        private Transform? _rightHand;
+        private SkinnedMeshRenderer? _gripSkin;
+        private int _pinchShape = -1;
         private bool _showsTweezers;
         private float _armYaw = OpenYawDegrees;
         private bool _pinching;
@@ -53,10 +58,18 @@ namespace Golden.Presentation.Equipment
         /// <summary>The right tweezers arm's current yaw: 3 open, -2.1 closed.</summary>
         public float ArmYawDegrees => _armYaw;
 
+        /// <summary>The right hand's <c>Pinch</c> blend shape weight: 0 with the arms open, 100 closed; -1 when the hands model has no such shape.</summary>
+        public float PinchWeight => _gripSkin == null || _pinchShape < 0 ? -1f : _gripSkin.GetBlendShapeWeight(_pinchShape);
+
         /// <inheritdoc/>
         public void Bind(GameSession session)
         {
             EnsureBuilt();
+            if (handsModel == null || tweezersModel == null)
+            {
+                session.Services.Log.Error(LogCategory, $"{name}.{nameof(HeldToolView)} needs handsModel and tweezersModel");
+            }
+
             _toolActivated?.Dispose();
             _equipped?.Dispose();
             _toolActivated = session.Events.Subscribe<ToolActivated>(OnToolActivated);
@@ -65,10 +78,11 @@ namespace Golden.Presentation.Equipment
         }
 
         /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>
-        internal void Configure(ToolVisualCatalog? catalog, Material? skinMaterial, Material? toolMaterial)
+        internal void Configure(ToolVisualCatalog? catalog, GameObject? handsModel, GameObject? tweezersModel, Material? toolMaterial)
         {
             this.catalog = catalog;
-            this.skinMaterial = skinMaterial;
+            this.handsModel = handsModel;
+            this.tweezersModel = tweezersModel;
             this.toolMaterial = toolMaterial;
         }
 
@@ -81,28 +95,28 @@ namespace Golden.Presentation.Equipment
                 return;
             }
 
-            var hands = PrimitiveFactory.Empty("Hands", transform, Vector3.zero);
-            Part(hands, "RightHand", PrimitiveType.Cube, new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0f), new Vector3(0.08f, 0.045f, 0.1f), skinMaterial);
-            Part(hands, "RightThumb", PrimitiveType.Cube, new Vector3(-0.045f, 0.015f, 0.03f), new Vector3(0f, -20f, 0f), new Vector3(0.022f, 0.022f, 0.06f), skinMaterial);
-            Part(hands, "RightForearm", PrimitiveType.Cylinder, new Vector3(0.01f, -0.06f, -0.17f), new Vector3(65f, 0f, 0f), new Vector3(0.065f, 0.13f, 0.065f), skinMaterial);
-            Part(hands, "LeftHand", PrimitiveType.Cube, new Vector3(-0.56f, -0.04f, 0f), new Vector3(0f, 0f, 0f), new Vector3(0.08f, 0.045f, 0.1f), skinMaterial);
-            Part(hands, "LeftThumb", PrimitiveType.Cube, new Vector3(-0.515f, -0.025f, 0.03f), new Vector3(0f, 20f, 0f), new Vector3(0.022f, 0.022f, 0.06f), skinMaterial);
-            Part(hands, "LeftForearm", PrimitiveType.Cylinder, new Vector3(-0.57f, -0.1f, -0.17f), new Vector3(65f, 0f, 0f), new Vector3(0.065f, 0.13f, 0.065f), skinMaterial);
+            if (handsModel != null)
+            {
+                var hands = Spawn(handsModel, "Hands", transform);
+                _rightHand = hands.Find("RightHand");
+                _gripSkin = _rightHand == null ? null : _rightHand.GetComponent<SkinnedMeshRenderer>();
+                _pinchShape = _gripSkin == null || _gripSkin.sharedMesh == null ? -1 : _gripSkin.sharedMesh.GetBlendShapeIndex(PinchShape);
+            }
 
             _model = PrimitiveFactory.Empty("Model", transform, Vector3.zero);
-
-            var tweezers = PrimitiveFactory.Empty("Tweezers", _model, Vector3.zero);
-            _tweezers = tweezers.gameObject;
-            _armLeft = PrimitiveFactory.Empty("ArmLeft", tweezers, new Vector3(-0.006f, 0.03f, 0.02f));
-            _armRight = PrimitiveFactory.Empty("ArmRight", tweezers, new Vector3(0.006f, 0.03f, 0.02f));
-            var armSize = new Vector3(ArmThickness, ArmThickness, ArmLength);
-            Part(_armLeft, "Blade", PrimitiveType.Cube, new Vector3(0f, 0f, ArmLength / 2f), Vector3.zero, armSize, toolMaterial);
-            Part(_armRight, "Blade", PrimitiveType.Cube, new Vector3(0f, 0f, ArmLength / 2f), Vector3.zero, armSize, toolMaterial);
-            _tweezersTip = PrimitiveFactory.Empty("ModelTip", tweezers, new Vector3(0f, 0.03f, 0.18f));
+            if (tweezersModel != null)
+            {
+                var tweezers = Spawn(tweezersModel, "Tweezers", _model);
+                _tweezers = tweezers.gameObject;
+                _armLeft = tweezers.Find("ArmLeft");
+                _armRight = tweezers.Find("ArmRight");
+                _tweezersTip = tweezers.Find("ModelTip");
+            }
 
             var fallback = PrimitiveFactory.Empty("Fallback", _model, Vector3.zero);
             _fallback = fallback.gameObject;
-            Part(fallback, "Box", PrimitiveType.Cube, Vector3.zero, Vector3.zero, Vector3.one * FallbackSize, toolMaterial);
+            _renderers.Add(PrimitiveFactory.Create(PrimitiveType.Cube, "Box", fallback, toolMaterial, false));
+            _renderers[_renderers.Count - 1].transform.localScale = Vector3.one * FallbackSize;
             _fallbackTip = PrimitiveFactory.Empty("ModelTip", fallback, new Vector3(0f, 0f, FallbackSize / 2f));
 
             ShowTweezers(false);
@@ -110,13 +124,23 @@ namespace Golden.Presentation.Equipment
             SetRenderersEnabled(enabled);
         }
 
-        private void Part(Transform parent, string partName, PrimitiveType type, Vector3 position, Vector3 rotation, Vector3 scale, Material? material)
+        /// <summary>An instance of <paramref name="prefab"/> under <paramref name="parent"/> on this object's layer, with its renderers casting no shadows and listed for the presentation toggle.</summary>
+        private Transform Spawn(GameObject prefab, string instanceName, Transform parent)
         {
-            var part = PrimitiveFactory.Create(type, partName, parent, material, false);
-            part.transform.localPosition = position;
-            part.transform.localRotation = Quaternion.Euler(rotation);
-            part.transform.localScale = scale;
-            _renderers.Add(part);
+            var instance = Instantiate(prefab, parent, false);
+            instance.name = instanceName;
+            foreach (var child in instance.GetComponentsInChildren<Transform>(true))
+            {
+                child.gameObject.layer = gameObject.layer;
+            }
+
+            foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _renderers.Add(renderer);
+            }
+
+            return instance.transform;
         }
 
         private void ShowModel(EquipmentId id)
@@ -126,13 +150,18 @@ namespace Golden.Presentation.Equipment
 
         private void ShowTweezers(bool tweezers)
         {
-            if (_tweezers == null || _fallback == null)
+            if (_fallback == null)
             {
                 return;
             }
 
+            tweezers = tweezers && _tweezers != null;
             _showsTweezers = tweezers;
-            _tweezers.SetActive(tweezers);
+            if (_tweezers != null)
+            {
+                _tweezers.SetActive(tweezers);
+            }
+
             _fallback.SetActive(!tweezers);
             _tip = tweezers ? _tweezersTip : _fallbackTip;
             ResetMotion();
@@ -171,7 +200,7 @@ namespace Golden.Presentation.Equipment
                 _pushSeconds += deltaSeconds;
                 _pushing = _pushSeconds < PushSeconds;
                 var offset = _pushing ? PushMeters * (1f - Mathf.Abs((2f * _pushSeconds / PushSeconds) - 1f)) : 0f;
-                _model.localPosition = new Vector3(0f, 0f, offset);
+                SetPush(offset);
             }
         }
 
@@ -199,6 +228,27 @@ namespace Golden.Presentation.Equipment
                 _armRight.localRotation = Quaternion.Euler(0f, yaw, 0f);
                 _armLeft.localRotation = Quaternion.Euler(0f, -yaw, 0f);
             }
+
+            if (_gripSkin != null && _pinchShape >= 0)
+            {
+                var closed = Mathf.InverseLerp(OpenYawDegrees, ClosedYawDegrees, yaw);
+                _gripSkin.SetBlendShapeWeight(_pinchShape, closed * FullBlendShape);
+            }
+        }
+
+        /// <summary>Moves the model, and the right hand that holds it, <paramref name="meters"/> forward.</summary>
+        private void SetPush(float meters)
+        {
+            var offset = new Vector3(0f, 0f, meters);
+            if (_model != null)
+            {
+                _model.localPosition = offset;
+            }
+
+            if (_rightHand != null)
+            {
+                _rightHand.localPosition = offset;
+            }
         }
 
         private void ResetMotion()
@@ -206,10 +256,7 @@ namespace Golden.Presentation.Equipment
             _pinching = false;
             _pushing = false;
             SetArmYaw(OpenYawDegrees);
-            if (_model != null)
-            {
-                _model.localPosition = Vector3.zero;
-            }
+            SetPush(0f);
         }
 
         private void SetRenderersEnabled(bool visible)

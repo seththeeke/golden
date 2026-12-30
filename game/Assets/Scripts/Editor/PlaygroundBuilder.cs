@@ -307,15 +307,26 @@ namespace Golden.Editor
             var held = new GameObject("HeldTool");
             held.transform.SetParent(pivot, false);
             held.transform.localPosition = new Vector3(0.28f, -0.3f, 0.5f);
-            var skin = LitMaterial("Skin", Hex(0xE0AC69));
-            skin.SetFloat("_Smoothness", 0.2f);
             var tool = LitMaterial("Tool", Hex(0xB8B8B8));
             tool.SetFloat("_Metallic", 0.8f);
             tool.SetFloat("_Smoothness", 0.6f);
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
-            view.Configure(ToolVisuals(), skin, tool);
+            view.Configure(ToolVisuals(), Model("Hands"), Model("Tweezers"), tool);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        /// <summary>The model <c>Assets/Art/Models/&lt;name&gt;/&lt;name&gt;.fbx</c> (docs/specs/22-art-pipeline.md section 3).</summary>
+        private static GameObject Model(string name)
+        {
+            var path = $"{ArtModelImport.ModelsFolder}/{name}/{name}.fbx";
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (model == null)
+            {
+                throw new FileNotFoundException($"Export {path} with art-source/{name.ToLowerInvariant()}/build.py first", path);
+            }
+
+            return model;
         }
 
         private static Golden.Presentation.Equipment.ToolVisualCatalog ToolVisuals()

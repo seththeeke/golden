@@ -87,27 +87,18 @@ For the equipped tool, through `StatSheet.Effective`:
 
 ### 3.6 Placeholder Presentation
 
-1. `HeldToolView` sits on a `HeldTool` child of `CameraPivot` at local (0.28, -0.3, 0.5). It always shows two placeholder hands, and in the right hand one model for the equipped tool, chosen through `ToolVisualCatalog`. Every part is a primitive without collider, built in `Awake` and reused. `ModelTip` is a child transform at the model's front end.
-2. The hands, under a `Hands` child of `HeldTool`, use `Skin.mat`:
-
-   | Part | Primitive | Local position | Local rotation | Scale |
-   |---|---|---|---|---|
-   | `RightHand` | Cube | (0, 0, 0) | (0, 0, 0) | (0.08, 0.045, 0.1) |
-   | `RightThumb` | Cube | (-0.045, 0.015, 0.03) | (0, -20, 0) | (0.022, 0.022, 0.06) |
-   | `RightForearm` | Cylinder | (0.01, -0.06, -0.17) | (65, 0, 0) | (0.065, 0.13, 0.065) |
-   | `LeftHand` | Cube | (-0.56, -0.04, 0) | (0, 0, 0) | (0.08, 0.045, 0.1) |
-   | `LeftThumb` | Cube | (-0.515, -0.025, 0.03) | (0, 20, 0) | (0.022, 0.022, 0.06) |
-   | `LeftForearm` | Cylinder | (-0.57, -0.1, -0.17) | (65, 0, 0) | (0.065, 0.13, 0.065) |
+1. `HeldToolView` sits on a `HeldTool` child of `CameraPivot` at local (0.28, -0.3, 0.5). It always shows two hands, and in the right hand one model for the equipped tool, chosen through `ToolVisualCatalog`. Every part is built in `Awake` and reused, and has no collider. `ModelTip` is a child transform at the model's front end.
+2. The hands are the Blender model `Hands` of `docs/specs/22-art-pipeline.md` section 4.1, under a `Hands` child of `HeldTool`.
 
 3. Models, under a `Model` child of `HeldTool`:
 
    | Kind | Model |
    |---|---|
-   | `TWEEZERS` | Two arms, each a cube 0.006 by 0.006 by 0.16 m with `Tool.mat`, centered 0.08 m forward of its pivot. The pivots `ArmLeft` and `ArmRight` sit at local (-0.006, 0.03, 0.02) and (0.006, 0.03, 0.02). Open, they are yawed 3 degrees outward; closed, 2.1 degrees inward, so the tips meet. `ModelTip` is at local (0, 0.03, 0.18). |
+   | `TWEEZERS` | The Blender model `Tweezers` of `docs/specs/22-art-pipeline.md` section 4.2. The arm pivots `ArmLeft` and `ArmRight` sit at local (-0.006, 0.03, 0.02) and (0.006, 0.03, 0.02). Open, they are yawed 3 degrees outward; closed, 2.1 degrees inward, so the tips meet. `ModelTip` is at local (0, 0.03, 0.18). |
    | Id missing from the catalog | A gray cube 0.1 m with `Tool.mat` |
 
 4. `ToolActivated` with a `TWEEZERS` model, when the arms are not already pinching: the arms close over 0.05 s, stay closed for 0.05 s and open over 0.08 s, and the `Model` moves 0.05 m forward and back over 0.12 s. `ToolUsed`: one golden strand (a cylinder 0.005 m wide, `Hair.mat`) travels from the top of each zone in `LastTouchedZones` (its center plus 0.3 m in y) to `ModelTip` over 0.25 s, then hides. Strands come from a pool of 8, built in `Awake`.
-5. `Skin.mat` is URP Lit, base color `#E0AC69`, smoothness 0.2. `Tool.mat` is URP Lit, base color `#B8B8B8`, metallic 0.8, smoothness 0.6. Both live in `Assets/Art/Placeholder/`.
+5. `Tool.mat` is URP Lit, base color `#B8B8B8`, metallic 0.8, smoothness 0.6, in `Assets/Art/Placeholder/`. The hands and tweezers materials are in `docs/specs/22-art-pipeline.md` section 5.
 6. Visuals follow events and `CollectionSystem.LastTouchedZones` only. They never read input.
 7. `COL-5` adds the models and effects of `BROOM`, `HANDHELD_VACUUM` and `BACKPACK_VACUUM`:
 
@@ -283,11 +274,13 @@ public sealed class ToolVisualCatalog : ScriptableObject
 public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
 {
     [SerializeField] private ToolVisualCatalog? catalog;
-    [SerializeField] private Material? skinMaterial;
+    [SerializeField] private GameObject? handsModel;      // docs/specs/22-art-pipeline.md section 6
+    [SerializeField] private GameObject? tweezersModel;
     [SerializeField] private Material? toolMaterial;
     public Transform? ModelTip { get; }
     public bool IsPinching { get; }          // true from ToolActivated until the arms are open again
     public float ArmYawDegrees { get; }       // the right arm's current yaw: 3 open, -2.1 closed
+    public float PinchWeight { get; }         // the right hand's Pinch blend shape, 0 open to 100 closed
 }
 
 // Scripts/Presentation/Equipment/CollectionEffects.cs
@@ -344,7 +337,7 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 | Unit (EditMode) | `CollectionStatTests` | +25% `COLLECTION_RATE` gives 2.5 per pluck and 37.5 per second; +20% `COLLECTION_RANGE` gives tweezers 3.6 m and puts 3.5 m in range; paused gives `PAUSED` |
 | Functional (PlayMode) | `CollectionDriverTests` | From (2, 0, -4.5) looking at `pg-pile-02`, 5 clicks 0.3 s apart add 10 to the container; 5 clicks within 0.2 s add 2; the crosshair is filled on the pile and hollow on a wall; repeated clicks with a full container show the message once in 3 s. `COL-5` adds: with the handheld vacuum granted, holding for 1 s adds 30 within 1 |
 | Functional (PlayMode) | `EquipmentSwitcherTests` (`COL-5`) | After granting all tools, keys 1, 2, 3 and 5 equip by tier; key 4 does nothing; the wheel cycles in tier order |
-| Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; a click on nothing closes the arms and shows no strand; with every `Golden.Presentation` component disabled, collection still works. `COL-5` adds: a held vacuum keeps a stream active until release |
+| Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; a click on nothing closes the arms and shows no strand; with every `Golden.Presentation` component disabled, collection still works; the model cases of `docs/specs/22-art-pipeline.md` section 8. `COL-5` adds: a held vacuum keeps a stream active until release |
 
 ## 9. Legs
 

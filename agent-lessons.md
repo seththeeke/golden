@@ -221,3 +221,47 @@ A leg was reported as done with a HUD the player could not use, and the owner fo
 1. Read `gameViewWidth` and `gameViewHeight` from every capture, and `Screen.width`, `Screen.height` and `Screen.dpi` in Play Mode, before judging text.
 2. Treat text that is not crisp in a capture as a defect. Check it at the owner's real Game view size.
 3. Scale UI Toolkit panels from 1280 by 720 with match 0.5 (`docs/specs/10-hud-and-devtools.md`).
+
+# 15. Blend shapes need a rig to import as a skinned mesh
+
+## Problem Statement
+
+`Hands.fbx` carried a `Pinch` shape key, but with the model importer's rig set to `None` Unity imported the hand as a `MeshRenderer` with a mesh holding the blend shape. `MeshRenderer` has no blend shape API, so the pinch could not be driven.
+
+## Why it was bad
+
+The import looked correct (the mesh reported one blend shape), and the cause only showed when code looked for a `SkinnedMeshRenderer`.
+
+## What to do instead
+
+Import every model with rig `Generic` and no avatar (`ArtModelImport.Configure`). A mesh with blend shapes then imports as a `SkinnedMeshRenderer`, and a model without them still imports as a `MeshRenderer` with no Animator.
+
+# 16. The playground rebuild rewrites every file ID
+
+## Problem Statement
+
+`PlaygroundBuilder.Rebuild` regenerated `Playground.unity` and the `HeldTool` object in `Player.prefab` with new file IDs. The scene diff was 3,000 lines for a change to two serialized fields, and the reverted scene pointed at `HeldTool` components by IDs that no longer existed.
+
+## Why it was bad
+
+A visual change became a whole-scene diff that conflicts with any other branch touching the scene.
+
+## What to do instead
+
+1. For a change to serialized fields on an existing object, load the prefab with `PrefabUtility.LoadPrefabContents`, set the fields through `SerializedObject`, and save. File IDs stay the same and the diff is the changed lines.
+2. Keep `PlaygroundBuilder` in step with the change, so a later full rebuild produces the same result.
+3. Read `git diff --stat` after any builder run, and revert files the change does not need.
+
+# 17. FBX material colors import in the wrong color space
+
+## Problem Statement
+
+Blender material colors are linear. The FBX importer copied them into Unity materials as sRGB, so skin `#E0AC69` came in as a dark orange.
+
+## Why it was bad
+
+The model looked wrong in the game while the Blender preview looked right.
+
+## What to do instead
+
+Set each model material's color in its Unity `.mat` asset from the hex value in `docs/specs/22-art-pipeline.md` section 5. Never rely on the color an FBX carries.

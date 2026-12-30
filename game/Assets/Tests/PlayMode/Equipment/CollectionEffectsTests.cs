@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Equipment
 {
-    /// <summary>docs/specs/05-collection-and-equipment.md section 8: the held tool and its effects (the COL-4 cases).</summary>
+    /// <summary>docs/specs/05-collection-and-equipment.md section 8: the held tool and its effects (the COL-4 cases); docs/specs/22-art-pipeline.md section 8: the hands and tweezers models.</summary>
     public sealed class CollectionEffectsTests
     {
         private const string PresentationAssembly = "Golden.Presentation";
@@ -63,7 +63,7 @@ namespace Golden.Runtime.Tests.Equipment
             yield return Load();
             var hands = _view.transform.Find("Hands");
             Assert.IsNotNull(hands, "no Hands child");
-            AssertAllShown(hands, 6);
+            AssertAllShown(hands, 2);
 
             var tweezers = _view.transform.Find("Model/Tweezers");
             Assert.IsNotNull(tweezers, "no tweezers model");
@@ -71,6 +71,52 @@ namespace Golden.Runtime.Tests.Equipment
             AssertAllShown(tweezers, 2);
             Assert.IsNotNull(_view.ModelTip);
             Assert.AreEqual(3f, _view.ArmYawDegrees, 0.001f, "the tweezers start open");
+        }
+
+        [UnityTest]
+        public IEnumerator TheHandsAndTweezersAreTheBlenderModels()
+        {
+            yield return Load();
+            var hands = _view.transform.Find("Hands");
+            Assert.IsNotNull(hands.Find("RightHand"), "no RightHand in the hands model");
+            Assert.IsNotNull(hands.Find("LeftHand"), "no LeftHand in the hands model");
+            Assert.IsNotNull(hands.Find("RightHand").GetComponent<SkinnedMeshRenderer>(), "the right hand has no blend shapes");
+            var tweezers = _view.transform.Find("Model/Tweezers");
+            Assert.IsNotNull(tweezers.Find("ArmLeft"));
+            Assert.IsNotNull(tweezers.Find("ArmRight"));
+            Assert.AreSame(tweezers.Find("ModelTip"), _view.ModelTip);
+            Assert.AreEqual(new Vector3(0f, 0.03f, 0.18f), _view.ModelTip!.localPosition, "ModelTip moved");
+            foreach (var renderer in _view.GetComponentsInChildren<Renderer>(true))
+            {
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, renderer.shadowCastingMode, $"{renderer.name} casts shadows");
+            }
+
+            Assert.AreEqual(0f, _view.PinchWeight, 0.001f, "the grip starts open");
+        }
+
+        [UnityTest]
+        public IEnumerator ThePinchClosesTheGripAndPushesTheHandWithTheTweezers()
+        {
+            yield return Load();
+            var rightHand = _view.transform.Find("Hands/RightHand");
+            var model = _view.transform.Find("Model");
+            Pluck();
+            var waited = 0f;
+            var tightest = 0f;
+            var pushed = false;
+            while (waited < 0.25f)
+            {
+                yield return null;
+                waited += Time.deltaTime;
+                tightest = Mathf.Max(tightest, _view.PinchWeight);
+                Assert.AreEqual(model.localPosition.z, rightHand.localPosition.z, 1e-5f, "the hand let go of the tweezers");
+                pushed |= rightHand.localPosition.z > 0.01f;
+            }
+
+            Assert.AreEqual(100f, tightest, 0.5f, "the grip never closed");
+            Assert.IsTrue(pushed, "the hand did not push with the tweezers");
+            Assert.AreEqual(0f, _view.PinchWeight, 0.001f, "the grip did not open again");
+            Assert.AreEqual(0f, rightHand.localPosition.z, 1e-5f);
         }
 
         [UnityTest]
@@ -147,7 +193,7 @@ namespace Golden.Runtime.Tests.Equipment
             }
 
             yield return null;
-            AssertAllShown(_view.transform.Find("Hands"), 6);
+            AssertAllShown(_view.transform.Find("Hands"), 2);
         }
     }
 }
