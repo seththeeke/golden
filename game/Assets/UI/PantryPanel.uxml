@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="PantryPanel.uss" />
+    <ui:VisualElement name="pantry-screen" class="pantry-screen" picking-mode="Ignore">
+        <ui:VisualElement name="pantry" class="pantry">
+            <ui:VisualElement name="header" class="pantry-header">
+                <ui:Label name="title" class="pantry-text pantry-title" />
+                <ui:Label name="balance" class="pantry-text pantry-balance" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tabs" class="pantry-tabs" />
+            <ui:ScrollView name="rows" class="pantry-rows" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+            <ui:Label name="footer" class="pantry-footer" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

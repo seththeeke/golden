@@ -55,6 +55,12 @@ namespace Golden.Editor
         [MenuItem("Golden/Rebuild Playground Room")]
         public static void Rebuild()
         {
+            if (Application.isPlaying)
+            {
+                // A rebuild in Play Mode saves the prefabs and not the scene, leaving GameRoot.consumers pointing at missing components.
+                throw new System.InvalidOperationException("Stop Play Mode before rebuilding the playground.");
+            }
+
             var scene = OpenOrCreateScene();
             foreach (var old in scene.GetRootGameObjects().Where(go => go.name == RoomName || go.name == TestFeaturesName))
             {
@@ -116,7 +122,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations" };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", PantryPanelName };
 
         private static readonly (string Id, Vector3 Center, float Radius, float Hair)[] Piles =
         {
@@ -203,10 +209,15 @@ namespace Golden.Editor
 
         public const string GarbageBinPrefabPath = "Assets/Prefabs/Stations/GarbageBin.prefab";
 
-        /// <summary>A root <c>Stations</c> holding the garbage bin (docs/specs/07-economy-and-disposal.md section 7).</summary>
+        public const string PantryPrefabPath = "Assets/Prefabs/Stations/Pantry.prefab";
+
+        /// <summary>The root object holding the pantry's UIDocument and PantryPanel.</summary>
+        private const string PantryPanelName = "PantryPanel";
+
+        /// <summary>A root <c>Stations</c> holding the garbage bin and the pantry, and the root <c>PantryPanel</c> (docs/specs/07-economy-and-disposal.md section 7, 08-pantry-and-upgrades.md section 7).</summary>
         private static void BuildStations(Scene scene)
         {
-            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == "Stations"))
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == "Stations" || go.name == PantryPanelName))
             {
                 Object.DestroyImmediate(old);
             }
@@ -216,6 +227,21 @@ namespace Golden.Editor
             var bin = (GameObject)PrefabUtility.InstantiatePrefab(GarbageBinPrefab(), scene);
             bin.transform.SetParent(stations.transform, false);
             bin.transform.SetPositionAndRotation(new Vector3(-1.5f, 0f, -9.3f), Quaternion.identity);
+
+            var pantry = (GameObject)PrefabUtility.InstantiatePrefab(PantryPrefab(), scene);
+            pantry.transform.SetParent(stations.transform, false);
+            pantry.transform.SetPositionAndRotation(new Vector3(1.5f, 0f, -9.3f), Quaternion.identity);
+
+            var panelRoot = new GameObject(PantryPanelName);
+            SceneManager.MoveGameObjectToScene(panelRoot, scene);
+            var document = panelRoot.AddComponent<UnityEngine.UIElements.UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/UI/GoldenPanelSettings.asset");
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/UI/PantryPanel.uxml");
+            document.sortingOrder = 10;
+            var panel = panelRoot.AddComponent<Golden.Runtime.Pantry.PantryPanel>();
+            var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
+            SetFields(panel, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
+            SetFields(pantry.GetComponent<Golden.Runtime.Stations.PantryStation>(), ("panel", panel));
         }
 
         /// <summary>Writes <c>GarbageBin.prefab</c> per docs/specs/07-economy-and-disposal.md section 6.</summary>
@@ -239,6 +265,30 @@ namespace Golden.Editor
                 root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, lid });
                 Directory.CreateDirectory(Path.GetDirectoryName(GarbageBinPrefabPath)!);
                 return PrefabUtility.SaveAsPrefabAsset(root, GarbageBinPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>Writes <c>Pantry.prefab</c> per docs/specs/08-pantry-and-upgrades.md section 6.</summary>
+        private static GameObject PantryPrefab()
+        {
+            var bodyMaterial = LitMaterial("Pantry", Hex(0x8B5A2B));
+            var trimMaterial = LitMaterial("PantryTrim", Hex(0x3B2412));
+            var root = new GameObject("Pantry") { layer = Golden.Runtime.Interaction.InteractionScanner.StationLayer };
+            try
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 1.0f, 0f);
+                box.size = new Vector3(1.2f, 2.0f, 0.6f);
+                root.AddComponent<Golden.Runtime.Stations.PantryStation>();
+                var body = Part(PrimitiveType.Cube, "Body", root.transform, new Vector3(0f, 1.0f, 0f), new Vector3(1.2f, 2.0f, 0.6f), bodyMaterial);
+                var doorLine = Part(PrimitiveType.Cube, "DoorLine", root.transform, new Vector3(0f, 1.0f, 0.305f), new Vector3(0.02f, 1.9f, 0.01f), trimMaterial);
+                root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, doorLine });
+                Directory.CreateDirectory(Path.GetDirectoryName(PantryPrefabPath)!);
+                return PrefabUtility.SaveAsPrefabAsset(root, PantryPrefabPath);
             }
             finally
             {
