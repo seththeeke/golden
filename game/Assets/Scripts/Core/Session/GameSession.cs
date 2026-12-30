@@ -1,5 +1,6 @@
 using System;
 using Golden.Core.Definitions;
+using Golden.Core.Collection;
 using Golden.Core.Containers;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
@@ -23,6 +24,7 @@ namespace Golden.Core.Session
             Hair = new HairWorld(definition, state, Events);
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
+            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused);
         }
 
         /// <summary>What the session was built from.</summary>
@@ -49,6 +51,9 @@ namespace Golden.Core.Session
         /// <summary>The carried container.</summary>
         public ContainerSystem Container { get; }
 
+        /// <summary>Moves hair from zones into the container.</summary>
+        public CollectionSystem Collection { get; }
+
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }
 
@@ -66,6 +71,7 @@ namespace Golden.Core.Session
             }
 
             State.ActivePlaytimeSeconds += deltaSeconds;
+            Collection.Tick(deltaSeconds);
         }
     }
 }
