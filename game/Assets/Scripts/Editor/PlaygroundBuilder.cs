@@ -214,6 +214,7 @@ namespace Golden.Editor
                 SetFields(scanner, ("input", input), ("look", look));
                 var driver = Ensure<Golden.Runtime.Collection.CollectionDriver>(contents);
                 SetFields(driver, ("input", input), ("look", look));
+                Ensure<Golden.Runtime.Containers.ContainerMessages>(contents);
                 BuildHeldTool(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
             }
@@ -229,6 +230,7 @@ namespace Golden.Editor
                 SetFields(player.GetComponent<Golden.Runtime.Interaction.InteractionScanner>(), ("hud", hud.GetComponent<Golden.Runtime.Hud.HudController>()));
                 var gameRoot = scene.GetRootGameObjects().Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
                 SetFields(player.GetComponent<Golden.Runtime.Collection.CollectionDriver>(), ("hud", hud.GetComponent<Golden.Runtime.Hud.HudController>()), ("root", gameRoot));
+                SetFields(player.GetComponent<Golden.Runtime.Containers.ContainerMessages>(), ("hud", hud.GetComponent<Golden.Runtime.Hud.HudController>()));
             }
         }
 

@@ -172,3 +172,4 @@ No new objects.
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, CTR-1: Sections 4.1 and 4.2, the `SmallBag` asset, `PlaygroundBalance.containers` and `containerWarningThresholds`, and `PlaygroundLevel.startingContainer`. `ContainerChanged` publishes before any `ContainerThresholdReached` of the same change. Validator paths: `Container.<id>.CapacityHair` `must be finite and above 0`, `Container.<id>.Tier` `must be 1 or more`, `Container.<id>.DisplayName` `is empty`, `ContainerRules.WarningThresholds[i]` `must be within 0 (exclusive) and 1 and above the previous`, `Level.StartingContainerId` `unknown container <id>`. 216 EditMode tests pass in the Editor.
+2. 2026-12-30, CTR-2: Section 4.3 following rule 10. `PlaygroundBuilder.WirePlayer` adds `ContainerMessages` to the `Player.prefab` root, and the scene instance points `hud` at the playground `Hud`. `GameText.ContainerWarning` came with `HUD-1`. The 3 `ContainerFeedbackTests` pass in the Editor.
