@@ -12,6 +12,7 @@ These instructions bind every AI coding agent working in this repository. Claude
 | 4 | `docs/standards/game-architecture.md` | The layers, the assemblies, and the playground rule |
 | 5 | `game/README.md` when it exists | The Unity package's layout, rules and commands |
 | 6 | The standards in `docs/standards/` that the task touches | The rules below, in full |
+| 7 | `agent-lessons.md` | Problems earlier agents hit, and the practice that replaces each |
 
 `docs/initial-spec.md` is the owner's original design document. It is source material. Where the brief or a spec states something different, the brief and the spec win.
 
@@ -30,6 +31,7 @@ These instructions bind every AI coding agent working in this repository. Claude
 11. Declarative writing. Docs state what the game does, not the options behind it. No emojis anywhere. `npm run check` enforces the mechanical part. `docs/standards/writing.md`
 12. Commits. Commit only when asked or when executing a leg, in the form `[<type>] - <LEG-ID>: <message>`. Never commit secrets or Unity's generated folders. `docs/standards/git-workflow.md`
 13. The owner is new to Unity, Blender and Steam. When a step needs the Unity Editor, an install, an account or a console, give the exact clicks or commands, and put steps that repeat into a runbook in `docs/runbooks/`.
+14. Lessons. Read `agent-lessons.md` before the first Unity command of a session. When a run loses time to a problem the file does not cover, append a lesson in its three-part structure (Problem Statement, Why it was bad, What to do instead) in the same commit as the work.
 
 ## 3. Procedures
 

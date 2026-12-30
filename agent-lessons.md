@@ -1,0 +1,161 @@
+# Agent Lessons
+
+Status: Standard, 2026-12-30.
+
+Lessons from building legs in this repository. Each lesson states a problem an agent hit, why it cost time or correctness, and the practice that replaces it. Read this file before the first Unity command of a session. A new lesson is appended in the same three-part structure, numbered after the last.
+
+# 1. Waiting blind on the first Editor open
+
+## Problem Statement
+
+The first `unity open game` was followed by one `unity status --until-ready --timeout 900`. The Editor had started in Safe Mode because of compile errors, so the Pipeline package never loaded. `unity status` reported `STATUS_PIPELINE_LOAD_PENDING`, not Safe Mode, and the wait ran until the shell's 10-minute command limit.
+
+## Why it was bad
+
+About 15 minutes passed with no progress. The cause was visible in `game/Logs/Editor.log` within the first minute.
+
+## What to do instead
+
+1. Poll `unity status --until-ready` with `--timeout 60` in a loop, at most 10 rounds.
+2. After every round that is not ready, run `unity pipeline editors --format json` and read `safeMode`, then `grep -E "error CS|safe_mode" game/Logs/Editor.log`.
+3. A `safe_mode` line or an `error CS` line means compile errors: fix them before waiting again.
+
+# 2. A root `csc.rsp` applies to package code
+
+## Problem Statement
+
+`game/Assets/csc.rsp` with `-nullable:enable` and `-warnaserror+` was applied by Unity 6.7 to package assemblies as well, and uGUI's own code failed with hundreds of nullable errors.
+
+## Why it was bad
+
+The Editor booted into Safe Mode (lesson 1), and the spec's compiler layout had to change.
+
+## What to do instead
+
+1. Never create `game/Assets/csc.rsp`. `ArchitectureTests.NoCompilerOptionsAtAssetsRoot` enforces this.
+2. Put one `csc.rsp` beside each `.asmdef`, as `docs/specs/00-foundation.md` rule 3.1.7 states.
+
+# 3. Unity 6.7 compiles C# 9
+
+## Problem Statement
+
+`readonly record struct` failed with `CS8773` (needs C# 10). Every `record` failed with `CS0518` (`IsExternalInit` is not defined on .NET Standard 2.1).
+
+## Why it was bad
+
+Each failure cost a recompile cycle, and the spec's id types had to be rewritten.
+
+## What to do instead
+
+1. Write C# 9 only: no record structs, no file-scoped namespaces, no global usings, no `required` members.
+2. Records compile in `Golden.Core`, which holds the `IsExternalInit` shim. An assembly without internal access to `Golden.Core` that declares a record needs its own internal shim, and `NamingConventionTests` must skip it.
+
+# 4. Unity 6.7 lifecycle analyzers fail the build
+
+## Problem Statement
+
+With `-warnaserror+`, `UAL0010` failed a class holding a static field with a mutable object, and `UAC0005` failed a call to `AppDomain.GetAssemblies()`.
+
+## Why it was bad
+
+The analyzers are new in Unity 6.7 and are not in general C# knowledge, so the first compile of affected code always failed.
+
+## What to do instead
+
+1. Mark a type whose static field holds a mutable object with `[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]` when the value is fixed for the process. Use `[AutoStaticsCleanup]` on a `partial` type otherwise.
+2. List assemblies with `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`.
+3. `docs/specs/00-foundation.md` rule 3.3.7 is the source of truth.
+
+# 5. Quitting and reopening the Editor for batch gates
+
+## Problem Statement
+
+`unity test` and `unity build` refuse a project an Editor has open. The agent tested inside the Editor during each leg, then quit and reopened it four times to run `node scripts/unity.mjs verify` in batch mode.
+
+## Why it was bad
+
+Each reopen cost an import and a ready wait of one to five minutes. The Editor that a leg needs for asset work was gone while the gates ran.
+
+## What to do instead
+
+1. During a leg, use the open Editor: `unity command script recompile`, `unity command test run --mode editor`, and `unity command test run --mode playmode --async-tests true` with `unity command test status`.
+2. Run batch `verify` once per batch of legs, not once per leg, unless the leg changes timing, physics or build settings.
+3. Close an Editor only with `unity command editor quit`, and only an Editor the agent opened. `unity close` fails with `PROJECTS_CLOSE_UNREACHABLE` and needs `--force`.
+
+# 6. Batch PlayMode runs at a different frame rate
+
+## Problem Statement
+
+PlayMode tests that passed in the Editor failed in batch mode. Frames ran so fast that each frame's move was below the CharacterController's default `minMoveDistance` of 0.001 m, so the player never touched the ground. Irregular frame times also broke distance checks and frame-count waits.
+
+## Why it was bad
+
+Two extra quit, fix and reopen cycles. The frame-rate dependence was a real bug that the Editor runs hid.
+
+## What to do instead
+
+1. Set `minMoveDistance` to 0 on every CharacterController.
+2. Movement and timing tests set `Time.captureDeltaTime = 1f / 60f` and restore it to 0 in `TearDown`.
+3. Waits in PlayMode tests sum `Time.deltaTime` up to a time limit. They never count frames.
+4. A leg that touches movement, physics or timing runs batch `test:play` before its commit.
+
+# 7. Shell habits in the agent shell
+
+## Problem Statement
+
+`unity` was not on the agent shell's `PATH`. In zsh, a variable such as `$F="--caller plugin --skill x"` passed as one argument, and `for v in "a b c"; do set -- $v` did not split.
+
+## Why it was bad
+
+Each mistake cost a failed command and a rewrite.
+
+## What to do instead
+
+1. Call the CLI as `~/.unity/bin/unity`.
+2. Wrap repeated flags in a shell function, as in `c() { ~/.unity/bin/unity command "$@" --caller plugin --skill unity-pipeline --project-path "$P"; }`, and write loops with explicit calls or arrays.
+3. Parse only stdout of `--format json`. Read the shape before indexing it, because `unity command --query` has no `data.items`.
+
+# 8. Editor scripting traps
+
+## Problem Statement
+
+A `script run` builder created assets, then called `EditorSceneManager.OpenScene`, which unloaded them and threw `MissingReferenceException`. `GetComponent<T>() ?? AddComponent<T>()` returned Unity's fake null instead of adding the component.
+
+## Why it was bad
+
+Each trap cost a run and a rewrite of the builder.
+
+## What to do instead
+
+1. Reload every asset with `AssetDatabase.LoadAssetAtPath` after opening a scene.
+2. Never use `??` or `?.` on a `UnityEngine.Object`. Compare with `== null`.
+3. Keep builders outside `Assets/` (the session scratchpad) and run them with `unity command script run --file <path> --entry <Class.Method>`.
+
+# 9. A scene is not done until it is seen
+
+## Problem Statement
+
+The first playground room passed its tests but rendered almost black: the closed ceiling shadowed the whole interior from the directional light. A letter built from bars was unreadable.
+
+## Why it was bad
+
+The owner would have opened a dark room, and the tests could not catch it.
+
+## What to do instead
+
+1. After building or changing a scene, render it from player height in each direction (a temporary camera to a PNG in the scratchpad) and look at the images.
+2. In Play Mode, capture with `unity command capture game_view` before reporting a visual change as done.
+
+# 10. Stale coverage results
+
+## Problem Statement
+
+`build/unity/coverage/` kept results from earlier runs, and the coverage gate read every file in it.
+
+## Why it was bad
+
+An old high figure could hide a class that dropped below 90%.
+
+## What to do instead
+
+`node scripts/unity.mjs test:edit` deletes `build/unity/coverage/` before it runs. Never run the `coverage` gate on results from an earlier `test:edit` run.
