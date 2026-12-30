@@ -16,7 +16,7 @@ namespace Golden.Runtime.Tests.Collection
     {
         private static Vector3 Stand => new Vector3(2f, 0f, -4.5f);
 
-        private static Vector3 PileTop => new Vector3(2f, 0.4f, -3.6f);
+        private static Vector3 PileTop => new Vector3(2f, 0.3f, -3f);
 
         private Mouse _mouse = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();

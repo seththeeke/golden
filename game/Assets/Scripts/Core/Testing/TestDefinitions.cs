@@ -56,9 +56,9 @@ namespace Golden.Core.Testing
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);
 
-        /// <summary>Tier 1, targeted, click: 2 per use, 1.5 m, 0.25 s cooldown.</summary>
+        /// <summary>Tier 1, targeted, click: 2 per use, 3.0 m, 0.25 s cooldown.</summary>
         public static EquipmentDefinition Tweezers() => new EquipmentDefinition(
-            new EquipmentId("tweezers"), "Tweezers", "Plucks a few hairs per click.", 1, Targeting.TARGETED, Activation.CLICK, 2, 0, 1.5, 0, 0.25);
+            new EquipmentId("tweezers"), "Tweezers", "Plucks a few hairs per click.", 1, Targeting.TARGETED, Activation.CLICK, 2, 0, 3.0, 0, 0.25);
 
         /// <summary>Tier 2, area, click: 6 per use, 2.0 m, radius 1.2 m, 0.6 s cooldown.</summary>
         public static EquipmentDefinition Broom() => new EquipmentDefinition(

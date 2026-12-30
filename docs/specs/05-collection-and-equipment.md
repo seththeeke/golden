@@ -65,7 +65,8 @@ For the equipped tool, through `StatSheet.Effective`:
 7. Requested hair is `EffectiveAmountPerUse` for `USE` and `EffectiveRatePerSecond x DeltaSeconds` for `HOLD_FRAME`. Actual hair is `min(requested, available, space)`.
 8. Actual hair is split across the candidates in proportion to each one's remaining hair, and each share is removed with `HairWorld.Remove`. The sum of the amounts `Remove` returned is added with `ContainerSystem.Add`. Zones and container always change by the same total.
 9. `Lifetime.HairCollected` increases by that sum. A `USE` sets the cooldown remaining to `CooldownSeconds` and publishes `ToolUsed`. The outcome is `COLLECTED`.
-10. The candidates with a share above 0 become `LastTouchedZones`, kept until the next call.
+10. Every request that is not `PAUSED` publishes `ToolActivated` before it is evaluated: each `USE`, and the first `HOLD_FRAME` of a press. `EndHold()` and an equip change start a new press. A tool always performs its motion when used; it collects only when the crosshair is filled.
+11. The candidates with a share above 0 become `LastTouchedZones`, kept until the next call.
 
 ### 3.4 Hold State, Denials and Cooldown
 
@@ -105,7 +106,7 @@ For the equipped tool, through `StatSheet.Effective`:
    | `TWEEZERS` | Two arms, each a cube 0.006 by 0.006 by 0.16 m with `Tool.mat`, centered 0.08 m forward of its pivot. The pivots `ArmLeft` and `ArmRight` sit at local (-0.006, 0.03, 0.02) and (0.006, 0.03, 0.02). Open, they are yawed 3 degrees outward; closed, 2.1 degrees inward, so the tips meet. `ModelTip` is at local (0, 0.03, 0.18). |
    | Id missing from the catalog | A gray cube 0.1 m with `Tool.mat` |
 
-4. `ToolUsed` with a `TWEEZERS` model: the arms close over 0.05 s, stay closed for 0.05 s and open over 0.08 s; the `Model` moves 0.05 m forward and back over 0.12 s; and one golden strand (a cylinder 0.005 m wide, `Hair.mat`) travels from the top of each zone in `LastTouchedZones` (its center plus 0.3 m in y) to `ModelTip` over 0.25 s, then hides. Strands come from a pool of 8, built in `Awake`.
+4. `ToolActivated` with a `TWEEZERS` model, when the arms are not already pinching: the arms close over 0.05 s, stay closed for 0.05 s and open over 0.08 s, and the `Model` moves 0.05 m forward and back over 0.12 s. `ToolUsed`: one golden strand (a cylinder 0.005 m wide, `Hair.mat`) travels from the top of each zone in `LastTouchedZones` (its center plus 0.3 m in y) to `ModelTip` over 0.25 s, then hides. Strands come from a pool of 8, built in `Awake`.
 5. `Skin.mat` is URP Lit, base color `#E0AC69`, smoothness 0.2. `Tool.mat` is URP Lit, base color `#B8B8B8`, metallic 0.8, smoothness 0.6. Both live in `Assets/Art/Placeholder/`.
 6. Visuals follow events and `CollectionSystem.LastTouchedZones` only. They never read input.
 7. `COL-5` adds the models and effects of `BROOM`, `HANDHELD_VACUUM` and `BACKPACK_VACUUM`:
@@ -233,6 +234,8 @@ public sealed class CollectionSystem
 
 // Scripts/Core/Collection/ToolUsed.cs, CollectingChanged.cs, CollectionDenied.cs
 public sealed record ToolUsed(EquipmentId EquipmentId, double CollectedHair);
+// Scripts/Core/Collection/ToolActivated.cs
+public sealed record ToolActivated(EquipmentId EquipmentId);
 public sealed record CollectingChanged(EquipmentId EquipmentId, bool IsCollecting);
 public sealed record CollectionDenied(EquipmentId EquipmentId, CollectionOutcome Outcome);
 ```
@@ -283,7 +286,7 @@ public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     [SerializeField] private Material? skinMaterial;
     [SerializeField] private Material? toolMaterial;
     public Transform? ModelTip { get; }
-    public bool IsPinching { get; }          // true from ToolUsed until the arms are open again
+    public bool IsPinching { get; }          // true from ToolActivated until the arms are open again
     public float ArmYawDegrees { get; }       // the right arm's current yaw: 3 open, -2.1 closed
 }
 
@@ -302,7 +305,7 @@ Equipment assets in `Assets/Config/Catalog/Equipment/`, each listed in `Playgrou
 
 | Asset | `equipmentId` | `displayName` | Tier | Targeting | Activation | Amount per use | Rate per second | Range | Radius | Cooldown |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `Tweezers` | `tweezers` | `Tweezers` | 1 | `TARGETED` | `CLICK` | 2 | 0 | 1.5 m | 0 | 0.25 s |
+| `Tweezers` | `tweezers` | `Tweezers` | 1 | `TARGETED` | `CLICK` | 2 | 0 | 3.0 m | 0 | 0.25 s |
 | `Broom` | `broom` | `Broom` | 2 | `AREA` | `CLICK` | 6 | 0 | 2.0 m | 1.2 m | 0.6 s |
 | `HandheldVacuum` | `handheld-vacuum` | `Handheld Vacuum` | 3 | `TARGETED` | `HOLD` | 0 | 30 | 2.5 m | 0 | 0 |
 | `BackpackVacuum` | `backpack-vacuum` | `Backpack Vacuum` | 5 | `AREA` | `HOLD` | 0 | 60 | 3.0 m | 1.5 m | 0 |
@@ -334,13 +337,14 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 | Unit (EditMode) | `EquipmentValidatorTests` | Each `ConfigValidator` rule of section 4.1 |
 | Unit (EditMode) | `EquipmentConfigTests` (Config) | `ToDefinition` values; a duplicate id is reported; a missing `startingEquipment` is reported |
 | Unit (EditMode) | `CollectionClickTests` | A tweezers `USE` on a 120 zone collects 2 and starts a 0.25 s cooldown; a `USE` during cooldown is `COOLING_DOWN` and publishes `CollectionDenied`; `Tick(0.25)` clears it; equipping clears it; `ToolUsed` per success; a `HOLD_FRAME` for tweezers throws |
+| Unit (EditMode) | `ToolActivatedTests` | Every `USE` publishes `ToolActivated` whatever the outcome; a paused `USE` does not; a hold publishes it once per press; equipping starts a new press |
 | Unit (EditMode) | `CollectionHoldTests` | A handheld vacuum `HOLD_FRAME` of 0.1 s collects 3; `CollectingChanged` true once, then false on `EndHold`, on a failed frame and on equip; a negative delta throws |
-| Unit (EditMode) | `CollectionTargetingTests` | `NO_TARGET` with no zone; `OUT_OF_RANGE` at 1.6 m and `COLLECTED` at 1.5 m for tweezers; an area use over a 100 and a 300 zone takes one quarter from the first; an area with no zone is `NO_TARGET`; an emptied target is `NO_TARGET` |
+| Unit (EditMode) | `CollectionTargetingTests` | `NO_TARGET` with no zone; `OUT_OF_RANGE` at 3.1 m and `COLLECTED` at 3.0 m for tweezers; an area use over a 100 and a 300 zone takes one quarter from the first; an area with no zone is `NO_TARGET`; an emptied target is `NO_TARGET` |
 | Unit (EditMode) | `CollectionInvariantTests` | Over 1,000 requests from `SeededRandom(7)` mixing tools, deltas up to 1 s, stat sources up to +500%, and full containers: hair removed equals container gain, no zone goes below 0, the container never exceeds capacity |
-| Unit (EditMode) | `CollectionStatTests` | +25% `COLLECTION_RATE` gives 2.5 per pluck and 37.5 per second; +20% `COLLECTION_RANGE` puts 1.75 m in range for tweezers; paused gives `PAUSED` |
+| Unit (EditMode) | `CollectionStatTests` | +25% `COLLECTION_RATE` gives 2.5 per pluck and 37.5 per second; +20% `COLLECTION_RANGE` gives tweezers 3.6 m and puts 3.5 m in range; paused gives `PAUSED` |
 | Functional (PlayMode) | `CollectionDriverTests` | From (2, 0, -4.5) looking at `pg-pile-02`, 5 clicks 0.3 s apart add 10 to the container; 5 clicks within 0.2 s add 2; the crosshair is filled on the pile and hollow on a wall; repeated clicks with a full container show the message once in 3 s. `COL-5` adds: with the handheld vacuum granted, holding for 1 s adds 30 within 1 |
 | Functional (PlayMode) | `EquipmentSwitcherTests` (`COL-5`) | After granting all tools, keys 1, 2, 3 and 5 equip by tier; key 4 does nothing; the wheel cycles in tier order |
-| Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; with every `Golden.Presentation` component disabled, collection still works. `COL-5` adds: a held vacuum keeps a stream active until release |
+| Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; a click on nothing closes the arms and shows no strand; with every `Golden.Presentation` component disabled, collection still works. `COL-5` adds: a held vacuum keeps a stream active until release |
 
 ## 9. Legs
 
@@ -390,3 +394,4 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 2. 2026-12-30, COL-2: Section 4.3 following rules 3.2 to 3.4. `CollectionRequest` and `CollectionResult` are `readonly struct` types with the same constructors and properties, because Unity 6.7 compiles C# 9. A request that fails publishes no `ToolUsed`, and `LastTouchedZones` is cleared at the start of every call. `CollectionInvariantTests` checks that zones, container and deposits account for every hair, except the remainder below `CleanEpsilonHair` that a zone drops when it snaps to 0. Every EditMode test passes in the Editor.
 3. 2026-12-30, COL-3: Section 4.4 following rules 3.5.1 to 3.5.6. `PlaygroundBuilder.WirePlayer` adds `CollectionDriver` to `Player.prefab` with input and look. The scene instance sets `hud` and `root`, and the driver is bound after `InteractionScanner`. `PlayerLook.LookAt(point)` (internal) aims the view for tests. `CollectionDriverTests` aims from (2, 0, -4.5) at (2, 0.4, -3.6), the near edge of the `pg-pile-02` target: the pile center is 1.7 m from the eye, beyond the 1.5 m tweezers reach. The 4 driver tests pass in the Editor.
 4. 2026-12-30, COL-4: Section 4.5 following rules 3.6.1 to 3.6.6. `PlaygroundBuilder.BuildHeldTool` rebuilds the `HeldTool` child of `CameraPivot` in `Player.prefab`, with `HeldToolView` and `CollectionEffects`, and writes `ToolVisuals.asset` (`tweezers` maps to `TWEEZERS`), `Skin.mat` and `Tool.mat`. `ToolVisualEntry` keeps `equipmentId` and `kind` as private serialized fields with getters and constructors, because public fields fail `NamingConventionTests`. The 3 equipment PlayMode tests pass in the Editor.
+5. 2026-12-30, playtest fix: Owner playtest. Every non-paused `USE`, and the first `HOLD_FRAME` of a press, publishes `ToolActivated` (rule 3.3.10). `HeldToolView` pinches on it, so a click on nothing still pinches, and the strand still follows `ToolUsed` only. Tweezers reach is 3.0 m in `Tweezers.asset` and `TestDefinitions`. `CollectionDriverTests` aims at the `pg-pile-02` center again. 286 EditMode and 80 PlayMode tests pass in the Editor.

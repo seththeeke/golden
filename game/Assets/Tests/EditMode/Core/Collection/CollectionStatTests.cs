@@ -43,8 +43,8 @@ namespace Golden.Core.Tests.Collection
         {
             var session = NewSession();
             session.Stats.AddSource(new Percent(StatId.COLLECTION_RANGE, 0.2));
-            Assert.AreEqual(1.8, session.Collection.EffectiveRangeMeters, 1e-9);
-            Assert.AreEqual(CollectionOutcome.COLLECTED, session.Collection.Collect(Use("zone-a", 1.75)).Outcome);
+            Assert.AreEqual(3.6, session.Collection.EffectiveRangeMeters, 1e-9);
+            Assert.AreEqual(CollectionOutcome.COLLECTED, session.Collection.Collect(Use("zone-a", 3.5)).Outcome);
         }
 
         [Test]

@@ -24,6 +24,7 @@ namespace Golden.Core.Collection
         private readonly List<ZoneId> _touched = new List<ZoneId>();
         private EquipmentId _collectingTool;
         private bool _fullDeniedSinceHold;
+        private bool _holdActivated;
 
         /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes.</summary>
         public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused)
@@ -85,6 +86,12 @@ namespace Golden.Core.Collection
             }
 
             _touched.Clear();
+            if (!_isPaused() && (request.Kind == RequestKind.USE || !_holdActivated))
+            {
+                _holdActivated = request.Kind == RequestKind.HOLD_FRAME;
+                _events.Publish(new ToolActivated(tool.Id));
+            }
+
             var outcome = Evaluate(request, tool, out var collected);
             if (request.Kind == RequestKind.HOLD_FRAME)
             {
@@ -108,6 +115,7 @@ namespace Golden.Core.Collection
         public void EndHold()
         {
             _fullDeniedSinceHold = false;
+            _holdActivated = false;
             SetCollecting(_collectingTool, false);
         }
 
@@ -206,6 +214,7 @@ namespace Golden.Core.Collection
         private void OnEquippedChanged()
         {
             CooldownRemainingSeconds = 0;
+            _holdActivated = false;
             SetCollecting(_collectingTool, false);
         }
     }

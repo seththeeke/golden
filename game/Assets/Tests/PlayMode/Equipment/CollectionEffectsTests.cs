@@ -74,6 +74,16 @@ namespace Golden.Runtime.Tests.Equipment
         }
 
         [UnityTest]
+        public IEnumerator AMissedClickPinchesWithoutAStrand()
+        {
+            yield return Load();
+            var result = _session.Collection.Collect(new CollectionRequest(RequestKind.USE, 0, null, 0, System.Numerics.Vector3.Zero));
+            Assert.AreEqual(CollectionOutcome.NO_TARGET, result.Outcome);
+            Assert.IsTrue(_view.IsPinching, "a click on nothing did not pinch");
+            Assert.AreEqual(0, _effects.ActiveEffectCount, "a missed click launched a strand");
+        }
+
+        [UnityTest]
         public IEnumerator ClickShowsOneStrandAndPinchesTheArms()
         {
             yield return Load();

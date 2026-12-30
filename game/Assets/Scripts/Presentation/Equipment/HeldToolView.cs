@@ -27,7 +27,7 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private Material? toolMaterial;
 
         private readonly List<MeshRenderer> _renderers = new List<MeshRenderer>();
-        private IDisposable? _toolUsed;
+        private IDisposable? _toolActivated;
         private IDisposable? _equipped;
         private Transform? _model;
         private GameObject? _tweezers;
@@ -47,7 +47,7 @@ namespace Golden.Presentation.Equipment
         /// <summary>The front end of the shown model, where collected strands arrive.</summary>
         public Transform? ModelTip => _tip;
 
-        /// <summary>True from a tweezers <c>ToolUsed</c> until the arms are open again.</summary>
+        /// <summary>True from a tweezers <c>ToolActivated</c> until the arms are open again.</summary>
         public bool IsPinching => _pinching;
 
         /// <summary>The right tweezers arm's current yaw: 3 open, -2.1 closed.</summary>
@@ -57,9 +57,9 @@ namespace Golden.Presentation.Equipment
         public void Bind(GameSession session)
         {
             EnsureBuilt();
-            _toolUsed?.Dispose();
+            _toolActivated?.Dispose();
             _equipped?.Dispose();
-            _toolUsed = session.Events.Subscribe<ToolUsed>(OnToolUsed);
+            _toolActivated = session.Events.Subscribe<ToolActivated>(OnToolActivated);
             _equipped = session.Events.Subscribe<EquipmentEquipped>(OnEquipped);
             ShowModel(session.Loadout.Equipped.Id);
         }
@@ -140,7 +140,7 @@ namespace Golden.Presentation.Equipment
 
         private void OnEquipped(EquipmentEquipped equipped) => ShowModel(equipped.EquipmentId);
 
-        private void OnToolUsed(ToolUsed used)
+        private void OnToolActivated(ToolActivated activated)
         {
             if (!isActiveAndEnabled)
             {
@@ -149,7 +149,7 @@ namespace Golden.Presentation.Equipment
 
             _pushing = true;
             _pushSeconds = 0f;
-            if (_showsTweezers)
+            if (_showsTweezers && !_pinching)
             {
                 _pinching = true;
                 _pinchSeconds = 0f;
@@ -230,7 +230,7 @@ namespace Golden.Presentation.Equipment
 
         private void OnDestroy()
         {
-            _toolUsed?.Dispose();
+            _toolActivated?.Dispose();
             _equipped?.Dispose();
         }
     }

@@ -19,11 +19,11 @@ namespace Golden.Core.Tests.Collection
         }
 
         [Test]
-        public void TweezersReachExactlyOneAndAHalfMeters()
+        public void TweezersReachExactlyThreeMeters()
         {
             var session = NewSession();
-            Assert.AreEqual(CollectionOutcome.OUT_OF_RANGE, session.Collection.Collect(Use("zone-a", 1.6)).Outcome);
-            Assert.AreEqual(CollectionOutcome.COLLECTED, session.Collection.Collect(Use("zone-a", 1.5)).Outcome);
+            Assert.AreEqual(CollectionOutcome.OUT_OF_RANGE, session.Collection.Collect(Use("zone-a", 3.1)).Outcome);
+            Assert.AreEqual(CollectionOutcome.COLLECTED, session.Collection.Collect(Use("zone-a", 3.0)).Outcome);
         }
 
         [Test]

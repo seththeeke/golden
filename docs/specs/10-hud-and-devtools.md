@@ -35,15 +35,15 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | Element | Name in `Hud.uxml` | Position | Shows | Updates on |
 |---|---|---|---|---|
 | Coins | `coins` | Top left | `CoinFormat.Format(balance, currencyName)` | `BalanceChanged` and on bind |
-| Cleanliness | `cleanliness-label`, `cleanliness-fill` | Top center | `Clean <floor(overall x 100)>%` and a 300 px bar filled to that percent | `OverallCleanlinessChanged` and on bind |
+| Cleanliness | `cleanliness-label`, `cleanliness-fill` | Top center | `Clean <floor(overall x 100)>%` and a 260 px bar filled to that percent | `OverallCleanlinessChanged` and on bind |
 | Playtime | `playtime` | Top right | `PlaytimeFormat.Format(ActivePlaytimeSeconds)` | When the whole second changes |
-| Container | `container-label`, `container-fill` | Bottom left | `<container name>  <floor(contents)> / <capacity>` and a 300 px bar filled to the fill fraction | `ContainerChanged` and on bind |
+| Container | `container-label`, `container-fill` | Bottom left | `<container name>  <floor(contents)> / <capacity>` and a 260 px bar filled to the fill fraction | `ContainerChanged` and on bind |
 | Equipment | `equipment` | Bottom right | `<tool name>  <Targeted or Area>, <Click or Hold>` | `EquipmentEquipped` and on bind |
 | Crosshair | `crosshair`, `crosshair-cooldown` | Center | Filled: a 6 px white dot. Hollow: a 12 px white ring, 2 px wide. Cooldown: a 20 px ring scaled by the cooldown fraction, hidden at 0 | `SetCrosshair` |
 | Prompt | `prompt` | 40 px below center | The prompt text, white when usable and `#9E9E9E` when not, hidden for null | `SetPrompt` |
 | Messages | `messages` | Center left | Up to `maxMessages` lines, newest at the bottom | `ShowMessage` and each frame |
 
-1. Text is the default UI Toolkit runtime font, 20 px, white, on a `#000000` 50% backing with 6 px padding.
+1. Text is the default UI Toolkit runtime font, 22 px bold, white with a 0.15 px black outline, on a `#000000` 60% backing with 6 by 10 px padding and 4 px corners. Bars are 260 px wide.
 2. The container bar fill is `#DDDDDD` below `containerAmberAt`, `#FFB300` from `containerAmberAt`, and `#E53935` from `containerRedAt`.
 3. The whole HUD is hidden while the input reader has a UI owner, and shown otherwise.
 4. `PlaytimeFormat.Format(seconds)` gives `h:mm:ss` from the whole seconds rounded down: 0 gives `0:00:00`, 3725.9 gives `1:02:05`.
@@ -52,7 +52,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 
 ### 3.2 Panel Settings
 
-`Assets/UI/GoldenPanelSettings.asset`: Scale With Screen Size, reference resolution 1920 by 1080, match 0.5, the default runtime theme. Every UI Toolkit document in the game uses it. The HUD sorts at 0, the pantry at 10, the developer panel at 20.
+`Assets/UI/GoldenPanelSettings.asset`: Scale With Screen Size, reference resolution 1280 by 720, match 0.5, so the HUD keeps its share of the view in a small Editor Game view and on a Retina display, the default runtime theme. Every UI Toolkit document in the game uses it. The HUD sorts at 0, the pantry at 10, the developer panel at 20.
 
 ### 3.3 Developer Panel
 
@@ -253,3 +253,4 @@ The overlays sit on the `DevTools` root object; `DevContext.Panel` exposes them 
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HUD-1: Section 4.1 following rules 3.1 and 3.2, with `GameText`, `Hud.uxml`, `Hud.uss` and `PlaygroundHud` (3 s, 3, 0.75, 0.90). `PlaygroundBuilder` writes `PlaygroundHud` and the root `Hud` object (`UIDocument` with `Hud.uxml`, `GoldenPanelSettings`, sort order 0; `HudController` with the player's `PlayerInputReader`), and lists it in `consumers` after `HairZoneRegistry`. `CommittedConfigTests` covers `PlaygroundHud`. `HudController` exposes `PromptUsable` and `CrosshairCooldown` for tests, and swaps the classes `crosshair--filled` and `crosshair--hollow`. 282 EditMode tests and 28 HUD PlayMode tests pass in the Editor.
+2. 2026-12-30, playtest fix: Owner playtest. The HUD was unreadable in a 501 by 417 Game view, because a 1920-wide reference matched on width scaled 20 px text to about 5 px. `GoldenPanelSettings` now scales from 1280 by 720 with match 0.5. Text is 22 px bold with a black outline, and bars are 260 px. Checked with Game view captures on a 2078 by 1454 Retina display.
