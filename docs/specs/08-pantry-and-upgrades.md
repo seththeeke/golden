@@ -307,4 +307,5 @@ None of the five has a prerequisite or a scope.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, UPG-1: The market primitive in `Golden.Core.Market`: `IMarketOffer`, `OfferCommon`, `MarketContext`, `MarketSystem` (purchase order, describe, categories, levels, `DevGrantFree`), `GameState.OfferLevels`, the validator's market rules with prerequisite cycles; `MarketTests`, `MarketDescribeTests`, `MarketValidatorTests`, `DevMarketTests` pass. Committed with UPG-2, since the shared definitions compile only with both.
+2. 2026-12-30, UPG-1, UPG-2: The `StatUpgradeOffer`, `EquipmentOffer` and `ContainerOffer` plug-ins and their configs; the five 1-coin playground offers in `Assets/Config/Catalog/Market/` listed in `PlaygroundBalance.market`; `TestDefinitions.LintRoller` replaces the broom and `BiggerTweezers` proves a tool-scoped upgrade. EditMode 344 of 344, PlayMode 89 of 89.

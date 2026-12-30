@@ -6,6 +6,7 @@ using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
+using Golden.Core.Market;
 
 namespace Golden.Config
 {
@@ -79,6 +80,7 @@ namespace Golden.Config
             var containers = new List<ContainerDefinition>();
             var thresholds = new List<double>();
             EconomyConfig? economy = null;
+            var offers = new List<IMarketOffer>();
             if (balance == null)
             {
                 problems.Add(new ConfigProblem($"{level.name}.balanceProfile", "is not set"));
@@ -153,6 +155,33 @@ namespace Golden.Config
                 {
                     thresholds.Add(Exact.Of(threshold));
                 }
+
+                var offerIds = new HashSet<string>();
+                for (var i = 0; i < balance.Market.Count; i++)
+                {
+                    var config = balance.Market[i];
+                    var path = $"{balance.name}.market[{i}]";
+                    if (config == null)
+                    {
+                        problems.Add(new ConfigProblem(path, "is not set"));
+                        continue;
+                    }
+
+                    var offer = config.ToOffer(path, problems);
+                    if (offer == null)
+                    {
+                        continue;
+                    }
+
+                    if (offerIds.Add(config.OfferId))
+                    {
+                        offers.Add(offer);
+                    }
+                    else
+                    {
+                        problems.Add(new ConfigProblem(path, $"duplicate id {config.OfferId}"));
+                    }
+                }
             }
 
             var starting = level.StartingEquipment;
@@ -183,7 +212,8 @@ namespace Golden.Config
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),
                 new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id),
                 new ContainerRules(thresholds),
-                new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName));
+                new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName),
+                new Catalog<CatalogItemId, IMarketOffer>(offers, item => item.Common.Id));
         }
     }
 }

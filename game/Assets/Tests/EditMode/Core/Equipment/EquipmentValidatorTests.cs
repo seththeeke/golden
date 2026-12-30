@@ -11,14 +11,14 @@ namespace Golden.Core.Tests.Equipment
     {
         private static string[] Problems(params EquipmentDefinition[] tools)
         {
-            var game = TestDefinitions.Game() with { Equipment = TestDefinitions.Equipment(tools) };
+            var game = TestDefinitions.Game() with { Equipment = TestDefinitions.Equipment(tools), Market = TestDefinitions.Market() };
             return ConfigValidator.Validate(game).Select(p => p.Path + ": " + p.Message).ToArray();
         }
 
         [Test]
         public void TheFourToolsAreValid()
         {
-            CollectionAssert.IsEmpty(Problems(TestDefinitions.Tweezers(), TestDefinitions.Broom(), TestDefinitions.HandheldVacuum(), TestDefinitions.BackpackVacuum()));
+            CollectionAssert.IsEmpty(Problems(TestDefinitions.Tweezers(), TestDefinitions.LintRoller(), TestDefinitions.HandheldVacuum(), TestDefinitions.BackpackVacuum()));
         }
 
         [TestCase(0)]
@@ -60,8 +60,8 @@ namespace Golden.Core.Tests.Equipment
         public void AreaNeedsRadius()
         {
             CollectionAssert.AreEqual(
-                new[] { "Equipment.broom.BaseRadiusMeters: must be finite and above 0" },
-                Problems(TestDefinitions.Tweezers(), TestDefinitions.Broom() with { BaseRadiusMeters = 0 }));
+                new[] { "Equipment.lint-roller.BaseRadiusMeters: must be finite and above 0" },
+                Problems(TestDefinitions.Tweezers(), TestDefinitions.LintRoller() with { BaseRadiusMeters = 0 }));
         }
 
         [Test]

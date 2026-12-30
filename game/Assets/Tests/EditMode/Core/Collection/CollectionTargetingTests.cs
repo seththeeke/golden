@@ -30,7 +30,7 @@ namespace Golden.Core.Tests.Collection
         public void AreaUseSplitsInProportionToRemaining()
         {
             var session = NewSession(TestDefinitions.Zone("small", 100, x: -1), TestDefinitions.Zone("large", 300, x: 1));
-            session.Loadout.Grant(new EquipmentId("broom"));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
             var result = session.Collection.Collect(AreaUse(Vector3.Zero));
             Assert.AreEqual(6, result.CollectedHair, 1e-9);
             Assert.AreEqual(98.5, session.Hair.Remaining(new ZoneId("small")), 1e-9);
@@ -42,7 +42,7 @@ namespace Golden.Core.Tests.Collection
         public void AreaWithNoZoneIsNoTarget()
         {
             var session = NewSession();
-            session.Loadout.Grant(new EquipmentId("broom"));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
             Assert.AreEqual(CollectionOutcome.NO_TARGET, session.Collection.Collect(AreaUse(new Vector3(50, 0, 50))).Outcome);
         }
 

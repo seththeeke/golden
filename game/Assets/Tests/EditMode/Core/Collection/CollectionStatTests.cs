@@ -51,9 +51,9 @@ namespace Golden.Core.Tests.Collection
         public void RadiusModifierWidensTheArea()
         {
             var session = NewSession();
-            session.Loadout.Grant(new EquipmentId("broom"));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
             session.Stats.AddSource(new Percent(StatId.COLLECTION_RADIUS, 0.5));
-            Assert.AreEqual(1.8, session.Collection.EffectiveRadiusMeters, 1e-9);
+            Assert.AreEqual(0.75, session.Collection.EffectiveRadiusMeters, 1e-9);
         }
     }
 }

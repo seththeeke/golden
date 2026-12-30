@@ -6,6 +6,7 @@ using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
+using Golden.Core.Market;
 using Golden.Core.State;
 using Golden.Core.Stats;
 
@@ -27,6 +28,7 @@ namespace Golden.Core.Session
             Container = new ContainerSystem(definition, state, Events);
             Economy = new EconomySystem(definition, state, Container, Events);
             Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused);
+            Market = new MarketSystem(definition, state, Economy, Loadout, Container, Stats, Events);
         }
 
         /// <summary>What the session was built from.</summary>
@@ -58,6 +60,9 @@ namespace Golden.Core.Session
 
         /// <summary>The wallet and depositing.</summary>
         public EconomySystem Economy { get; }
+
+        /// <summary>Offer levels and purchases; every offer is attached when the session is built.</summary>
+        public MarketSystem Market { get; }
 
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }

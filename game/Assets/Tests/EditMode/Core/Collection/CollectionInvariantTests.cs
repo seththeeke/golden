@@ -25,7 +25,7 @@ namespace Golden.Core.Tests.Collection
             var random = new SeededRandom(7);
             var zones = new[] { TestDefinitions.Zone("z-1", 150, x: 0), TestDefinitions.Zone("z-2", 40, x: 1), TestDefinitions.Zone("z-3", 600, x: 2.5) };
             var session = NewSession(zones);
-            var tools = new[] { "tweezers", "broom", "handheld-vacuum", "backpack-vacuum" };
+            var tools = new[] { "tweezers", "lint-roller", "handheld-vacuum", "backpack-vacuum" };
             foreach (var tool in tools)
             {
                 session.Loadout.Grant(new EquipmentId(tool));

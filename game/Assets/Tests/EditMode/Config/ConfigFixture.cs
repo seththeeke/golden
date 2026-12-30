@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Golden.Core.Market.Offers;
+using Golden.Core.Stats;
 using Golden.Core.Testing;
 using UnityEngine;
 
@@ -23,15 +25,41 @@ namespace Golden.Config.Tests
             level.ConfigureRooms(new[] { new RoomEntry("playground", "Playground") });
             var tweezers = Create<EquipmentConfig>(created, "Tweezers");
             tweezers.Configure(TestDefinitions.Tweezers());
-            balance.ConfigureEquipment(new[] { tweezers });
+            var roller = Create<EquipmentConfig>(created, "LintRoller");
+            roller.Configure(TestDefinitions.LintRoller());
+            balance.ConfigureEquipment(new[] { tweezers, roller });
             level.ConfigureStartingEquipment(tweezers);
             var bag = Create<ContainerConfig>(created, "SmallBag");
             bag.Configure("small-bag", "Small Bag", 1, 100);
-            balance.ConfigureContainers(new[] { bag }, new[] { 0.75f, 0.90f, 1.00f });
+            var sack = Create<ContainerConfig>(created, "LaundrySack");
+            sack.Configure("laundry-sack", "Laundry Sack", 2, 500);
+            balance.ConfigureContainers(new[] { bag, sack }, new[] { 0.75f, 0.90f, 1.00f });
             level.ConfigureStartingContainer(bag);
             var economy = Create<EconomyConfig>(created, "PlaygroundEconomy");
             economy.Configure(10, "coins");
             balance.ConfigureEconomy(economy);
+            balance.ConfigureMarket(PlaygroundOffers(roller, sack, created));
+        }
+
+        /// <summary>The five playground offers of docs/specs/08-pantry-and-upgrades.md section 5.</summary>
+        public static MarketOfferConfig[] PlaygroundOffers(EquipmentConfig roller, ContainerConfig sack, List<Object> created)
+        {
+            var buyRoller = Create<EquipmentOfferConfig>(created, "BuyLintRoller");
+            buyRoller.ConfigureCommon("lint-roller", "Lint Roller", "Rolls up hair from every pile under it.", "Utensils", 1, new[] { 1 });
+            buyRoller.Configure(roller);
+            var buySack = Create<ContainerOfferConfig>(created, "BuyLaundrySack");
+            buySack.ConfigureCommon("laundry-sack", "Laundry Sack", "A bigger bag: holds 500 hair.", "Bags", 2, new[] { 1 });
+            buySack.Configure(sack);
+            var slippers = Create<StatUpgradeOfferConfig>(created, "ComfySlippers");
+            slippers.ConfigureCommon("comfy-slippers", "Comfy Slippers", "Walk faster.", "Upgrades", 3, new[] { 1, 1, 1 });
+            slippers.Configure("Move speed", null, new StatModifierEntry(StatId.MOVE_SPEED, ModifierKind.PERCENT, 0.10f));
+            var reach = Create<StatUpgradeOfferConfig>(created, "LongReach");
+            reach.ConfigureCommon("long-reach", "Long Reach", "Collect from farther away.", "Upgrades", 4, new[] { 1, 1, 1 });
+            reach.Configure("Reach", null, new StatModifierEntry(StatId.COLLECTION_RANGE, ModifierKind.PERCENT, 0.20f));
+            var sweep = Create<StatUpgradeOfferConfig>(created, "WideSweep");
+            sweep.ConfigureCommon("wide-sweep", "Wide Sweep", "Area tools such as the lint roller cover more ground.", "Upgrades", 5, new[] { 1, 1, 1 });
+            sweep.Configure("Area", null, new StatModifierEntry(StatId.COLLECTION_RADIUS, ModifierKind.PERCENT, 0.25f));
+            return new MarketOfferConfig[] { buyRoller, buySack, slippers, reach, sweep };
         }
 
         public static void DestroyAll(List<Object> created)

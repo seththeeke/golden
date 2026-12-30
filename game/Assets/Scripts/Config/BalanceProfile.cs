@@ -14,6 +14,7 @@ namespace Golden.Config
         [SerializeField] private ContainerConfig[] containers = Array.Empty<ContainerConfig>();
         [SerializeField] private float[] containerWarningThresholds = Array.Empty<float>();
         [SerializeField] private EconomyConfig? economy;
+        [SerializeField] private MarketOfferConfig[] market = Array.Empty<MarketOfferConfig>();
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -39,6 +40,15 @@ namespace Golden.Config
 
         /// <summary>The economy's values.</summary>
         public EconomyConfig? Economy => economy;
+
+        /// <summary>Every offer the pantry sells.</summary>
+        public IReadOnlyList<MarketOfferConfig> Market => market;
+
+        /// <summary>Sets the market offers; for tests and asset builders.</summary>
+        internal void ConfigureMarket(params MarketOfferConfig[] offers)
+        {
+            market = offers;
+        }
 
         /// <summary>Sets the economy; for tests and asset builders.</summary>
         internal void ConfigureEconomy(EconomyConfig? economyConfig)

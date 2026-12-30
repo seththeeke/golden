@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using Golden.Core.Containers;
+using Golden.Core.Definitions;
+using Golden.Core.Economy;
+using Golden.Core.Equipment;
+using Golden.Core.Events;
+using Golden.Core.Ids;
+using Golden.Core.State;
+using Golden.Core.Stats;
+
+namespace Golden.Core.Market
+{
+    /// <summary>Offer levels, prices, prerequisites and purchases (docs/specs/08-pantry-and-upgrades.md rule 3.1). Reads offers only through <see cref="IMarketOffer"/>.</summary>
+    public sealed class MarketSystem
+    {
+        private readonly Catalog<CatalogItemId, IMarketOffer> _offers;
+        private readonly GameState _state;
+        private readonly EconomySystem _economy;
+        private readonly IGameEvents _events;
+        private readonly List<IMarketOffer> _ordered;
+
+        /// <summary>Creates the market, then calls every offer's <see cref="IMarketOffer.Attach"/> once, in display order.</summary>
+        public MarketSystem(
+            GameDefinition definition, GameState state, EconomySystem economy,
+            Loadout loadout, ContainerSystem container, StatSheet stats, IGameEvents events)
+        {
+            _offers = definition.Market;
+            _state = state;
+            _economy = economy;
+            _events = events;
+            Context = new MarketContext(definition, state, loadout, container, stats);
+            _ordered = new List<IMarketOffer>(_offers.Items);
+            _ordered.Sort(CompareDisplayOrder);
+            foreach (var offer in _ordered)
+            {
+                offer.Attach(Context);
+            }
+        }
+
+        /// <summary>What offers read and change.</summary>
+        public MarketContext Context { get; }
+
+        /// <summary>The level of offer <paramref name="id"/>; throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
+        public int Level(CatalogItemId id)
+        {
+            _ = _offers[id];
+            return Context.LevelOf(id);
+        }
+
+        /// <summary>Buys the next level of offer <paramref name="id"/> (rules 3.1.3 and 3.1.4); throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
+        public PurchaseResult Purchase(CatalogItemId id)
+        {
+            var offer = _offers[id];
+            var costs = offer.Common.CostsCoins;
+            var level = Context.LevelOf(id);
+            if (level >= costs.Count)
+            {
+                return Reject(id, new PurchaseResult(PurchaseOutcome.MAX_LEVEL, 0, OfferRefusal.NONE, null, 0));
+            }
+
+            var cost = costs[level];
+            var refusal = offer.CanApply(Context);
+            if (refusal != OfferRefusal.NONE)
+            {
+                return Reject(id, new PurchaseResult(PurchaseOutcome.NOT_APPLICABLE, cost, refusal, null, 0));
+            }
+
+            var missing = MissingPrerequisite(offer);
+            if (missing != null)
+            {
+                return Reject(id, new PurchaseResult(PurchaseOutcome.PREREQUISITE_MISSING, cost, OfferRefusal.NONE, missing, 0));
+            }
+
+            if (!_economy.TrySpend(cost))
+            {
+                return Reject(id, new PurchaseResult(PurchaseOutcome.INSUFFICIENT_FUNDS, cost, OfferRefusal.NONE, null, cost - _economy.BalanceCoins));
+            }
+
+            Raise(offer, level + 1, cost);
+            return new PurchaseResult(PurchaseOutcome.PURCHASED, cost, OfferRefusal.NONE, null, 0);
+        }
+
+        /// <summary>Raises offer <paramref name="id"/> a level without spending, when it is below its maximum; publishes <see cref="ItemPurchased"/> with cost 0.</summary>
+        public void DevGrantFree(CatalogItemId id)
+        {
+            var offer = _offers[id];
+            var level = Context.LevelOf(id);
+            if (level < offer.Common.CostsCoins.Count)
+            {
+                Raise(offer, level + 1, 0);
+            }
+        }
+
+        /// <summary>Everything the pantry shows about offer <paramref name="id"/> (rule 3.1.5); throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
+        public OfferDescription Describe(CatalogItemId id) => Describe(_offers[id]);
+
+        /// <summary>Every offer, in ascending display order, then by id.</summary>
+        public IReadOnlyList<OfferDescription> DescribeAll()
+        {
+            var result = new List<OfferDescription>(_ordered.Count);
+            foreach (var offer in _ordered)
+            {
+                result.Add(Describe(offer));
+            }
+
+            return result;
+        }
+
+        /// <summary>Each distinct category once, in the order its first offer appears in <see cref="DescribeAll"/>.</summary>
+        public IReadOnlyList<string> Categories()
+        {
+            var result = new List<string>();
+            foreach (var offer in _ordered)
+            {
+                if (!result.Contains(offer.Common.Category))
+                {
+                    result.Add(offer.Common.Category);
+                }
+            }
+
+            return result;
+        }
+
+        private static int CompareDisplayOrder(IMarketOffer a, IMarketOffer b)
+        {
+            var order = a.Common.DisplayOrder.CompareTo(b.Common.DisplayOrder);
+            return order != 0 ? order : a.Common.Id.CompareTo(b.Common.Id);
+        }
+
+        private OfferDescription Describe(IMarketOffer offer)
+        {
+            var common = offer.Common;
+            var level = Context.LevelOf(common.Id);
+            var max = common.CostsCoins.Count;
+            decimal? next = null;
+            CatalogItemId? lockedBy = null;
+            var refusal = OfferRefusal.NONE;
+            OfferStatus status;
+            if (level >= max)
+            {
+                status = OfferStatus.MAXED;
+            }
+            else
+            {
+                next = common.CostsCoins[level];
+                refusal = offer.CanApply(Context);
+                lockedBy = MissingPrerequisite(offer);
+                if (refusal != OfferRefusal.NONE)
+                {
+                    status = OfferStatus.UNAVAILABLE;
+                }
+                else if (lockedBy != null)
+                {
+                    status = OfferStatus.LOCKED;
+                }
+                else if (_economy.BalanceCoins < next.Value)
+                {
+                    status = OfferStatus.TOO_EXPENSIVE;
+                }
+                else
+                {
+                    status = OfferStatus.AVAILABLE;
+                }
+            }
+
+            return new OfferDescription(
+                common.Id, common.DisplayName, common.Description, common.Category,
+                level, max, next, status, lockedBy, refusal, offer.Describe(Context));
+        }
+
+        private CatalogItemId? MissingPrerequisite(IMarketOffer offer)
+        {
+            foreach (var prerequisite in offer.Common.Prerequisites)
+            {
+                if (Context.LevelOf(prerequisite.OfferId) < prerequisite.MinLevel)
+                {
+                    return prerequisite.OfferId;
+                }
+            }
+
+            return null;
+        }
+
+        private void Raise(IMarketOffer offer, int newLevel, decimal cost)
+        {
+            var id = offer.Common.Id;
+            _state.MutableOfferLevels[id] = newLevel;
+            offer.Apply(Context, newLevel);
+            _events.Publish(new ItemPurchased(id, newLevel, cost, _economy.BalanceCoins));
+        }
+
+        private PurchaseResult Reject(CatalogItemId id, PurchaseResult result)
+        {
+            _events.Publish(new PurchaseRejected(id, result.Outcome));
+            return result;
+        }
+    }
+}

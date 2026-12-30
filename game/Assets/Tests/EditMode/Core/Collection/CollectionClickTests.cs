@@ -53,7 +53,7 @@ namespace Golden.Core.Tests.Collection
         public void EquippingClearsTheCooldown()
         {
             _session.Collection.Collect(Use("pile"));
-            _session.Loadout.Grant(new EquipmentId("broom"));
+            _session.Loadout.Grant(new EquipmentId("lint-roller"));
             Assert.AreEqual(0, _session.Collection.CooldownRemainingSeconds);
         }
 

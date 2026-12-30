@@ -14,7 +14,11 @@ namespace Golden.Core.State
     /// <summary>Every value that changes during play and that a save needs, and nothing derived.</summary>
     public sealed class GameState
     {
-        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones, LoadoutState loadout, ContainerState container, WalletState wallet)
+        private readonly Dictionary<CatalogItemId, int> _offerLevels;
+
+        internal GameState(
+            string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones,
+            LoadoutState loadout, ContainerState container, WalletState wallet, Dictionary<CatalogItemId, int> offerLevels)
         {
             Wallet = wallet;
             Container = container;
@@ -24,6 +28,7 @@ namespace Golden.Core.State
             LevelId = levelId;
             CreatedAtUtc = createdAtUtc;
             Lifetime = new LifetimeStats();
+            _offerLevels = offerLevels;
         }
 
         /// <summary>The campaign's id, a GUID in "D" format.</summary>
@@ -53,6 +58,11 @@ namespace Golden.Core.State
         /// <summary>Campaign totals.</summary>
         public LifetimeStats Lifetime { get; }
 
+        /// <summary>Each market offer's level, by id: the number of times it was bought.</summary>
+        public IReadOnlyDictionary<CatalogItemId, int> OfferLevels => _offerLevels;
+
+        internal Dictionary<CatalogItemId, int> MutableOfferLevels => _offerLevels;
+
         /// <summary>The starting state for <paramref name="definition"/>.</summary>
         public static GameState CreateNew(GameDefinition definition, IClock clock, IRandom random) =>
             new GameState(
@@ -62,6 +72,7 @@ namespace Golden.Core.State
                 definition.Level.Zones.Items.ToDictionary(zone => zone.Id, zone => new ZoneState(zone.InitialHair)),
                 new LoadoutState(new[] { definition.Level.StartingEquipmentId }, definition.Level.StartingEquipmentId),
                 new ContainerState(definition.Level.StartingContainerId, 0),
-                new WalletState(definition.Economy.StartingCoins, 0));
+                new WalletState(definition.Economy.StartingCoins, 0),
+                definition.Market.Items.ToDictionary(offer => offer.Common.Id, offer => 0));
     }
 }
