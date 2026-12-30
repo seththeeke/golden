@@ -214,6 +214,7 @@ namespace Golden.Editor
                 SetFields(scanner, ("input", input), ("look", look));
                 var driver = Ensure<Golden.Runtime.Collection.CollectionDriver>(contents);
                 SetFields(driver, ("input", input), ("look", look));
+                BuildHeldTool(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
             }
             finally
@@ -229,6 +230,45 @@ namespace Golden.Editor
                 var gameRoot = scene.GetRootGameObjects().Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
                 SetFields(player.GetComponent<Golden.Runtime.Collection.CollectionDriver>(), ("hud", hud.GetComponent<Golden.Runtime.Hud.HudController>()), ("root", gameRoot));
             }
+        }
+
+        /// <summary>The <c>HeldTool</c> child of <c>CameraPivot</c> with <c>HeldToolView</c> and <c>CollectionEffects</c> (docs/specs/05-collection-and-equipment.md rule 3.6).</summary>
+        private static void BuildHeldTool(GameObject player)
+        {
+            var pivot = player.GetComponentsInChildren<Transform>(true).First(t => t.name == "CameraPivot");
+            var existing = pivot.Find("HeldTool");
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing.gameObject);
+            }
+
+            var held = new GameObject("HeldTool");
+            held.transform.SetParent(pivot, false);
+            held.transform.localPosition = new Vector3(0.28f, -0.3f, 0.5f);
+            var skin = LitMaterial("Skin", Hex(0xE0AC69));
+            skin.SetFloat("_Smoothness", 0.2f);
+            var tool = LitMaterial("Tool", Hex(0xB8B8B8));
+            tool.SetFloat("_Metallic", 0.8f);
+            tool.SetFloat("_Smoothness", 0.6f);
+            var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
+            view.Configure(ToolVisuals(), skin, tool);
+            var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
+            effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        private static Golden.Presentation.Equipment.ToolVisualCatalog ToolVisuals()
+        {
+            var path = $"{ArtFolder}/ToolVisuals.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<Golden.Presentation.Equipment.ToolVisualCatalog>(path);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<Golden.Presentation.Equipment.ToolVisualCatalog>();
+                AssetDatabase.CreateAsset(catalog, path);
+            }
+
+            catalog.Configure(new[] { new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS) });
+            EditorUtility.SetDirty(catalog);
+            return catalog;
         }
 
         private static T Ensure<T>(GameObject host)
