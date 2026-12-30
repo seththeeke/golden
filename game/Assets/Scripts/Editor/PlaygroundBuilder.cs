@@ -1,20 +1,29 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using UnityEditor;
+using Golden.Core.Hair;
+using Golden.Core.Session;
+using Golden.Runtime.Hair;
+using Golden.Runtime.Root;
 using UnityEditor.SceneManagement;
-using UnityEngine;
+using UnityEditor;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine;
 
 namespace Golden.Editor
 {
     /// <summary>Builds the playground room (docs/specs/00-foundation.md section 3.5).</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class PlaygroundBuilder
     {
         public const string ScenePath = "Assets/Scenes/Playground/Playground.unity";
         public const string ArtFolder = "Assets/Art/Placeholder";
         public const string RoomName = "Room";
         public const string TestFeaturesName = "TestFeatures";
+        public const string HairZonesName = "HairZones";
+        public const string ZoneRegistryName = "HairZoneRegistry";
+        public const string PlaygroundRoom = "playground";
         public const int EnvironmentLayer = 6;
 
         private const float LetterHeight = 1.5f;
@@ -93,11 +102,99 @@ namespace Golden.Editor
             Box(features.transform, "BoxLow", new Vector3(13f, 0.5f, -3f), new Vector3(1.2f, 1.0f, 1.2f), wall);
             Box(features.transform, "BoxHigh", new Vector3(13f, 0.75f, -1.2f), new Vector3(1.2f, 1.5f, 1.2f), wall);
 
+            BuildHairZones(scene);
             EnsureCamera(scene);
+            WireConsumers(scene);
             EnsureInBuildSettings();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations" };
+
+        private static readonly (string Id, Vector3 Center, float Radius, float Hair)[] Piles =
+        {
+            ("pg-pile-01", new Vector3(-3f, 0f, -4f), 0.5f, 20f),
+            ("pg-pile-02", new Vector3(2f, 0f, -3f), 0.8f, 40f),
+            ("pg-pile-03", new Vector3(-6f, 0f, 1f), 1.0f, 80f),
+            ("pg-pile-04", new Vector3(4f, 0f, 3f), 1.5f, 150f),
+            ("pg-pile-05", new Vector3(-2f, 0f, 6f), 2.0f, 300f),
+        };
+
+        private static void BuildHairZones(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == HairZonesName || go.name == ZoneRegistryName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var root = new GameObject(HairZonesName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var authored = new List<HairZoneAuthoring>();
+            foreach (var pile in Piles)
+            {
+                var zone = new GameObject(pile.Id);
+                zone.transform.SetParent(root.transform, false);
+                zone.transform.position = pile.Center;
+                var authoring = zone.AddComponent<HairZoneAuthoring>();
+                authoring.Configure(pile.Id, PlaygroundRoom, pile.Radius, pile.Hair, HairZoneShape.PILE);
+                authored.Add(authoring);
+                AddPileVisual(zone);
+            }
+
+            var registryObject = new GameObject(ZoneRegistryName);
+            SceneManager.MoveGameObjectToScene(registryObject, scene);
+            var registry = registryObject.AddComponent<HairZoneRegistry>();
+            var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
+            registry.SetZones(authored.ToArray(), player != null ? player.transform : registryObject.transform);
+
+            var gameRoot = scene.GetRootGameObjects().Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
+            if (gameRoot != null)
+            {
+                var so = new SerializedObject(gameRoot);
+                so.FindProperty("zoneRegistry").objectReferenceValue = registry;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under <see cref="ConsumerRoots"/>, in that order.</summary>
+        private static void WireConsumers(Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
+            if (gameRoot == null)
+            {
+                return;
+            }
+
+            var consumers = new List<MonoBehaviour>();
+            foreach (var name in ConsumerRoots)
+            {
+                var root = roots.FirstOrDefault(go => go.name == name);
+                if (root == null)
+                {
+                    continue;
+                }
+
+                consumers.AddRange(root.GetComponentsInChildren<MonoBehaviour>(true).Where(b => b is IGameRootConsumer));
+            }
+
+            var so = new SerializedObject(gameRoot);
+            var list = so.FindProperty("consumers");
+            list.arraySize = consumers.Count;
+            for (var i = 0; i < consumers.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = consumers[i];
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Adds the zone's placeholder pile (HAIR-3).</summary>
+        private static void AddPileVisual(GameObject zone)
+        {
         }
 
         private static Scene OpenOrCreateScene()

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using Golden.Config;
 using Golden.Core.Definitions;
+using Golden.Core.Hair;
 using Golden.Core.Services;
 using Golden.Core.Session;
 using Golden.Core.State;
+using Golden.Runtime.Hair;
 using Golden.Runtime.Services;
 using UnityEngine;
 
@@ -17,9 +19,13 @@ namespace Golden.Runtime.Root
         [SerializeField] private LevelConfig? level;
         [SerializeField] private MonoBehaviour[] consumers = Array.Empty<MonoBehaviour>();
         [SerializeField] private ConfigErrorScreen? errorScreen;
+        [SerializeField] private HairZoneRegistry? zoneRegistry;
 
         /// <summary>The running session; null when configuration failed.</summary>
         public GameSession? Session { get; private set; }
+
+        /// <summary>The scene's zone registry, or null for a scene without zones.</summary>
+        public HairZoneRegistry? ZoneRegistry => zoneRegistry;
 
         private void Awake()
         {
@@ -34,7 +40,8 @@ namespace Golden.Runtime.Root
             {
                 try
                 {
-                    definition = DefinitionBuilder.Build(level);
+                    var zones = zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
+                    definition = DefinitionBuilder.Build(level, zones);
                     problems.AddRange(ConfigValidator.Validate(definition));
                 }
                 catch (ConfigException exception)

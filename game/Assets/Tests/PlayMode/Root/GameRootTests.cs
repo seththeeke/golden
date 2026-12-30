@@ -64,12 +64,16 @@ namespace Golden.Runtime.Tests.Root
             var level = ScriptableObject.CreateInstance<LevelConfig>();
             level.name = "BrokenLevel";
             level.Configure("broken", "Broken", "broken", null);
+            LogAssert.Expect(LogType.Error, "[Config] BrokenLevel.startingEquipment: is not set");
+            LogAssert.Expect(LogType.Error, "[Config] BrokenLevel.startingContainer: is not set");
             LogAssert.Expect(LogType.Error, "[Config] BrokenLevel.balanceProfile: is not set");
 
             var root = Start(level, new MonoBehaviour[0], out var screen);
 
             Assert.IsNull(root.Session);
-            Assert.AreEqual("BrokenLevel.balanceProfile", screen.Shown.Single().Path);
+            CollectionAssert.AreEqual(
+                new[] { "BrokenLevel.startingEquipment", "BrokenLevel.startingContainer", "BrokenLevel.balanceProfile" },
+                screen.Shown.Select(p => p.Path));
             Object.Destroy(root.gameObject);
         }
 
