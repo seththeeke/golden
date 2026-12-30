@@ -98,4 +98,4 @@ No station yet. The bin arrives in `ECO-2` and the pantry in `UPG-3`.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, INT-1: Section 4: `IInteractable`, `InteractionScanner` and `InteractableHighlight`. `PlaygroundBuilder.WirePlayer` adds the scanner to `Player.prefab` with its `PlayerInputReader` and `PlayerLook`. The scene instance points `hud` at the playground `Hud`, an override on the prefab instance, because a prefab cannot reference a scene object. The scanner is bound after `PlayerLook` in `consumers`. The 8 `InteractionTests` pass in the Editor.

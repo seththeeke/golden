@@ -105,6 +105,7 @@ namespace Golden.Editor
 
             BuildHairZones(scene);
             BuildHud(scene);
+            WirePlayer(scene);
             EnsureCamera(scene);
             WireConsumers(scene);
             EnsureInBuildSettings();
@@ -197,6 +198,40 @@ namespace Golden.Editor
             so.FindProperty("containerRedAt").floatValue = 0.90f;
             so.ApplyModifiedPropertiesWithoutUndo();
             return config;
+        }
+
+        public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
+
+        /// <summary>Adds the player's interaction and collection components to <c>Player.prefab</c>, then points the scene instance at the scene's HUD.</summary>
+        private static void WirePlayer(Scene scene)
+        {
+            var contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+            try
+            {
+                var input = contents.GetComponent<Golden.Runtime.Player.PlayerInputReader>();
+                var look = contents.GetComponent<Golden.Runtime.Player.PlayerLook>();
+                var scanner = Ensure<Golden.Runtime.Interaction.InteractionScanner>(contents);
+                SetFields(scanner, ("input", input), ("look", look));
+                PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+
+            var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
+            var hud = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Hud");
+            if (player != null && hud != null)
+            {
+                SetFields(player.GetComponent<Golden.Runtime.Interaction.InteractionScanner>(), ("hud", hud.GetComponent<Golden.Runtime.Hud.HudController>()));
+            }
+        }
+
+        private static T Ensure<T>(GameObject host)
+            where T : Component
+        {
+            var component = host.GetComponent<T>();
+            return component != null ? component : host.AddComponent<T>();
         }
 
         /// <summary>Assigns serialized object references by field name.</summary>

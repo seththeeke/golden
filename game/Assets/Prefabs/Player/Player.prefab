@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 1387925090269970387}
   - component: {fileID: 1228597411779781555}
   - component: {fileID: 3020673256434187931}
+  - component: {fileID: 6402571978313053813}
   m_Layer: 10
   m_Name: Player
   m_TagString: Untagged
@@ -194,3 +195,18 @@ MonoBehaviour:
   input: {fileID: 1387925090269970387}
   cameraPivot: {fileID: 8514443148645381206}
   pitchLimitDegrees: 85
+--- !u!114 &6402571978313053813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8997357981229911454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60feced5f7ce341e4bd5c50b9a8a697a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Golden.Runtime::Golden.Runtime.Interaction.InteractionScanner
+  input: {fileID: 1387925090269970387}
+  look: {fileID: 3020673256434187931}
+  hud: {fileID: 0}
