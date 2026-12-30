@@ -22,6 +22,12 @@ namespace Golden.Runtime.Tests.Player
             _player = new PlayerTestSupport();
         }
 
+        public override void TearDown()
+        {
+            PlayerTestSupport.RestoreTime();
+            base.TearDown();
+        }
+
         private Vector3 Position => _player.Motor.transform.position;
 
         private IEnumerator Frames(int count)
@@ -101,9 +107,11 @@ namespace Golden.Runtime.Tests.Player
             yield return _player.Load();
             yield return _player.Settle(new Vector3(13f, 1.05f, -3f));
             Press(_keyboard.dKey);
-            for (var i = 0; i < 300 && _player.Motor.IsGrounded; i++)
+            var waited = 0f;
+            while (waited < 2f && _player.Motor.IsGrounded)
             {
                 yield return null;
+                waited += Time.deltaTime;
             }
 
             Assert.IsFalse(_player.Motor.IsGrounded, "never walked off BoxLow");

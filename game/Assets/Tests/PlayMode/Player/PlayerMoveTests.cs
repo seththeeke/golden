@@ -24,6 +24,12 @@ namespace Golden.Runtime.Tests.Player
             _player = new PlayerTestSupport();
         }
 
+        public override void TearDown()
+        {
+            PlayerTestSupport.RestoreTime();
+            base.TearDown();
+        }
+
         private IEnumerator WalkForward(float seconds, System.Action<float, float> result)
         {
             var start = _player.Motor.transform.position.z;

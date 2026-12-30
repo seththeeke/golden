@@ -60,7 +60,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 
 ### 3.3 Movement
 
-1. The player is a `CharacterController` with height 1.8 m, radius 0.35 m, center (0, 0.9, 0), step offset 0.3 m, slope limit 45 degrees, skin width 0.05 m. The camera sits at local (0, 1.65, 0).
+1. The player is a `CharacterController` with height 1.8 m, radius 0.35 m, center (0, 0.9, 0), step offset 0.3 m, slope limit 45 degrees, skin width 0.05 m, min move distance 0 (at high frame rates a frame's move is shorter than Unity's default 0.001 m, which the controller would skip, losing ground contact). The camera sits at local (0, 1.65, 0).
 2. Target ground speed is `MovementMath.TargetSpeed(session.Stats.MoveSpeedMetersPerSecond, sprintHeld, SprintMultiplier)`: the move speed, times `SprintMultiplier` while Sprint is held. Sprint applies in any direction.
 3. Target horizontal velocity is the `Move` vector, clamped to length 1, rotated into the body's yaw, times target speed.
 4. Each frame, horizontal velocity moves toward the target with `MovementMath.Accelerate`, at `GroundAccelerationMetersPerSecond2` when grounded and `GroundAccelerationMetersPerSecond2 x AirControl` in the air.
@@ -188,7 +188,7 @@ public sealed class PauseController : MonoBehaviour, IGameRootConsumer
 | Functional (PlayMode) | `PlayerJumpTests` | Sprint plus W for 1.0 s moves the formula's value for `v` 7.2 within 0.15 m; the player climbs `Step1` to `Step5` by walking; jumping onto `BoxLow` succeeds; `BoxHigh` cannot be climbed; jump during the coyote window after walking off `BoxLow` succeeds |
 | Functional (PlayMode) | `PauseTests` | Esc pauses: playtime stops, W moves nothing, cursor free; Esc resumes; time scale returns to its value before the pause; focus loss pauses; `OpenUi` disables movement and frees the cursor, and `CloseUi` restores both |
 
-PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `Mouse` device added, advance with `yield return null`, and measure time from `Time.deltaTime` sums.
+PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `Mouse` device added, set `Time.captureDeltaTime` to 1/60 s so every frame lasts the same on any machine (and restore it to 0 in `TearDown`), advance with `yield return null`, and measure time from `Time.deltaTime` sums.
 
 ## 9. Legs
 
@@ -220,3 +220,4 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 
 1. 2026-12-30, PLR-1: `GoldenInput.inputactions` and its generated class, `MovementMath.TargetSpeed`, `Accelerate` and `ClampInput`, `PlayerInputReader` (the owner set of 3.2 is built here, because `PlayerMotor` and `PlayerLook` read `HasUiOwner`), `PlayerMotor` without sprint and jump, `PlayerLook`, `Player.prefab` at (0, 0, -8), and both consumers on `GameRoot`. `NamingConventionTests` skips the generated `GoldenInput`. `PlayerMoveTests` (walk distance, `WallNorth`, the `MOVE_SPEED` modifier, mouse look) and `MovementMathTests` pass in the Editor.
 2. 2026-12-30, PLR-2: `MovementMath.JumpVelocity`, `CoyoteTimer`, sprint, jump and the ceiling stop in `PlayerMotor`, and `TestFeatures` in `PlaygroundBuilder`, rebuilt into the scene. In the Editor: 18 PlayMode tests (including every `PlayerJumpTests` case) and every EditMode test pass.
+3. 2026-12-30, PLR-2 fix: batch-mode PlayMode runs exposed the controller's default min move distance and frame-rate-dependent test timing. The prefab now sets min move distance 0 and the movement tests pin frame time. `node scripts/unity.mjs verify` passes: 124 EditMode, coverage 100% for every gated class, 18 PlayMode, development build.

@@ -21,8 +21,12 @@ namespace Golden.Runtime.Tests.Player
         public static float FromRest(float speed, float acceleration, float seconds) =>
             (speed * seconds) - (speed * speed / (2f * acceleration));
 
+        /// <summary>Every frame of a movement test lasts exactly this long, so results do not depend on the machine's frame rate.</summary>
+        public const float FrameSeconds = 1f / 60f;
+
         public IEnumerator Load()
         {
+            Time.captureDeltaTime = FrameSeconds;
             yield return SceneManager.LoadSceneAsync("Playground", LoadSceneMode.Single);
             yield return null;
             Motor = Object.FindAnyObjectByType<PlayerMotor>();
@@ -37,18 +41,20 @@ namespace Golden.Runtime.Tests.Player
         public IEnumerator Settle(Vector3 position)
         {
             Motor.Teleport(position);
-            for (var i = 0; i < 30 && !Motor.IsGrounded; i++)
+            var waited = 0f;
+            while (waited < 1f && !Motor.IsGrounded)
             {
                 yield return null;
+                waited += Time.deltaTime;
             }
 
-            for (var i = 0; i < 5; i++)
-            {
-                yield return null;
-            }
+            yield return Hold(0.1f, _ => { });
 
             Assert.IsTrue(Motor.IsGrounded, $"not grounded at {position}");
         }
+
+        /// <summary>Returns frame timing to real time; call from the fixture's TearDown.</summary>
+        public static void RestoreTime() => Time.captureDeltaTime = 0f;
 
         /// <summary>Waits until at least <paramref name="seconds"/> of frame time has passed; reports the exact sum.</summary>
         public static IEnumerator Hold(float seconds, System.Action<float> elapsed)
