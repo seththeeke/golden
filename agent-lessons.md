@@ -65,6 +65,7 @@ The analyzers are new in Unity 6.7 and are not in general C# knowledge, so the f
 1. Mark a type whose static field holds a mutable object with `[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]` when the value is fixed for the process. Use `[AutoStaticsCleanup]` on a `partial` type otherwise.
 2. List assemblies with `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`.
 3. `docs/specs/00-foundation.md` rule 3.3.7 is the source of truth.
+4. The analyzers also fire on `static readonly` fields of value types, such as `private static readonly ZoneId Pile = ...`, and in test classes. In tests, use instance fields. In Editor builders with fixed tables, mark the class `[NoAutoStaticsCleanup]`.
 
 # 5. Quitting and reopening the Editor for batch gates
 
@@ -159,3 +160,48 @@ An old high figure could hide a class that dropped below 90%.
 ## What to do instead
 
 `node scripts/unity.mjs test:edit` deletes `build/unity/coverage/` before it runs. Never run the `coverage` gate on results from an earlier `test:edit` run.
+
+# 11. Editor test results arrive as ndjson
+
+## Problem Statement
+
+A helper script parsed `unity command test status --format json` output as one JSON document. The result held one JSON object per line, so the parse failed and the run looked broken.
+
+## Why it was bad
+
+A passing test run was reported as an error, and debugging the helper cost a round trip.
+
+## What to do instead
+
+1. Read `unity command test status --detail failures` in the human format and match the `status:` and `summary:` lines. For JSON, parse line by line.
+2. Start PlayMode runs with `--async-tests true`, then poll `test status` until `status: completed`.
+
+# 12. A test helper named after a namespace
+
+## Problem Statement
+
+A static test helper `Session(...)` in namespace `Golden.Core.Tests.Collection` failed with `CS0118: 'Golden.Core.Tests.Session' is a namespace but is used like a variable`, because the test tree has a `Session` folder namespace.
+
+## Why it was bad
+
+Every test file using the helper failed to compile, and the cause is not obvious from the call site.
+
+## What to do instead
+
+Name fixture methods with a verb, as in `NewSession(...)`, never with the bare name of a folder under `Tests/EditMode/Core/`.
+
+# 13. Later legs add writers to shared HUD elements
+
+## Problem Statement
+
+`HudTests.SetPromptAndSetCrosshairUpdateTheElements` passed in `HUD-1`. It failed after `COL-3` and `ECO-2`, because `InteractionScanner` and `CollectionDriver` set the prompt and crosshair every frame and overwrote the values the test set.
+
+## Why it was bad
+
+A test of one component broke because of a correct change elsewhere, and the full PlayMode run surfaced it only at the end of the batch.
+
+## What to do instead
+
+1. A PlayMode test that drives a shared presenter directly turns off every other writer of it in the loaded scene first.
+2. After a leg adds a per-frame writer to the HUD, run the `Golden.Runtime.Tests.Hud` PlayMode tests before committing.
+
