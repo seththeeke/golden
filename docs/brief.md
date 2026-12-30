@@ -71,11 +71,13 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 ### Approach
 
-1. The foundation comes first. Phases 0 to 2 build mechanics, data model and progression in an ugly graybox prototype from Unity primitives. No level design, character modeling or final art starts before Phase 3.
+1. The foundation comes first. Phases 0 to 2 build mechanics, data model and progression in an ugly graybox prototype from Unity primitives. No level design starts before Phase 3. Models start earlier only on the art track of item 6.
 2. The playground is a permanent test bed. Every mechanic is playable and tested there first, and stays playable there after the production house exists.
 3. The production house is a separate level that consumes the same simulation, configuration types and shell components as the playground. It adds data and art, never new gameplay code paths.
 4. Gameplay is independent of presentation. Art, audio, VFX and UI styling are layers added on top of a stable simulation and can change without changing a gameplay rule.
 5. The roadmap phases of `docs/initial-spec.md` section 18 hold, with the playground loop as Phase 1 and progression systems also built in the playground in Phase 2.
+6. An art track runs beside the phases on its own machine: Blender models in `art-source/` replace primitive placeholders one model at a time, through `Golden.Presentation` and art assets only, following `docs/specs/22-art-pipeline.md`. A model never changes a gameplay rule, a configuration value or a simulation type.
+7. Every model is independent: its own Blender file, build script, FBX and materials, so a change touches one model.
 
 ### Owner
 

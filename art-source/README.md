@@ -1,0 +1,32 @@
+# art-source
+
+Status: Package, 2026-12-30.
+
+Blender sources for every Golden model. Each model is built by a Python script that writes its `.blend` and its FBX into the Unity project. `docs/specs/22-art-pipeline.md` is the standard for this package.
+
+## 1. Layout
+
+```
+art-source/
+  README.md
+  common/golden_blender.py    Unity coordinates, materials, FBX export, preview renders
+  hands/build.py              writes hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx
+  tweezers/build.py           writes tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx
+```
+
+## 2. Build a Model
+
+```bash
+blender -b --factory-startup --python art-source/<model>/build.py
+blender -b --factory-startup --python art-source/<model>/build.py -- --preview /tmp/<model>.png
+```
+
+Then, with the Unity Editor open, run Golden > Art > Configure Model Imports once for a new model. A rebuilt model reimports on its own.
+
+## 3. Rules
+
+1. One folder per model. A model's script imports only `common/golden_blender.py`, so a change to one model never changes another.
+2. Geometry is written in Unity coordinates (meters, +Y up, +Z forward) and converted with `golden_blender.to_blender`.
+3. Object names and pivots are a contract with `Golden.Presentation` code and its PlayMode tests (`docs/specs/22-art-pipeline.md` section 4).
+4. The `.blend` files are generated and committed through Git LFS. Edit the script, not the `.blend`, so the model rebuilds the same way every time.
+5. Colors live in the Unity materials under `game/Assets/Art/Models/<Model>/Materials/`, not in the FBX.
