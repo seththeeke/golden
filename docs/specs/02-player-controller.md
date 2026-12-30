@@ -53,7 +53,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 
 ### 3.2 Input Ownership
 
-1. `PlayerInputReader` owns one `GoldenInput` instance and keeps a set of UI owners.
+1. `PlayerInputReader` owns one `GoldenInput` instance, created on first use of `Input` so `Bind` may run before the reader's `Awake`, and keeps a set of UI owners.
 2. `OpenUi(owner)` adds the owner; `CloseUi(owner)` removes it. Adding an owner already present or removing one absent does nothing.
 3. With no UI owners, the `Gameplay` map is enabled, the `UI` map is disabled, and the cursor is locked and hidden. With one or more owners, `Gameplay` is disabled, `UI` is enabled, and the cursor is free and visible.
 4. `UI/ToggleDevTools` exists so F1 works while a panel is open.
@@ -93,6 +93,7 @@ public static class MovementMath
     public static double TargetSpeed(double moveSpeedMetersPerSecond, bool sprinting, double sprintMultiplier);
     public static double JumpVelocity(double jumpHeightMeters, double gravityMetersPerSecond2);   // sqrt(2 x g x h)
     public static Vector2 Accelerate(Vector2 current, Vector2 target, double accelerationMetersPerSecond2, double deltaSeconds);
+    public static Vector2 ClampInput(Vector2 move);                                              // length at most 1
 }
 
 // Scripts/Core/Player/CoyoteTimer.cs
@@ -118,8 +119,10 @@ public sealed class PlayerMotor : MonoBehaviour, IGameRootConsumer
 {
     [SerializeField] private PlayerInputReader? input;
     [SerializeField] private CharacterController? controller;
+    public const float GroundedVerticalVelocity = -2f;
     public bool IsGrounded { get; }
     public Vector3 Velocity { get; }
+    public void Teleport(Vector3 position);   // disables the controller, moves, re-enables, zeroes velocity
 }
 
 // Scripts/Runtime/Player/PlayerLook.cs
@@ -129,6 +132,7 @@ public sealed class PlayerLook : MonoBehaviour, IGameRootConsumer
     [SerializeField] private Transform? cameraPivot;
     [SerializeField] private float pitchLimitDegrees = 85f;
     public Camera ViewCamera { get; }
+    public float Pitch { get; }                // degrees, positive looking down
 }
 
 // Scripts/Runtime/Player/PauseController.cs
@@ -213,4 +217,4 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, PLR-1: `GoldenInput.inputactions` and its generated class, `MovementMath.TargetSpeed`, `Accelerate` and `ClampInput`, `PlayerInputReader` (the owner set of 3.2 is built here, because `PlayerMotor` and `PlayerLook` read `HasUiOwner`), `PlayerMotor` without sprint and jump, `PlayerLook`, `Player.prefab` at (0, 0, -8), and both consumers on `GameRoot`. `NamingConventionTests` skips the generated `GoldenInput`. `PlayerMoveTests` (walk distance, `WallNorth`, the `MOVE_SPEED` modifier, mouse look) and `MovementMathTests` pass in the Editor.

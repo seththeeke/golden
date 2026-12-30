@@ -39,7 +39,12 @@ namespace Golden.Config.Tests
         }
 
         /// <summary>The C# 9 records shim <c>System.Runtime.CompilerServices.IsExternalInit</c> lives in the compiler's namespace by necessity.</summary>
-        private static bool IsCompilerSupport(Type type) => type.FullName == "System.Runtime.CompilerServices.IsExternalInit";
+        private static bool IsCompilerSupport(Type type) =>
+            type.FullName == "System.Runtime.CompilerServices.IsExternalInit" || IsGeneratedInput(type);
+
+        /// <summary>The Input System writes <c>GoldenInput</c> and its nested types from the .inputactions asset; its names are the generator's.</summary>
+        private static bool IsGeneratedInput(Type type) =>
+            type.FullName == "Golden.Runtime.Input.GoldenInput" || (type.DeclaringType != null && IsGeneratedInput(type.DeclaringType));
 
         private static bool IsGenerated(MemberInfo member) =>
             member.Name.Contains('<') || member.IsDefined(typeof(CompilerGeneratedAttribute), false)
