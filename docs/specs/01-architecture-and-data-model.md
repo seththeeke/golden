@@ -78,7 +78,8 @@ Later legs extend this skeleton in exactly these ways, each in the same commit a
 
 ### 3.9 Configuration
 
-1. Each configuration asset converts to its definition with a `ToDefinition()` method. Converted definitions hold no reference to a `UnityEngine.Object`.
+1. Each configuration asset converts to its definition with a `ToDefinition()` method. Converted definitions hold no reference to a `UnityEngine.Object`. A `float` field converts through `decimal`, so `1.6f` becomes the double `1.6`, not `1.60000002`.
+5. Each configuration asset has an `internal Configure(...)` method that sets every serialized field, for tests and asset builders. `Golden.Config` and `Golden.Runtime` grant internals to their test assemblies through `AssemblyInfo.cs`.
 2. `DefinitionBuilder.Build(level)` converts a `LevelConfig` and its `BalanceProfile` into a `GameDefinition`. It collects every problem before throwing one `ConfigException`: a missing (null) asset reference is `ConfigProblem("<asset name>.<field>", "is not set")`; an id that fails the id format is `ConfigProblem("<asset name>.<field>", "invalid id <value>")`; a second item with an id already in its list is `ConfigProblem("<asset name>.<field>", "duplicate id <id>")`.
 3. `ConfigValidator.Validate(definition)` returns every problem with a definition, in a stable order, and an empty list for a valid one. Rules owned by this spec: every `PlayerDefinition` value is finite and above 0 (`ConfigProblem("Player.<member>", "must be finite and above 0")`), except `AirControl`, which is within 0 to 1 (`"must be within 0 and 1"`); `LevelDefinition.DisplayName` is not empty or white space (`ConfigProblem("Level.DisplayName", "is empty")`); `LevelDefinition.SaveSlot` matches the id format (`ConfigProblem("Level.SaveSlot", "invalid id <value>")`). Player problems come first, in parameter order, then level problems. Later legs add their rules.
 4. A configuration value changed in the Inspector during Play Mode does not change the running session.
@@ -91,10 +92,10 @@ Later legs extend this skeleton in exactly these ways, each in the same commit a
 2. Definition: `DefinitionBuilder.Build(level)`, then `ConfigValidator.Validate`. On a `ConfigException` or any problem, it calls `errorScreen.Show(problems)`, logs each problem with `Error("Config", "<path>: <message>")`, leaves `Session` null, and stops.
 3. State: `GameState.CreateNew(definition, clock, random)`. `SAVE-4` replaces this step with a load.
 4. Session: `new GameSession(definition, state, services)`.
-5. Binding: calls `Bind(session)` on each entry of the serialized `consumers` array in array order. An entry that does not implement `IGameRootConsumer` is a configuration problem reported in step 2.
+5. Binding: calls `Bind(session)` on each entry of the serialized `consumers` array in array order. A null entry (`"<object>.consumers[<i>]", "is not set"`) or an entry that does not implement IGameRootConsumer (`"<type> does not implement IGameRootConsumer"`) is a configuration problem reported in step 2, and so is a null `level` (`"<object>.level", "is not set"`).
 6. Logs `Info("Session", "Started level <level id>")`.
 
-`GameRoot.Update` calls `Session.Tick(Time.deltaTime)` when `Session` is not null.
+`GameRoot` runs at execution order -1000, before every other component. `GameRoot.Update` calls `Session.Tick(Time.deltaTime)` when `Session` is not null.
 
 `IGameRootConsumer` lives in `Golden.Core`, so `Golden.Presentation` components bind to the session the same way shell components do.
 
@@ -348,6 +349,8 @@ public sealed class GameRoot : MonoBehaviour
 // Scripts/Runtime/Root/ConfigErrorScreen.cs
 public sealed class ConfigErrorScreen : MonoBehaviour
 {
+    [SerializeField] private PanelSettings? panelSettings;      // Assets/UI/GoldenPanelSettings.asset
+    internal IReadOnlyList<ConfigProblem> Shown { get; }         // for tests
     public void Show(IReadOnlyList<ConfigProblem> problems);
 }
 
@@ -356,7 +359,7 @@ public sealed class SystemClock : IClock { }
 public sealed class UnityGameLog : IGameLog { }
 ```
 
-`ConfigErrorScreen.Show` builds a full-screen UI Toolkit overlay at runtime: a black backing, the heading `Configuration problems`, and one line per problem as `<path>: <message>` in white system font.
+`Assets/UI/GoldenTheme.tss` holds `@import url("unity-theme://default");`, and `Assets/UI/GoldenPanelSettings.asset` uses it with Scale With Screen Size at 1920 by 1080. `ConfigErrorScreen.Show` adds a `UIDocument` with those panel settings at sorting order 1000 and builds a full-screen overlay: a black backing, the heading `Configuration problems`, and one line per problem as `<path>: <message>` in white system font.
 
 ## 5. Configuration
 
@@ -391,7 +394,7 @@ public sealed class UnityGameLog : IGameLog { }
 
 ## 7. Playground
 
-`Playground.unity` gets a root object `GameRoot` holding `GameRoot` with `level` set to `PlaygroundLevel`, and `ConfigErrorScreen` on the same object, assigned to `errorScreen`. The `consumers` array starts empty.
+`Playground.unity` gets a root object `GameRoot` holding `GameRoot` with `level` set to `PlaygroundLevel`, and `ConfigErrorScreen` on the same object with `GoldenPanelSettings`, assigned to `errorScreen`. The `consumers` array starts empty.
 
 ## 8. Tests
 
@@ -431,3 +434,4 @@ public sealed class UnityGameLog : IGameLog { }
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, ARC-1: every file of section 4.1, with ids as readonly structs (C# 9) and the `IsExternalInit` shim. 103 Core tests plus the architecture and naming tests: `verify` passed (105 EditMode, 4 PlayMode, build), every gated class at 100% sequence coverage. The `test:edit` gate now deletes old coverage results before it runs.
+2. 2026-12-30, ARC-2: configuration types, `DefinitionBuilder`, `GameRoot`, `ConfigErrorScreen`, `SystemClock`, `UnityGameLog`, the three playground assets, the UI theme and panel settings, and the scene's `GameRoot`. In the Editor: 112 EditMode and 9 PlayMode tests pass; the Console shows `[Session] Started level playground`; the error screen renders its heading and problem line.

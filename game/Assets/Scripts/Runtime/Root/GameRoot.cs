@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using Golden.Config;
+using Golden.Core.Definitions;
+using Golden.Core.Services;
+using Golden.Core.Session;
+using Golden.Core.State;
+using Golden.Runtime.Services;
+using UnityEngine;
+
+namespace Golden.Runtime.Root
+{
+    /// <summary>The composition root: builds the session from configuration and hands it to every consumer.</summary>
+    [DefaultExecutionOrder(-1000)]
+    public sealed class GameRoot : MonoBehaviour
+    {
+        [SerializeField] private LevelConfig? level;
+        [SerializeField] private MonoBehaviour[] consumers = Array.Empty<MonoBehaviour>();
+        [SerializeField] private ConfigErrorScreen? errorScreen;
+
+        /// <summary>The running session; null when configuration failed.</summary>
+        public GameSession? Session { get; private set; }
+
+        private void Awake()
+        {
+            var services = new GameServices(new SystemClock(), new SeededRandom(DateTimeOffset.UtcNow.Ticks), new UnityGameLog());
+            var problems = new List<ConfigProblem>();
+            GameDefinition? definition = null;
+            if (level == null)
+            {
+                problems.Add(new ConfigProblem($"{name}.level", "is not set"));
+            }
+            else
+            {
+                try
+                {
+                    definition = DefinitionBuilder.Build(level);
+                    problems.AddRange(ConfigValidator.Validate(definition));
+                }
+                catch (ConfigException exception)
+                {
+                    problems.AddRange(exception.Problems);
+                }
+            }
+
+            for (var i = 0; i < consumers.Length; i++)
+            {
+                if (consumers[i] == null)
+                {
+                    problems.Add(new ConfigProblem($"{name}.consumers[{i}]", "is not set"));
+                }
+                else if (!(consumers[i] is IGameRootConsumer))
+                {
+                    problems.Add(new ConfigProblem($"{name}.consumers[{i}]", $"{consumers[i].GetType().Name} does not implement IGameRootConsumer"));
+                }
+            }
+
+            if (problems.Count > 0 || definition == null)
+            {
+                foreach (var problem in problems)
+                {
+                    services.Log.Error("Config", $"{problem.Path}: {problem.Message}");
+                }
+
+                if (errorScreen != null)
+                {
+                    errorScreen.Show(problems);
+                }
+
+                return;
+            }
+
+            var state = GameState.CreateNew(definition, services.Clock, services.Random);
+            Session = new GameSession(definition, state, services);
+            foreach (var consumer in consumers)
+            {
+                ((IGameRootConsumer)consumer).Bind(Session);
+            }
+
+            services.Log.Info("Session", $"Started level {definition.Level.Id}");
+        }
+
+        private void Update()
+        {
+            Session?.Tick(Time.deltaTime);
+        }
+
+        /// <summary>Sets the serialized references before <c>Awake</c>; for tests.</summary>
+        internal void Configure(LevelConfig? levelConfig, MonoBehaviour[] consumerList, ConfigErrorScreen? screen)
+        {
+            level = levelConfig;
+            consumers = consumerList;
+            errorScreen = screen;
+        }
+    }
+}
