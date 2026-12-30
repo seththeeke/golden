@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Golden.Config
@@ -10,6 +12,7 @@ namespace Golden.Config
         [SerializeField] private string displayName = "";
         [SerializeField] private string saveSlot = "";
         [SerializeField] private BalanceProfile? balanceProfile;
+        [SerializeField] private RoomEntry[] rooms = Array.Empty<RoomEntry>();
 
         /// <summary>The level's id string.</summary>
         public string LevelId => levelId;
@@ -22,6 +25,15 @@ namespace Golden.Config
 
         /// <summary>The level's balance values.</summary>
         public BalanceProfile? BalanceProfile => balanceProfile;
+
+        /// <summary>The level's rooms.</summary>
+        public IReadOnlyList<RoomEntry> Rooms => rooms;
+
+        /// <summary>Sets the rooms; for tests and asset builders.</summary>
+        internal void ConfigureRooms(RoomEntry[] entries)
+        {
+            rooms = entries;
+        }
 
         /// <summary>Sets every field; for tests and asset builders.</summary>
         internal void Configure(string id, string name, string slot, BalanceProfile? balance)

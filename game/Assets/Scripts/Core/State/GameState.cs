@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Golden.Core.Definitions;
+using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.Services;
 
@@ -8,8 +11,9 @@ namespace Golden.Core.State
     /// <summary>Every value that changes during play and that a save needs, and nothing derived.</summary>
     public sealed class GameState
     {
-        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc)
+        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones)
         {
+            Zones = zones;
             CampaignId = campaignId;
             LevelId = levelId;
             CreatedAtUtc = createdAtUtc;
@@ -28,11 +32,18 @@ namespace Golden.Core.State
         /// <summary>Seconds of unpaused play.</summary>
         public double ActivePlaytimeSeconds { get; internal set; }
 
+        /// <summary>Each zone's state, by id.</summary>
+        public IReadOnlyDictionary<ZoneId, ZoneState> Zones { get; }
+
         /// <summary>Campaign totals.</summary>
         public LifetimeStats Lifetime { get; }
 
         /// <summary>The starting state for <paramref name="definition"/>.</summary>
         public static GameState CreateNew(GameDefinition definition, IClock clock, IRandom random) =>
-            new GameState(random.NextGuid().ToString("D"), definition.Level.Id, clock.UtcNow);
+            new GameState(
+                random.NextGuid().ToString("D"),
+                definition.Level.Id,
+                clock.UtcNow,
+                definition.Level.Zones.Items.ToDictionary(zone => zone.Id, zone => new ZoneState(zone.InitialHair)));
     }
 }

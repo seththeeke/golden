@@ -21,9 +21,13 @@ namespace Golden.Runtime.Tests.Root
             var balance = ScriptableObject.CreateInstance<BalanceProfile>();
             balance.name = "TestBalance";
             balance.Configure(player);
+            var hairWorld = ScriptableObject.CreateInstance<HairWorldConfig>();
+            hairWorld.Configure(0.1f, 0.01f);
+            balance.ConfigureHair(hairWorld);
             var level = ScriptableObject.CreateInstance<LevelConfig>();
             level.name = "TestLevel";
             level.Configure("test-level", "Test Level", "test-level", balance);
+            level.ConfigureRooms(new[] { new RoomEntry("room-a", "Room A") });
             return level;
         }
 

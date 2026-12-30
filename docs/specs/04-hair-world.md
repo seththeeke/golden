@@ -326,4 +326,4 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, HAIR-1: Section 4.1 and 4.2 with `PlaygroundHairWorld`, `PlaygroundBalance.hairWorld` and `PlaygroundLevel.rooms`. `RoomEntry` holds serialized private fields with `RoomId` and `DisplayName` getters, because `NamingConventionTests` requires public fields to be PascalCase. `DefinitionBuilder.Build(level, sceneZones)` lands here with `Build(level)` passing an empty list. Validator paths: `Level.Rooms` `has no room`, `Room.<id>.DisplayName` `is empty`, `Zone.<id>.RadiusMeters` and `.InitialHair` `must be finite and above 0`, `Zone.<id>.RoomId` `unknown room <id>`, `Zone.<id>.Center` `closer than 0.1 m to <other>`, `HairWorld.BlockingThresholdFraction` `must be within 0 and 1, exclusive`, `HairWorld.CleanEpsilonHair` `must be finite and above 0`. `Remove` returns `min(amount, remaining)`; hair below `CleanEpsilonHair` that snaps to 0 is not returned. 169 EditMode tests pass in the Editor.

@@ -7,14 +7,24 @@ namespace Golden.Config
     public sealed class BalanceProfile : ScriptableObject
     {
         [SerializeField] private PlayerConfig? player;
+        [SerializeField] private HairWorldConfig? hairWorld;
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
 
-        /// <summary>Sets the references; for tests and asset builders.</summary>
+        /// <summary>The hair world's rules.</summary>
+        public HairWorldConfig? HairWorld => hairWorld;
+
+        /// <summary>Sets the player reference; for tests and asset builders.</summary>
         internal void Configure(PlayerConfig? playerConfig)
         {
             player = playerConfig;
+        }
+
+        /// <summary>Sets the hair world reference; for tests and asset builders.</summary>
+        internal void ConfigureHair(HairWorldConfig? hairWorldConfig)
+        {
+            hairWorld = hairWorldConfig;
         }
     }
 }

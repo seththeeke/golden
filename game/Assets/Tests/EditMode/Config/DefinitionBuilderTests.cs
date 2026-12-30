@@ -10,6 +10,7 @@ namespace Golden.Config.Tests
         private PlayerConfig _player = null!;
         private BalanceProfile _balance = null!;
         private LevelConfig _level = null!;
+        private HairWorldConfig _hairWorld = null!;
 
         [SetUp]
         public void Create()
@@ -20,9 +21,14 @@ namespace Golden.Config.Tests
             _balance = ScriptableObject.CreateInstance<BalanceProfile>();
             _balance.name = "PlaygroundBalance";
             _balance.Configure(_player);
+            _hairWorld = ScriptableObject.CreateInstance<HairWorldConfig>();
+            _hairWorld.name = "PlaygroundHairWorld";
+            _hairWorld.Configure(0.1f, 0.01f);
+            _balance.ConfigureHair(_hairWorld);
             _level = ScriptableObject.CreateInstance<LevelConfig>();
             _level.name = "PlaygroundLevel";
             _level.Configure("playground", "Playground", "playground", _balance);
+            _level.ConfigureRooms(new[] { new RoomEntry("playground", "Playground") });
         }
 
         [TearDown]
@@ -31,6 +37,7 @@ namespace Golden.Config.Tests
             Object.DestroyImmediate(_level);
             Object.DestroyImmediate(_balance);
             Object.DestroyImmediate(_player);
+            Object.DestroyImmediate(_hairWorld);
         }
 
         [Test]

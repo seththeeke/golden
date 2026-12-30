@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Numerics;
+using Golden.Core.Hair;
 using Golden.Core.Ids;
 
 namespace Golden.Core.Definitions
@@ -6,12 +9,15 @@ namespace Golden.Core.Definitions
     /// <summary>Checks a definition against the rules of every spec.</summary>
     public static class ConfigValidator
     {
+        private const float MinZoneSpacingMeters = 0.1f;
+
         /// <summary>Every problem with <paramref name="definition"/>, in a stable order; empty for a valid one.</summary>
         public static IReadOnlyList<ConfigProblem> Validate(GameDefinition definition)
         {
             var problems = new List<ConfigProblem>();
             ValidatePlayer(definition.Player, problems);
             ValidateLevel(definition.Level, problems);
+            ValidateHair(definition, problems);
             return problems;
         }
 
@@ -43,6 +49,62 @@ namespace Golden.Core.Definitions
             if (!IdFormat.IsValid(level.SaveSlot))
             {
                 problems.Add(new ConfigProblem("Level." + nameof(level.SaveSlot), $"invalid id {level.SaveSlot}"));
+            }
+        }
+
+        private static void ValidateHair(GameDefinition definition, List<ConfigProblem> problems)
+        {
+            var level = definition.Level;
+            if (level.Rooms.Count == 0)
+            {
+                problems.Add(new ConfigProblem("Level.Rooms", "has no room"));
+            }
+
+            foreach (var room in level.Rooms.Items)
+            {
+                if (string.IsNullOrWhiteSpace(room.DisplayName))
+                {
+                    problems.Add(new ConfigProblem($"Room.{room.Id}.DisplayName", "is empty"));
+                }
+            }
+
+            var zones = level.Zones.Items;
+            for (var i = 0; i < zones.Count; i++)
+            {
+                var zone = zones[i];
+                if (!(zone.RadiusMeters > 0) || double.IsInfinity(zone.RadiusMeters))
+                {
+                    problems.Add(new ConfigProblem($"Zone.{zone.Id}.RadiusMeters", "must be finite and above 0"));
+                }
+
+                if (!(zone.InitialHair > 0) || double.IsInfinity(zone.InitialHair))
+                {
+                    problems.Add(new ConfigProblem($"Zone.{zone.Id}.InitialHair", "must be finite and above 0"));
+                }
+
+                if (!level.Rooms.Contains(zone.RoomId))
+                {
+                    problems.Add(new ConfigProblem($"Zone.{zone.Id}.RoomId", $"unknown room {zone.RoomId}"));
+                }
+
+                for (var j = i + 1; j < zones.Count; j++)
+                {
+                    if (Vector3.Distance(zone.Center, zones[j].Center) < MinZoneSpacingMeters)
+                    {
+                        problems.Add(new ConfigProblem($"Zone.{zones[j].Id}.Center", $"closer than 0.1 m to {zone.Id}"));
+                    }
+                }
+            }
+
+            var rules = definition.HairWorld;
+            if (!(rules.BlockingThresholdFraction > 0 && rules.BlockingThresholdFraction < 1))
+            {
+                problems.Add(new ConfigProblem("HairWorld.BlockingThresholdFraction", "must be within 0 and 1, exclusive"));
+            }
+
+            if (!(rules.CleanEpsilonHair > 0) || double.IsInfinity(rules.CleanEpsilonHair))
+            {
+                problems.Add(new ConfigProblem("HairWorld.CleanEpsilonHair", "must be finite and above 0"));
             }
         }
 

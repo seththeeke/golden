@@ -1,3 +1,4 @@
+using Golden.Core.Hair;
 using Golden.Core.Ids;
 
 namespace Golden.Core.Definitions
@@ -6,5 +7,9 @@ namespace Golden.Core.Definitions
     /// <param name="Id">The level's id.</param>
     /// <param name="DisplayName">The level's name shown to the player.</param>
     /// <param name="SaveSlot">The save slot name, in the id format.</param>
-    public sealed record LevelDefinition(LevelId Id, string DisplayName, string SaveSlot);
+    /// <param name="Rooms">The level's rooms.</param>
+    /// <param name="Zones">The level's hair zones.</param>
+    public sealed record LevelDefinition(
+        LevelId Id, string DisplayName, string SaveSlot,
+        Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones);
 }
