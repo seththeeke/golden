@@ -13,6 +13,7 @@ namespace Golden.Config
         [SerializeField] private EquipmentConfig[] equipment = Array.Empty<EquipmentConfig>();
         [SerializeField] private ContainerConfig[] containers = Array.Empty<ContainerConfig>();
         [SerializeField] private float[] containerWarningThresholds = Array.Empty<float>();
+        [SerializeField] private EconomyConfig? economy;
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -34,6 +35,15 @@ namespace Golden.Config
         {
             containers = items;
             containerWarningThresholds = thresholds;
+        }
+
+        /// <summary>The economy's values.</summary>
+        public EconomyConfig? Economy => economy;
+
+        /// <summary>Sets the economy; for tests and asset builders.</summary>
+        internal void ConfigureEconomy(EconomyConfig? economyConfig)
+        {
+            economy = economyConfig;
         }
 
         /// <summary>Sets the tools; for tests and asset builders.</summary>

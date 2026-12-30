@@ -23,6 +23,7 @@ namespace Golden.Core.Definitions
             ValidateHair(definition, problems);
             ValidateEquipment(definition, problems);
             ValidateContainers(definition, problems);
+            ValidateEconomy(definition.Economy, problems);
             return problems;
         }
 
@@ -182,6 +183,20 @@ namespace Golden.Core.Definitions
             if (!definition.Containers.Contains(starting))
             {
                 problems.Add(new ConfigProblem("Level.StartingContainerId", $"unknown container {starting}"));
+            }
+        }
+
+        private static void ValidateEconomy(Golden.Core.Economy.EconomyDefinition economy, List<ConfigProblem> problems)
+        {
+            PositiveAt(problems, "Economy.HairPerCoin", economy.HairPerCoin);
+            if (economy.StartingCoins < 0 || decimal.Floor(economy.StartingCoins * 100) != economy.StartingCoins * 100)
+            {
+                problems.Add(new ConfigProblem("Economy.StartingCoins", "must be at least 0 and a multiple of 0.01"));
+            }
+
+            if (string.IsNullOrWhiteSpace(economy.CurrencyName))
+            {
+                problems.Add(new ConfigProblem("Economy.CurrencyName", "is empty"));
             }
         }
 

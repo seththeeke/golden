@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Golden.Core.Definitions;
 using Golden.Core.Containers;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -13,8 +14,9 @@ namespace Golden.Core.State
     /// <summary>Every value that changes during play and that a save needs, and nothing derived.</summary>
     public sealed class GameState
     {
-        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones, LoadoutState loadout, ContainerState container)
+        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones, LoadoutState loadout, ContainerState container, WalletState wallet)
         {
+            Wallet = wallet;
             Container = container;
             Zones = zones;
             Loadout = loadout;
@@ -45,6 +47,9 @@ namespace Golden.Core.State
         /// <summary>The carried container.</summary>
         public ContainerState Container { get; }
 
+        /// <summary>Coins and carried hair.</summary>
+        public WalletState Wallet { get; }
+
         /// <summary>Campaign totals.</summary>
         public LifetimeStats Lifetime { get; }
 
@@ -56,6 +61,7 @@ namespace Golden.Core.State
                 clock.UtcNow,
                 definition.Level.Zones.Items.ToDictionary(zone => zone.Id, zone => new ZoneState(zone.InitialHair)),
                 new LoadoutState(new[] { definition.Level.StartingEquipmentId }, definition.Level.StartingEquipmentId),
-                new ContainerState(definition.Level.StartingContainerId, 0));
+                new ContainerState(definition.Level.StartingContainerId, 0),
+                new WalletState(definition.Economy.StartingCoins, 0));
     }
 }

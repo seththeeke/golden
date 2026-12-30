@@ -1,4 +1,5 @@
 using Golden.Core.Containers;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -12,8 +13,10 @@ namespace Golden.Core.Definitions
     /// <param name="Equipment">Every tool.</param>
     /// <param name="Containers">Every container.</param>
     /// <param name="ContainerRules">Rules shared by every container.</param>
+    /// <param name="Economy">The economy's values.</param>
     public sealed record GameDefinition(
         LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld,
         Catalog<EquipmentId, EquipmentDefinition> Equipment,
-        Catalog<ContainerId, ContainerDefinition> Containers, ContainerRules ContainerRules);
+        Catalog<ContainerId, ContainerDefinition> Containers, ContainerRules ContainerRules,
+        EconomyDefinition Economy);
 }

@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using Golden.Core.Definitions;
 using Golden.Core.Containers;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -88,11 +89,15 @@ namespace Golden.Core.Testing
         /// <summary>Warnings at 0.75, 0.90 and 1.00.</summary>
         public static ContainerRules ContainerRules() => new ContainerRules(new[] { 0.75, 0.90, 1.00 });
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools and both containers.</summary>
+        /// <summary>10 hair per coin, starting at 0 coins.</summary>
+        public static EconomyDefinition Economy() => new EconomyDefinition(10, 0m, "coins");
+
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers and <see cref="Economy"/>.</summary>
         public static GameDefinition Game() => new GameDefinition(
             Level(), Player(), HairWorld(),
             Equipment(Tweezers(), Broom(), HandheldVacuum(), BackpackVacuum()),
-            Containers(SmallBag(), LaundrySack()), ContainerRules());
+            Containers(SmallBag(), LaundrySack()), ContainerRules(),
+            Economy());
 
         /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
         public static GameServices Services(RecordingGameLog? log = null) =>

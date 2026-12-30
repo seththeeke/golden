@@ -21,6 +21,9 @@ namespace Golden.Runtime.Tests.Root
             bag.Configure("small-bag", "Small Bag", 1, 100);
             balance.ConfigureContainers(new[] { bag }, new[] { 0.75f, 0.90f, 1.00f });
             level.ConfigureStartingContainer(bag);
+            var economy = ScriptableObject.CreateInstance<EconomyConfig>();
+            economy.Configure(10, "coins");
+            balance.ConfigureEconomy(economy);
         }
     }
 }

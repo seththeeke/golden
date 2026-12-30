@@ -15,6 +15,7 @@ namespace Golden.Config
         [SerializeField] private RoomEntry[] rooms = Array.Empty<RoomEntry>();
         [SerializeField] private EquipmentConfig? startingEquipment;
         [SerializeField] private ContainerConfig? startingContainer;
+        [SerializeField] private float startingCoins;
 
         /// <summary>The level's id string.</summary>
         public string LevelId => levelId;
@@ -36,6 +37,15 @@ namespace Golden.Config
 
         /// <summary>The container a new game carries.</summary>
         public ContainerConfig? StartingContainer => startingContainer;
+
+        /// <summary>The balance of a new game.</summary>
+        public float StartingCoins => startingCoins;
+
+        /// <summary>Sets the starting coins; for tests and asset builders.</summary>
+        internal void ConfigureStartingCoins(float coins)
+        {
+            startingCoins = coins;
+        }
 
         /// <summary>Sets the starting container; for tests and asset builders.</summary>
         internal void ConfigureStartingContainer(ContainerConfig? container)

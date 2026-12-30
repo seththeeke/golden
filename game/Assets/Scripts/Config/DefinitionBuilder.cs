@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Golden.Core.Containers;
+using System;
 using Golden.Core.Definitions;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -76,6 +78,7 @@ namespace Golden.Config
             var equipment = new List<EquipmentDefinition>();
             var containers = new List<ContainerDefinition>();
             var thresholds = new List<double>();
+            EconomyConfig? economy = null;
             if (balance == null)
             {
                 problems.Add(new ConfigProblem($"{level.name}.balanceProfile", "is not set"));
@@ -140,6 +143,12 @@ namespace Golden.Config
                     }
                 }
 
+                economy = balance.Economy;
+                if (economy == null)
+                {
+                    problems.Add(new ConfigProblem($"{balance.name}.economy", "is not set"));
+                }
+
                 foreach (var threshold in balance.ContainerWarningThresholds)
                 {
                     thresholds.Add(Exact.Of(threshold));
@@ -173,7 +182,8 @@ namespace Golden.Config
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),
                 new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id),
-                new ContainerRules(thresholds));
+                new ContainerRules(thresholds),
+                new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName));
         }
     }
 }

@@ -29,6 +29,9 @@ namespace Golden.Config.Tests
             bag.Configure("small-bag", "Small Bag", 1, 100);
             balance.ConfigureContainers(new[] { bag }, new[] { 0.75f, 0.90f, 1.00f });
             level.ConfigureStartingContainer(bag);
+            var economy = Create<EconomyConfig>(created, "PlaygroundEconomy");
+            economy.Configure(10, "coins");
+            balance.ConfigureEconomy(economy);
         }
 
         public static void DestroyAll(List<Object> created)

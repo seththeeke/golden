@@ -70,7 +70,8 @@ public sealed class WalletState
 
 // Scripts/Core/Economy/DepositOutcome.cs, DepositResult.cs
 public enum DepositOutcome { DEPOSITED, NOTHING_TO_DEPOSIT }
-public readonly record struct DepositResult(DepositOutcome Outcome, double HairDeposited, decimal CoinsEarned);
+public readonly struct DepositResult   // constructor (outcome, hairDeposited, coinsEarned) and get-only properties
+{ DepositOutcome Outcome; double HairDeposited; decimal CoinsEarned; }
 
 // Scripts/Core/Economy/EconomySystem.cs
 public sealed class EconomySystem
@@ -91,7 +92,7 @@ public static class CoinFormat
 }
 
 // Scripts/Core/Economy/HairDeposited.cs, DepositRejected.cs, BalanceChanged.cs
-public sealed record HairDeposited(double HairDeposited, decimal CoinsEarned, decimal BalanceCoins);
+public sealed record HairDeposited(double AmountHair, decimal CoinsEarned, decimal BalanceCoins);
 public sealed record DepositRejected(DepositOutcome Reason);
 public sealed record BalanceChanged(decimal BalanceCoins);
 ```
@@ -188,4 +189,4 @@ public sealed class GarbageBinFeedback : MonoBehaviour, IGameRootConsumer
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, ECO-1: Sections 4.1 and 4.2, `PlaygroundEconomy`, `PlaygroundBalance.economy` and `PlaygroundLevel.startingCoins`. `HairDeposited` names its hair member `AmountHair`, because a record member cannot share its type name. `DepositResult` is a `readonly struct`. `TrySpend` publishes `BalanceChanged` on success. `DevAddCoins` and `DevSetCoins` throw `ArgumentOutOfRangeException` for a negative amount. Validator paths: `Economy.HairPerCoin` `must be finite and above 0`, `Economy.StartingCoins` `must be at least 0 and a multiple of 0.01`, `Economy.CurrencyName` `is empty`. 266 EditMode tests pass in the Editor.

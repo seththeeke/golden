@@ -2,6 +2,7 @@ using System;
 using Golden.Core.Definitions;
 using Golden.Core.Collection;
 using Golden.Core.Containers;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
@@ -24,6 +25,7 @@ namespace Golden.Core.Session
             Hair = new HairWorld(definition, state, Events);
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
+            Economy = new EconomySystem(definition, state, Container, Events);
             Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused);
         }
 
@@ -53,6 +55,9 @@ namespace Golden.Core.Session
 
         /// <summary>Moves hair from zones into the container.</summary>
         public CollectionSystem Collection { get; }
+
+        /// <summary>The wallet and depositing.</summary>
+        public EconomySystem Economy { get; }
 
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }
