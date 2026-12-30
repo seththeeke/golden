@@ -274,6 +274,7 @@ namespace Golden.Editor
                 SetFields(scanner, ("input", input), ("look", look));
                 var driver = Ensure<Golden.Runtime.Collection.CollectionDriver>(contents);
                 SetFields(driver, ("input", input), ("look", look));
+                SetFields(Ensure<Golden.Runtime.Collection.EquipmentSwitcher>(contents), ("input", input));
                 Ensure<Golden.Runtime.Containers.ContainerMessages>(contents);
                 BuildHeldTool(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
@@ -312,8 +313,9 @@ namespace Golden.Editor
             var tool = LitMaterial("Tool", Hex(0xB8B8B8));
             tool.SetFloat("_Metallic", 0.8f);
             tool.SetFloat("_Smoothness", 0.6f);
+            var roller = LitMaterial("Roller", Hex(0xF4F1E8));
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
-            view.Configure(ToolVisuals(), skin, tool);
+            view.Configure(ToolVisuals(), skin, tool, roller);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
         }
@@ -328,7 +330,11 @@ namespace Golden.Editor
                 AssetDatabase.CreateAsset(catalog, path);
             }
 
-            catalog.Configure(new[] { new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS) });
+            catalog.Configure(new[]
+            {
+                new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS),
+                new Golden.Presentation.Equipment.ToolVisualEntry("lint-roller", Golden.Presentation.Equipment.ToolModelKind.LINT_ROLLER),
+            });
             EditorUtility.SetDirty(catalog);
             return catalog;
         }
