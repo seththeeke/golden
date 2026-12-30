@@ -16,7 +16,8 @@ namespace Golden.Runtime.Tests.Hud
     /// </summary>
     public sealed class HudReadabilityTests : InputTestFixture
     {
-        private const float MinimumScreenPixels = 14f;
+        private const float MinimumPixelsAt720 = 14f;
+        private const float ReferenceScreenHeight = 720f;
 
         private readonly string[] _corners = { "coins", "cleanliness-label", "playtime", "container-label", "equipment" };
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -82,8 +83,9 @@ namespace Golden.Runtime.Tests.Hud
             Assert.Greater(bounds.width, 1f, $"{name} has no width");
             Assert.IsTrue(root.Contains(bounds.min) && root.Contains(bounds.max - Vector2.one), $"{name} at {bounds} is outside the screen {root}");
 
-            var screenPixels = label.resolvedStyle.fontSize * (Screen.height / root.height);
-            Assert.GreaterOrEqual(screenPixels, MinimumScreenPixels, $"{name} draws at {screenPixels:0.0} screen pixels");
+            // Judged as a share of the screen height, so the batch runner's small window and a Retina Game view agree.
+            var pixelsAt720 = label.resolvedStyle.fontSize / root.height * ReferenceScreenHeight;
+            Assert.GreaterOrEqual(pixelsAt720, MinimumPixelsAt720, $"{name} draws at {pixelsAt720:0.0} pixels on a 720-pixel-high screen");
         }
 
         [UnityTest]

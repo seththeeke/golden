@@ -235,5 +235,66 @@ The owner found a broken HUD in a playtest for the second time, after the agent 
 ## What to do instead
 
 1. The theme `Assets/UI/GoldenTheme.tss` sets `-unity-font` on `:root` to the bundled `Assets/UI/Fonts/Inter-SemiBold.ttf`; never rely on an Editor or system font.
-2. `HudReadabilityTests` asserts that every corner label, the bin prompt and a help message resolve a font with a glyph for every character, measure a real width, sit on screen and draw at 14 screen pixels or more. Run it after every change that touches the scene, the prefabs, the UI or the panel settings, and before every leg commit.
+2. `HudReadabilityTests` asserts that every corner label, the bin prompt and a help message resolve a font with a glyph for every character, measure a real width, sit on screen and draw at 14 pixels or more on a 720-pixel-high screen. Run it after every change that touches the scene, the prefabs, the UI or the panel settings, and before every leg commit.
 3. Never rebuild the playground while Play Mode runs: the prefab changes save and the scene does not, leaving `GameRoot.consumers` pointing at missing components. Check `Application.isPlaying` first and wait.
+
+# 16. Parallel legs staged outside the project merge cleanly
+
+## Problem Statement
+
+Seven legs were ready to build at once, and the Editor recompiles on every file written under `Assets/`. Writing several legs into the project in parallel would have recompiled and broken the owner's Play session over and over and mixed unfinished legs into each test run.
+
+## Why it was bad
+
+The owner was playtesting in the same Editor, so every half-written file risked a black screen or a failed domain reload in their session, and no leg could be tested on its own.
+
+## What to do instead
+
+1. Write one conventions file (the C# 9 and analyzer rules, assemblies, naming, files to read) and give each parallel agent its own staging folder that mirrors `game/Assets`, with no Unity commands and no edits in the repo.
+2. Have each agent return full new versions of the existing files it changes, the public API it adds to existing types, and the asset values to set, as Editor builder snippets instead of YAML.
+3. Merge in leg order, one staging folder at a time: copy, recompile, create the assets through `unity command script run`, rebuild the scene, run the tests, commit. Legs whose shared types compile only together share one commit with one progress entry each.
+
+# 17. Captured frame time does not advance unscaled time
+
+## Problem Statement
+
+`PantryTests` waited 0.5 s with `PlayerTestSupport.Hold`, which sums `Time.deltaTime` under `Time.captureDeltaTime`, and then expected the 0.3 s purchase flash to have ended. The flash counts `Time.unscaledDeltaTime` so it runs while paused, and test frames take about a millisecond of real time, so the flash was still running.
+
+## Why it was bad
+
+A correct panel failed its test, and the obvious fix, counting scaled time, would have broken the flash under pause.
+
+## What to do instead
+
+1. Wait with `PlayerTestSupport.Hold` for anything that counts `Time.deltaTime`.
+2. Wait with `new WaitForSecondsRealtime(seconds)` for anything that counts unscaled time, such as UI flashes and message timers.
+
+# 18. The batch test window is smaller than the Game view
+
+## Problem Statement
+
+`HudReadabilityTests` required 14 screen pixels per letter and passed in the Editor's Retina Game view, then failed in `node scripts/unity.mjs verify`, where the batch player window drew the same 22 px text at 12.8 pixels.
+
+## Why it was bad
+
+The gate failed on a screen size no player uses, and lowering the bar to pass it would have hidden a real defect at 720p.
+
+## What to do instead
+
+1. Judge UI sizes as a share of the screen: font size over the panel's root height, times 720, at 14 or more.
+2. Run every UI size test in both the Editor and the batch `test:play` gate before calling it done.
+
+# 19. A rebuild straight after a recompile can throw
+
+## Problem Statement
+
+`PlaygroundBuilder.Rebuild()` threw the first time it ran right after a recompile that added new scripts and assets, and passed unchanged a minute later. The first PlayMode run started in the same window ended with "An unexpected error happened while running tests".
+
+## Why it was bad
+
+A whole PlayMode run of about ten minutes was lost, and the error looked like a defect in the new code.
+
+## What to do instead
+
+1. After `unity command script recompile` reports completed, run `unity status --until-ready --project-path game` before the rebuild or a test run.
+2. When the rebuild throws once with no change to the code, run it once more before debugging; if it throws again, read the exception.
