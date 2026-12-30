@@ -84,8 +84,9 @@ namespace Golden.Runtime.Tests.Player
             yield return null;
             Set(mouse.delta, Vector2.zero);
             yield return null;
-            Assert.AreEqual(Mathf.Repeat(yaw + 8f, 360f), _player.Motor.transform.eulerAngles.y, 0.5f);
-            Assert.AreEqual(-4f, _player.Look.Pitch, 0.5f);
+            var sensitivity = (float)_player.Session.Definition.Player.LookSensitivityDegreesPerCount;
+            Assert.AreEqual(Mathf.Repeat(yaw + (100f * sensitivity), 360f), _player.Motor.transform.eulerAngles.y, 0.5f);
+            Assert.AreEqual(-50f * sensitivity, _player.Look.Pitch, 0.5f);
         }
     }
 }

@@ -372,7 +372,7 @@ public sealed class UnityGameLog : IGameLog { }
 | | | `groundAcceleration` | 40 m/s2 |
 | | | `airControl` | 0.3 |
 | | | `interactDistance` | 2.5 m |
-| | | `lookSensitivity` | 0.08 degrees per count |
+| | | `lookSensitivity` | 0.1064 degrees per count |
 | | | `strideMeters` | 1.6 m |
 | | | `coyoteTime` | 0.1 s |
 | `PlaygroundBalance` | `Assets/Config/Playground/PlaygroundBalance.asset` | `player` | `PlaygroundPlayer` |
