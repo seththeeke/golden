@@ -205,3 +205,19 @@ A test of one component broke because of a correct change elsewhere, and the ful
 1. A PlayMode test that drives a shared presenter directly turns off every other writer of it in the loaded scene first.
 2. After a leg adds a per-frame writer to the HUD, run the `Golden.Runtime.Tests.Hud` PlayMode tests before committing.
 
+
+# 14. A capture can hide unreadable text
+
+## Problem Statement
+
+The HUD passed its tests and showed up in Game view captures, but the owner could not read it. The panel scaled from a 1920 by 1080 reference matched on width, and the docked Game view was 501 by 417, so 20 px text drew at about 5 px. The capture tool upscaled the image to 1280 by 720, and the blur read as low capture quality instead of a defect.
+
+## Why it was bad
+
+A leg was reported as done with a HUD the player could not use, and the owner found it in a playtest.
+
+## What to do instead
+
+1. Read `gameViewWidth` and `gameViewHeight` from every capture, and `Screen.width`, `Screen.height` and `Screen.dpi` in Play Mode, before judging text.
+2. Treat text that is not crisp in a capture as a defect. Check it at the owner's real Game view size.
+3. Scale UI Toolkit panels from 1280 by 720 with match 0.5 (`docs/specs/10-hud-and-devtools.md`).
