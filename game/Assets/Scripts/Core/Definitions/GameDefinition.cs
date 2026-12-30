@@ -1,4 +1,6 @@
+using Golden.Core.Equipment;
 using Golden.Core.Hair;
+using Golden.Core.Ids;
 
 namespace Golden.Core.Definitions
 {
@@ -6,5 +8,8 @@ namespace Golden.Core.Definitions
     /// <param name="Level">The level being played.</param>
     /// <param name="Player">The player's values.</param>
     /// <param name="HairWorld">The hair world's rules.</param>
-    public sealed record GameDefinition(LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld);
+    /// <param name="Equipment">Every tool.</param>
+    public sealed record GameDefinition(
+        LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld,
+        Catalog<EquipmentId, EquipmentDefinition> Equipment);
 }

@@ -13,6 +13,7 @@ namespace Golden.Config
         [SerializeField] private string saveSlot = "";
         [SerializeField] private BalanceProfile? balanceProfile;
         [SerializeField] private RoomEntry[] rooms = Array.Empty<RoomEntry>();
+        [SerializeField] private EquipmentConfig? startingEquipment;
 
         /// <summary>The level's id string.</summary>
         public string LevelId => levelId;
@@ -28,6 +29,15 @@ namespace Golden.Config
 
         /// <summary>The level's rooms.</summary>
         public IReadOnlyList<RoomEntry> Rooms => rooms;
+
+        /// <summary>The tool a new game owns and equips.</summary>
+        public EquipmentConfig? StartingEquipment => startingEquipment;
+
+        /// <summary>Sets the starting tool; for tests and asset builders.</summary>
+        internal void ConfigureStartingEquipment(EquipmentConfig? tool)
+        {
+            startingEquipment = tool;
+        }
 
         /// <summary>Sets the rooms; for tests and asset builders.</summary>
         internal void ConfigureRooms(RoomEntry[] entries)

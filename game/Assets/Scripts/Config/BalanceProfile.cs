@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Golden.Config
@@ -8,12 +10,22 @@ namespace Golden.Config
     {
         [SerializeField] private PlayerConfig? player;
         [SerializeField] private HairWorldConfig? hairWorld;
+        [SerializeField] private EquipmentConfig[] equipment = Array.Empty<EquipmentConfig>();
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
 
         /// <summary>The hair world's rules.</summary>
         public HairWorldConfig? HairWorld => hairWorld;
+
+        /// <summary>Every tool of the level.</summary>
+        public IReadOnlyList<EquipmentConfig> Equipment => equipment;
+
+        /// <summary>Sets the tools; for tests and asset builders.</summary>
+        internal void ConfigureEquipment(EquipmentConfig[] tools)
+        {
+            equipment = tools;
+        }
 
         /// <summary>Sets the player reference; for tests and asset builders.</summary>
         internal void Configure(PlayerConfig? playerConfig)

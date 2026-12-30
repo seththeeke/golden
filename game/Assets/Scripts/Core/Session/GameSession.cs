@@ -1,5 +1,6 @@
 using System;
 using Golden.Core.Definitions;
+using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
 using Golden.Core.State;
@@ -19,6 +20,7 @@ namespace Golden.Core.Session
             Events = new GameEvents(services.Log);
             Stats = new StatSheet(definition.Player);
             Hair = new HairWorld(definition, state, Events);
+            Loadout = new Loadout(definition, state, Events);
         }
 
         /// <summary>What the session was built from.</summary>
@@ -38,6 +40,9 @@ namespace Golden.Core.Session
 
         /// <summary>Hair in zones.</summary>
         public HairWorld Hair { get; }
+
+        /// <summary>Owned and equipped tools.</summary>
+        public Loadout Loadout { get; }
 
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }

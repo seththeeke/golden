@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Golden.Core.Definitions;
+using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.Services;
@@ -46,13 +47,36 @@ namespace Golden.Core.Testing
         public static LevelDefinition Level() => new LevelDefinition(
             new LevelId("test-level"), "Test Level", "test-level",
             Rooms(Room()),
-            Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5)));
+            Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5)),
+            new EquipmentId("tweezers"));
 
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/> and <see cref="HairWorld"/>.</summary>
-        public static GameDefinition Game() => new GameDefinition(Level(), Player(), HairWorld());
+        /// <summary>Tier 1, targeted, click: 2 per use, 1.5 m, 0.25 s cooldown.</summary>
+        public static EquipmentDefinition Tweezers() => new EquipmentDefinition(
+            new EquipmentId("tweezers"), "Tweezers", "Plucks a few hairs per click.", 1, Targeting.TARGETED, Activation.CLICK, 2, 0, 1.5, 0, 0.25);
+
+        /// <summary>Tier 2, area, click: 6 per use, 2.0 m, radius 1.2 m, 0.6 s cooldown.</summary>
+        public static EquipmentDefinition Broom() => new EquipmentDefinition(
+            new EquipmentId("broom"), "Broom", "Sweeps an area per swing.", 2, Targeting.AREA, Activation.CLICK, 6, 0, 2.0, 1.2, 0.6);
+
+        /// <summary>Tier 3, targeted, hold: 30 per second, 2.5 m.</summary>
+        public static EquipmentDefinition HandheldVacuum() => new EquipmentDefinition(
+            new EquipmentId("handheld-vacuum"), "Handheld Vacuum", "Pulls hair from one pile while held.", 3, Targeting.TARGETED, Activation.HOLD, 0, 30, 2.5, 0, 0);
+
+        /// <summary>Tier 5, area, hold: 60 per second, 3.0 m, radius 1.5 m.</summary>
+        public static EquipmentDefinition BackpackVacuum() => new EquipmentDefinition(
+            new EquipmentId("backpack-vacuum"), "Backpack Vacuum", "Pulls hair from every pile in reach while held.", 5, Targeting.AREA, Activation.HOLD, 0, 60, 3.0, 1.5, 0);
+
+        /// <summary>An equipment catalog.</summary>
+        public static Catalog<EquipmentId, EquipmentDefinition> Equipment(params EquipmentDefinition[] tools) =>
+            new Catalog<EquipmentId, EquipmentDefinition>(tools, tool => tool.Id);
+
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/> and the four tools.</summary>
+        public static GameDefinition Game() => new GameDefinition(
+            Level(), Player(), HairWorld(),
+            Equipment(Tweezers(), Broom(), HandheldVacuum(), BackpackVacuum()));
 
         /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
         public static GameServices Services(RecordingGameLog? log = null) =>

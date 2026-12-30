@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 
@@ -10,6 +11,8 @@ namespace Golden.Core.Definitions
     public static class ConfigValidator
     {
         private const float MinZoneSpacingMeters = 0.1f;
+        private const int MinTier = 1;
+        private const int MaxTier = 8;
 
         /// <summary>Every problem with <paramref name="definition"/>, in a stable order; empty for a valid one.</summary>
         public static IReadOnlyList<ConfigProblem> Validate(GameDefinition definition)
@@ -18,6 +21,7 @@ namespace Golden.Core.Definitions
             ValidatePlayer(definition.Player, problems);
             ValidateLevel(definition.Level, problems);
             ValidateHair(definition, problems);
+            ValidateEquipment(definition, problems);
             return problems;
         }
 
@@ -105,6 +109,53 @@ namespace Golden.Core.Definitions
             if (!(rules.CleanEpsilonHair > 0) || double.IsInfinity(rules.CleanEpsilonHair))
             {
                 problems.Add(new ConfigProblem("HairWorld.CleanEpsilonHair", "must be finite and above 0"));
+            }
+        }
+
+        private static void ValidateEquipment(GameDefinition definition, List<ConfigProblem> problems)
+        {
+            foreach (var tool in definition.Equipment.Items)
+            {
+                var path = $"Equipment.{tool.Id}.";
+                if (tool.Tier < MinTier || tool.Tier > MaxTier)
+                {
+                    problems.Add(new ConfigProblem(path + nameof(tool.Tier), "must be within 1 and 8"));
+                }
+
+                if (string.IsNullOrWhiteSpace(tool.DisplayName))
+                {
+                    problems.Add(new ConfigProblem(path + nameof(tool.DisplayName), "is empty"));
+                }
+
+                PositiveAt(problems, path + nameof(tool.BaseRangeMeters), tool.BaseRangeMeters);
+                if (tool.Activation == Activation.CLICK)
+                {
+                    PositiveAt(problems, path + nameof(tool.BaseAmountPerUse), tool.BaseAmountPerUse);
+                    PositiveAt(problems, path + nameof(tool.CooldownSeconds), tool.CooldownSeconds);
+                }
+                else
+                {
+                    PositiveAt(problems, path + nameof(tool.BaseRatePerSecond), tool.BaseRatePerSecond);
+                }
+
+                if (tool.Targeting == Targeting.AREA)
+                {
+                    PositiveAt(problems, path + nameof(tool.BaseRadiusMeters), tool.BaseRadiusMeters);
+                }
+            }
+
+            var starting = definition.Level.StartingEquipmentId;
+            if (!definition.Equipment.Contains(starting))
+            {
+                problems.Add(new ConfigProblem("Level.StartingEquipmentId", $"unknown equipment {starting}"));
+            }
+        }
+
+        private static void PositiveAt(List<ConfigProblem> problems, string path, double value)
+        {
+            if (!(value > 0) || double.IsInfinity(value))
+            {
+                problems.Add(new ConfigProblem(path, "must be finite and above 0"));
             }
         }
 

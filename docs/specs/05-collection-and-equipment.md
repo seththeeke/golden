@@ -386,4 +386,4 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, COL-1: Sections 4.1 and 4.2, the `Tweezers` asset, `PlaygroundBalance.equipment` and `PlaygroundLevel.startingEquipment`. Validator paths: `Equipment.<id>.<member>` with `must be within 1 and 8`, `is empty` or `must be finite and above 0`, and `Level.StartingEquipmentId` `unknown equipment <id>`. `DefinitionBuilder` reports a null, invalid or duplicate tool as `<balance>.equipment[i]`, and a missing or invalid starting tool as `<level>.startingEquipment`. Test fixtures `ConfigFixture` (Config tests) and `RuntimeConfigFixture` (PlayMode) fill every system a valid level needs. 190 EditMode tests pass in the Editor.

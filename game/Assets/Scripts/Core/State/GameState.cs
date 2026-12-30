@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Golden.Core.Definitions;
+using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.Services;
@@ -11,9 +12,10 @@ namespace Golden.Core.State
     /// <summary>Every value that changes during play and that a save needs, and nothing derived.</summary>
     public sealed class GameState
     {
-        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones)
+        internal GameState(string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones, LoadoutState loadout)
         {
             Zones = zones;
+            Loadout = loadout;
             CampaignId = campaignId;
             LevelId = levelId;
             CreatedAtUtc = createdAtUtc;
@@ -35,6 +37,9 @@ namespace Golden.Core.State
         /// <summary>Each zone's state, by id.</summary>
         public IReadOnlyDictionary<ZoneId, ZoneState> Zones { get; }
 
+        /// <summary>Owned and equipped tools.</summary>
+        public LoadoutState Loadout { get; }
+
         /// <summary>Campaign totals.</summary>
         public LifetimeStats Lifetime { get; }
 
@@ -44,6 +49,7 @@ namespace Golden.Core.State
                 random.NextGuid().ToString("D"),
                 definition.Level.Id,
                 clock.UtcNow,
-                definition.Level.Zones.Items.ToDictionary(zone => zone.Id, zone => new ZoneState(zone.InitialHair)));
+                definition.Level.Zones.Items.ToDictionary(zone => zone.Id, zone => new ZoneState(zone.InitialHair)),
+                new LoadoutState(new[] { definition.Level.StartingEquipmentId }, definition.Level.StartingEquipmentId));
     }
 }

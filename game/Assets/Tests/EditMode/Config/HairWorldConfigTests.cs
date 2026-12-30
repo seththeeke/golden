@@ -35,9 +35,10 @@ namespace Golden.Config.Tests
             player.Configure(TestDefinitions.Player());
             var balance = Create<BalanceProfile>("PlaygroundBalance");
             balance.Configure(player);
-            balance.ConfigureHair(hairWorld);
             var level = Create<LevelConfig>("PlaygroundLevel");
             level.Configure("playground", "Playground", "playground", balance);
+            ConfigFixture.Complete(balance, level, _created);
+            balance.ConfigureHair(hairWorld);
             level.ConfigureRooms(rooms);
             return level;
         }

@@ -9,7 +9,9 @@ namespace Golden.Core.Definitions
     /// <param name="SaveSlot">The save slot name, in the id format.</param>
     /// <param name="Rooms">The level's rooms.</param>
     /// <param name="Zones">The level's hair zones.</param>
+    /// <param name="StartingEquipmentId">The tool a new game owns and equips.</param>
     public sealed record LevelDefinition(
         LevelId Id, string DisplayName, string SaveSlot,
-        Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones);
+        Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones,
+        EquipmentId StartingEquipmentId);
 }
