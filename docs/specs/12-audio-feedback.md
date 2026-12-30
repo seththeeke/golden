@@ -216,4 +216,5 @@ public sealed record PlayerLanded(double FallMeters);
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, SND-1: `AudioCueBank`, `AudioCuePlayer` (12 voices, minimum intervals, loops, listener pause), `AudioCueRouter` on every collection, container, deposit, purchase and pantry event, `TOOL_SWING` on every tool use, generated placeholder clips, `CueBank.asset` and the root `Audio` object; `PantryPanel` publishes `PanelToggled("pantry")`. `AudioBankTests` and `AudioCueTests` pass. Committed with SND-2, since the router subscribes to its events.
+2. 2026-12-30, SND-1, SND-2: `StrideCounter`, `PlayerStepped`, `PlayerJumped`, `PlayerLanded`; `PlayerMotor` publishes a step every 1.6 m on the ground, the jump and the landing with its fall height. `StrideCounterTests` and `FootstepTests` pass; EditMode 357 of 357, PlayMode 135 of 135.

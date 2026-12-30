@@ -112,6 +112,7 @@ namespace Golden.Editor
             BuildHairZones(scene);
             BuildHud(scene);
             BuildStations(scene);
+            BuildAudio(scene);
             WirePlayer(scene);
             EnsureCamera(scene);
             WireConsumers(scene);
@@ -122,7 +123,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", PantryPanelName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", PantryPanelName, AudioRootName };
 
         private static readonly (string Id, Vector3 Center, float Radius, float Hair)[] Piles =
         {
@@ -242,6 +243,75 @@ namespace Golden.Editor
             var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
             SetFields(panel, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
             SetFields(pantry.GetComponent<Golden.Runtime.Stations.PantryStation>(), ("panel", panel));
+        }
+
+        public const string AudioFolder = "Assets/Audio";
+        public const string CueBankPath = AudioFolder + "/CueBank.asset";
+        public const string AudioRootName = "Audio";
+
+        /// <summary>The section 5 table: cue, volume, pitch range and minimum interval; no clips, no overrides.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (Golden.Presentation.Audio.AudioCueId Cue, float Volume, float PitchMin, float PitchMax, float MinInterval)[] CueTable =
+        {
+            (Golden.Presentation.Audio.AudioCueId.FOOTSTEP, 0.4f, 0.9f, 1.1f, 0.1f),
+            (Golden.Presentation.Audio.AudioCueId.JUMP, 0.5f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.TOOL_SWING, 0.4f, 0.9f, 1.1f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.LAND, 0.5f, 0.95f, 1.05f, 0.1f),
+            (Golden.Presentation.Audio.AudioCueId.COLLECT_USE, 0.6f, 0.95f, 1.05f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.COLLECT_LOOP, 0.5f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.COLLECT_DENIED, 0.5f, 1.0f, 1.0f, 0.5f),
+            (Golden.Presentation.Audio.AudioCueId.CONTAINER_WARNING, 0.7f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.DEPOSIT, 0.8f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.PURCHASE, 0.7f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.PURCHASE_DENIED, 0.6f, 1.0f, 1.0f, 0.3f),
+            (Golden.Presentation.Audio.AudioCueId.UI_OPEN, 0.5f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.UI_CLOSE, 0.5f, 1.0f, 1.0f, 0f),
+        };
+
+        /// <summary>Creates or updates <c>Assets/Audio/CueBank.asset</c> with the section 5 table, no clips, no overrides and 12 voices.</summary>
+        private static Golden.Presentation.Audio.AudioCueBank CueBank()
+        {
+            if (!AssetDatabase.IsValidFolder(AudioFolder))
+            {
+                AssetDatabase.CreateFolder("Assets", "Audio");
+            }
+
+            var bank = AssetDatabase.LoadAssetAtPath<Golden.Presentation.Audio.AudioCueBank>(CueBankPath);
+            if (bank == null)
+            {
+                bank = ScriptableObject.CreateInstance<Golden.Presentation.Audio.AudioCueBank>();
+                AssetDatabase.CreateAsset(bank, CueBankPath);
+            }
+
+            var entries = CueTable
+                .Select(row => new Golden.Presentation.Audio.AudioCueEntry(row.Cue, new AudioClip[0], row.Volume, row.PitchMin, row.PitchMax, row.MinInterval))
+                .ToArray();
+            bank.Configure(entries, new Golden.Presentation.Audio.ToolCueOverride[0], 12);
+            EditorUtility.SetDirty(bank);
+            var problems = bank.Validate();
+            if (problems.Count > 0)
+            {
+                throw new System.InvalidOperationException("CueBank is invalid: " + string.Join("; ", problems));
+            }
+
+            return bank;
+        }
+
+        /// <summary>A root <c>Audio</c> holding <c>AudioCuePlayer</c> and <c>AudioCueRouter</c> wired to the cue bank (docs/specs/12-audio-feedback.md section 7).</summary>
+        private static void BuildAudio(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == AudioRootName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var bank = CueBank();
+            var audio = new GameObject(AudioRootName);
+            SceneManager.MoveGameObjectToScene(audio, scene);
+            var player = audio.AddComponent<Golden.Presentation.Audio.AudioCuePlayer>();
+            var router = audio.AddComponent<Golden.Presentation.Audio.AudioCueRouter>();
+            SetFields(player, ("bank", bank));
+            SetFields(router, ("player", player), ("bank", bank));
         }
 
         /// <summary>Writes <c>GarbageBin.prefab</c> per docs/specs/07-economy-and-disposal.md section 6.</summary>

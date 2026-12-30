@@ -1,0 +1,45 @@
+namespace Golden.Presentation.Audio
+{
+    /// <summary>Every sound the game plays, one per action (docs/specs/12-audio-feedback.md rule 3.1).</summary>
+    public enum AudioCueId
+    {
+        /// <summary>One grounded stride.</summary>
+        FOOTSTEP,
+
+        /// <summary>A jump starts.</summary>
+        JUMP,
+
+        /// <summary>A landing from above 0.5 m.</summary>
+        LAND,
+
+        /// <summary>Any use of a tool, hit or miss.</summary>
+        TOOL_SWING,
+
+        /// <summary>A click tool collected hair.</summary>
+        COLLECT_USE,
+
+        /// <summary>A hold tool is collecting.</summary>
+        COLLECT_LOOP,
+
+        /// <summary>A use was refused.</summary>
+        COLLECT_DENIED,
+
+        /// <summary>The container crossed a warning threshold.</summary>
+        CONTAINER_WARNING,
+
+        /// <summary>Hair went into the bin.</summary>
+        DEPOSIT,
+
+        /// <summary>An offer was bought.</summary>
+        PURCHASE,
+
+        /// <summary>A purchase was refused.</summary>
+        PURCHASE_DENIED,
+
+        /// <summary>A panel opened.</summary>
+        UI_OPEN,
+
+        /// <summary>A panel closed.</summary>
+        UI_CLOSE,
+    }
+}

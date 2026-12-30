@@ -44,6 +44,9 @@ namespace Golden.Runtime.Pantry
         /// <summary>Raised with true when the panel opens and false when it closes.</summary>
         public event Action<bool>? Toggled;
 
+        /// <summary>The <c>PanelToggled.Panel</c> name this panel publishes (docs/specs/12-audio-feedback.md rule 3.3.3).</summary>
+        public const string PanelName = "pantry";
+
         /// <summary>True while the panel is shown.</summary>
         public bool IsOpen => _isOpen;
 
@@ -104,6 +107,7 @@ namespace Golden.Runtime.Pantry
             SelectCategory(categories.Count > 0 ? categories[0] : string.Empty);
             ApplyVisibility();
             Toggled?.Invoke(true);
+            _session?.Events.Publish(new Golden.Core.Shell.PanelToggled(PanelName, true));
         }
 
         /// <summary>Hides the panel and gives input back (rule 3.3.6); does nothing when already closed.</summary>
@@ -122,6 +126,7 @@ namespace Golden.Runtime.Pantry
 
             ApplyVisibility();
             Toggled?.Invoke(false);
+            _session?.Events.Publish(new Golden.Core.Shell.PanelToggled(PanelName, false));
         }
 
         /// <summary>Lists the offers of <paramref name="category"/>.</summary>
