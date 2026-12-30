@@ -1,0 +1,278 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Golden.Editor
+{
+    /// <summary>Builds the playground room (docs/specs/00-foundation.md section 3.5).</summary>
+    public static class PlaygroundBuilder
+    {
+        public const string ScenePath = "Assets/Scenes/Playground/Playground.unity";
+        public const string ArtFolder = "Assets/Art/Placeholder";
+        public const string RoomName = "Room";
+        public const int EnvironmentLayer = 6;
+
+        private const float LetterHeight = 1.5f;
+        private const float LetterWidth = 1.0f;
+        private const float Stroke = 0.15f;
+        private const float LetterDepth = 0.04f;
+        private const float LetterOffset = 0.05f;
+        private const float LetterCenterHeight = 2f;
+        private const int GridSize = 256;
+        private const int GridSpacing = 64;
+        private const int GridLine = 2;
+
+        /// <summary>One bar of a wall letter: center and size in letter space (x right, y up), and a z rotation.</summary>
+        private readonly struct Bar
+        {
+            public Bar(float x, float y, float width, float height, float angle = 0f)
+            {
+                Center = new Vector2(x, y);
+                Size = new Vector2(width, height);
+                Angle = angle;
+            }
+
+            public Vector2 Center { get; }
+            public Vector2 Size { get; }
+            public float Angle { get; }
+        }
+
+        [MenuItem("Golden/Rebuild Playground Room")]
+        public static void Rebuild()
+        {
+            var scene = OpenOrCreateScene();
+            var old = scene.GetRootGameObjects().FirstOrDefault(go => go.name == RoomName);
+            if (old != null)
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var grid = GridMaterial();
+            var wall = LitMaterial("Wall", Hex(0xB5B5B5));
+            var letter = LitMaterial("Letter", Hex(0x303030));
+
+            var room = new GameObject(RoomName);
+            SceneManager.MoveGameObjectToScene(room, scene);
+            Box(room.transform, "Floor", new Vector3(0f, -0.25f, 0f), new Vector3(31f, 0.5f, 21f), grid);
+            Shell(Box(room.transform, "Ceiling", new Vector3(0f, 4.25f, 0f), new Vector3(31f, 0.5f, 21f), wall));
+            Shell(Box(room.transform, "WallNorth", new Vector3(0f, 2f, 10.25f), new Vector3(31f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "WallSouth", new Vector3(0f, 2f, -10.25f), new Vector3(31f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "WallEast", new Vector3(15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
+            Shell(Box(room.transform, "WallWest", new Vector3(-15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
+
+            Letter(room.transform, "N", new Vector3(0f, 0f, 10f), 0f, letter);
+            Letter(room.transform, "E", new Vector3(15f, 0f, 0f), 90f, letter);
+            Letter(room.transform, "S", new Vector3(0f, 0f, -10f), 180f, letter);
+            Letter(room.transform, "W", new Vector3(-15f, 0f, 0f), 270f, letter);
+
+            var lightObject = new GameObject("Directional Light");
+            lightObject.transform.SetParent(room.transform, false);
+            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1f;
+            light.shadows = LightShadows.Soft;
+            light.lightmapBakeType = LightmapBakeType.Realtime;
+
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = Hex(0x606060);
+            RenderSettings.skybox = null;
+            RenderSettings.sun = light;
+
+            EnsureCamera(scene);
+            EnsureInBuildSettings();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Scene OpenOrCreateScene()
+        {
+            var active = SceneManager.GetActiveScene();
+            if (active.path == ScenePath)
+            {
+                return active;
+            }
+
+            if (File.Exists(ScenePath))
+            {
+                return EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            return scene;
+        }
+
+        private static void EnsureCamera(Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            if (roots.Any(go => go.name == "Main Camera" || go.name == "Player"))
+            {
+                return;
+            }
+
+            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
+            SceneManager.MoveGameObjectToScene(cameraObject, scene);
+            cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 1.7f, -8f), Quaternion.identity);
+            cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<AudioListener>();
+        }
+
+        private static void EnsureInBuildSettings()
+        {
+            var scenes = EditorBuildSettings.scenes;
+            if (scenes.Any(s => s.path == ScenePath))
+            {
+                return;
+            }
+
+            EditorBuildSettings.scenes = scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
+        }
+
+        private static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material material)
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.layer = EnvironmentLayer;
+            box.transform.SetParent(parent, false);
+            box.transform.localPosition = center;
+            box.transform.localScale = size;
+            box.GetComponent<MeshRenderer>().sharedMaterial = material;
+            return box;
+        }
+
+        /// <summary>The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.</summary>
+        private static void Shell(GameObject box) =>
+            box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+        /// <summary>Places a letter facing into the room; `yaw` turns letter space so +x is the viewer's right.</summary>
+        private static void Letter(Transform parent, string letter, Vector3 innerFace, float yaw, Material material)
+        {
+            var root = new GameObject("Letter" + letter);
+            root.layer = EnvironmentLayer;
+            root.transform.SetParent(parent, false);
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            root.transform.localPosition = innerFace - (rotation * Vector3.forward * LetterOffset) + (Vector3.up * LetterCenterHeight);
+            root.transform.localRotation = rotation;
+
+            var index = 0;
+            foreach (var bar in Bars(letter))
+            {
+                var piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                piece.name = $"Bar{index++}";
+                piece.layer = EnvironmentLayer;
+                Object.DestroyImmediate(piece.GetComponent<BoxCollider>());
+                piece.transform.SetParent(root.transform, false);
+                piece.transform.localPosition = new Vector3(bar.Center.x, bar.Center.y, 0f);
+                piece.transform.localRotation = Quaternion.Euler(0f, 0f, bar.Angle);
+                piece.transform.localScale = new Vector3(bar.Size.x, bar.Size.y, LetterDepth);
+                piece.GetComponent<MeshRenderer>().sharedMaterial = material;
+            }
+        }
+
+        private static Bar[] Bars(string letter)
+        {
+            const float h = LetterHeight;
+            const float w = LetterWidth;
+            const float side = (w - Stroke) / 2f;
+            const float top = (h - Stroke) / 2f;
+            switch (letter)
+            {
+                case "N":
+                    var diagonal = Mathf.Sqrt((2f * side * 2f * side) + (2f * top * 2f * top));
+                    var angle = Mathf.Atan2(2f * top, 2f * side) * Mathf.Rad2Deg;
+                    return new[]
+                    {
+                        new Bar(-side, 0f, Stroke, h),
+                        new Bar(side, 0f, Stroke, h),
+                        new Bar(0f, 0f, diagonal, Stroke, -angle),
+                    };
+                case "E":
+                    return new[]
+                    {
+                        new Bar(-side, 0f, Stroke, h),
+                        new Bar(0f, top, w, Stroke),
+                        new Bar(-0.05f, 0f, w - 0.1f, Stroke),
+                        new Bar(0f, -top, w, Stroke),
+                    };
+                case "S":
+                    return new[]
+                    {
+                        new Bar(0f, top, w, Stroke),
+                        new Bar(-side, top / 2f, Stroke, top),
+                        new Bar(0f, 0f, w, Stroke),
+                        new Bar(side, -top / 2f, Stroke, top),
+                        new Bar(0f, -top, w, Stroke),
+                    };
+                default:
+                    var half = Mathf.Sqrt((side * side) + (top * top));
+                    var slope = Mathf.Atan2(top, side) * Mathf.Rad2Deg;
+                    return new[]
+                    {
+                        new Bar(-side, 0f, Stroke, h),
+                        new Bar(side, 0f, Stroke, h),
+                        new Bar(-side / 2f, -top / 2f, half, Stroke, slope),
+                        new Bar(side / 2f, -top / 2f, half, Stroke, -slope),
+                    };
+            }
+        }
+
+        private static Material GridMaterial()
+        {
+            var texturePath = $"{ArtFolder}/Grid.png";
+            Directory.CreateDirectory(ArtFolder);
+            var texture = new Texture2D(GridSize, GridSize, TextureFormat.RGBA32, false);
+            var background = Hex(0x8A8A8A);
+            var line = Hex(0x5A5A5A);
+            for (var y = 0; y < GridSize; y++)
+            {
+                for (var x = 0; x < GridSize; x++)
+                {
+                    var onLine = x % GridSpacing < GridLine || y % GridSpacing < GridLine;
+                    texture.SetPixel(x, y, onLine ? line : background);
+                }
+            }
+
+            File.WriteAllBytes(texturePath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.mipmapEnabled = true;
+            importer.anisoLevel = 8;
+            importer.SaveAndReimport();
+
+            var material = LitMaterial("Grid", Color.white);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+            material.SetTextureScale("_BaseMap", new Vector2(31f, 21f));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Material LitMaterial(string name, Color color)
+        {
+            var path = $"{ArtFolder}/{name}.mat";
+            Directory.CreateDirectory(ArtFolder);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", 0.1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Color Hex(int rgb) =>
+            new Color32((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF), 0xFF);
+    }
+}

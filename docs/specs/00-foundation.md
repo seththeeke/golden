@@ -170,7 +170,7 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
 ### 3.5 Playground Room
 
 1. `Golden.Editor.PlaygroundBuilder` adds the menu item `Golden/Rebuild Playground Room`, and `PlaygroundBuilder.Rebuild()` runs from `unity command script eval` or `unity run game -- -executeMethod Golden.Editor.PlaygroundBuilder.Rebuild`.
-2. `Rebuild()` opens or creates `Assets/Scenes/Playground/Playground.unity`, deletes the root object `Room` when present, recreates it, and saves the scene. Every other root object is left untouched.
+2. `Rebuild()` opens or creates `Assets/Scenes/Playground/Playground.unity`, deletes the root object `Room` when present, recreates it, and saves the scene. Every other root object is left untouched. The scene is in the build settings scene list, so PlayMode tests load it by name.
 3. `Room` holds, on layer `Environment`, each a scaled cube with its `BoxCollider`:
 
    | Object | Center | Size (x, y, z) |
@@ -182,8 +182,8 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
    | `WallEast` | (15.25, 2, 0) | (0.5, 4, 21) |
    | `WallWest` | (-15.25, 2, 0) | (0.5, 4, 21) |
 
-4. Materials, created by the builder in `Assets/Art/Placeholder/`: `Grid.mat` (URP Lit, base color `#8A8A8A`, base map `Grid.png`, tiled once per meter) on the floor, where `Grid.png` is a 256 by 256 texture the builder generates with 2-pixel `#5A5A5A` lines every 64 pixels; `Wall.mat` (URP Lit, `#B5B5B5`) on walls and ceiling.
-5. Each wall carries its letter, N, E, S or W, 1.5 m tall, centered 2 m above the floor and 0.05 m in front of the wall's inner face, built from thin cubes in `Letter.mat` (URP Lit, `#303030`) with their colliders removed.
+4. Materials, created by the builder in `Assets/Art/Placeholder/`, all URP Lit with smoothness 0.1: `Grid.mat` (base color white, base map `Grid.png` tiled (31, 21), once per meter) on the floor, where `Grid.png` is a 256 by 256 texture the builder generates, `#8A8A8A` with 2-pixel `#5A5A5A` lines every 64 pixels; `Wall.mat` (`#B5B5B5`) on walls and ceiling. The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.
+5. Each wall carries its letter, N, E, S or W, 1.5 m tall and 1 m wide with 0.15 m strokes, readable from inside the room, centered 2 m above the floor and 0.05 m in front of the wall's inner face, built from thin cubes in `Letter.mat` (URP Lit, `#303030`) with their colliders removed.
 6. `Room` holds a `Directional Light` (rotation (50, -30, 0), intensity 1.0, soft shadows). The scene's ambient light is flat `#606060`. Lighting is realtime with no baked lightmaps.
 7. A `Main Camera` at (0, 1.7, -8) looking toward +z is a root object until `PLR-1` replaces it with the player.
 
@@ -260,3 +260,4 @@ Section 3.5 creates the playground room.
 1. 2026-12-30, FND-1: `game/` created from `com.unity.template.urp-blank` 17.3.2 with `--bare`, Pipeline 1.2.0 installed before the first open. Packages pinned to the editor's verified versions: URP 17.7.0, Input System 6.7.0, Test Framework 1.9.0, Code Coverage 1.3.0, Newtonsoft Json 3.2.2, Visual Studio 2.0.29, uGUI 2.7.0. Settings, layers and the collision matrix applied in the live Editor; console clean. A root `Assets/csc.rsp` with `-nullable:enable` put the Editor into Safe Mode on uGUI's own code, so rule 3.1.7 now places one `csc.rsp` beside each `.asmdef`.
 2. 2026-12-30, FND-2: nine assemblies, a `csc.rsp` beside each, both BannedApiAnalyzers DLLs labeled `RoslynAnalyzer`, `BannedSymbols.txt`, `AssemblyInfo.cs`, `game/.editorconfig`. `ArchitectureTests` (4 tests) and `NamingConventionTests` (1 test) pass in the Editor. The `RS0030` probe failed compilation as required and was removed. Unity 6.7's lifecycle analyzers (`UAL0010`, `UAC0005`) became rule 3.3.7.
 3. 2026-12-30, FND-3: `scripts/unity.mjs` with 16 tests in `scripts/tests/unity.test.mjs` (lines 100%, branches 98%). The CLI's own `--log-file`, `--coverage-output` and `--coverage-options` flags replace forwarded editor arguments, and `build` passes `--target StandaloneOSX`. `BuildPlayer.Development()` compiles. Against the open Editor, `compile` passed through `unity recompile` and `test:edit` exited 3 as specified.
+4. 2026-12-30, FND-4: `PlaygroundBuilder` built `Playground.unity` with the room, letters, light and `Main Camera`. `PlaygroundSceneTests` 4 of 4 pass in the Editor; `BuildPlayer.Development()` run in the live Editor produced `Golden.app`. The first render showed the closed ceiling shadowing the whole interior, so the shell no longer casts shadows (rule 3.5.4). The batch `verify` gate needs the Editor closed and runs at the end of the baseline.
