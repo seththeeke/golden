@@ -22,6 +22,7 @@ namespace Golden.Core.Definitions
             ValidateLevel(definition.Level, problems);
             ValidateHair(definition, problems);
             ValidateEquipment(definition, problems);
+            ValidateContainers(definition, problems);
             return problems;
         }
 
@@ -148,6 +149,39 @@ namespace Golden.Core.Definitions
             if (!definition.Equipment.Contains(starting))
             {
                 problems.Add(new ConfigProblem("Level.StartingEquipmentId", $"unknown equipment {starting}"));
+            }
+        }
+
+        private static void ValidateContainers(GameDefinition definition, List<ConfigProblem> problems)
+        {
+            foreach (var container in definition.Containers.Items)
+            {
+                var path = $"Container.{container.Id}.";
+                PositiveAt(problems, path + nameof(container.CapacityHair), container.CapacityHair);
+                if (container.Tier < MinTier)
+                {
+                    problems.Add(new ConfigProblem(path + nameof(container.Tier), "must be 1 or more"));
+                }
+
+                if (string.IsNullOrWhiteSpace(container.DisplayName))
+                {
+                    problems.Add(new ConfigProblem(path + nameof(container.DisplayName), "is empty"));
+                }
+            }
+
+            var thresholds = definition.ContainerRules.WarningThresholds;
+            for (var i = 0; i < thresholds.Count; i++)
+            {
+                if (!(thresholds[i] > 0 && thresholds[i] <= 1) || (i > 0 && !(thresholds[i] > thresholds[i - 1])))
+                {
+                    problems.Add(new ConfigProblem($"ContainerRules.WarningThresholds[{i}]", "must be within 0 (exclusive) and 1 and above the previous"));
+                }
+            }
+
+            var starting = definition.Level.StartingContainerId;
+            if (!definition.Containers.Contains(starting))
+            {
+                problems.Add(new ConfigProblem("Level.StartingContainerId", $"unknown container {starting}"));
             }
         }
 

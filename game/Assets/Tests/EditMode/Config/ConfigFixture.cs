@@ -25,6 +25,10 @@ namespace Golden.Config.Tests
             tweezers.Configure(TestDefinitions.Tweezers());
             balance.ConfigureEquipment(new[] { tweezers });
             level.ConfigureStartingEquipment(tweezers);
+            var bag = Create<ContainerConfig>(created, "SmallBag");
+            bag.Configure("small-bag", "Small Bag", 1, 100);
+            balance.ConfigureContainers(new[] { bag }, new[] { 0.75f, 0.90f, 1.00f });
+            level.ConfigureStartingContainer(bag);
         }
 
         public static void DestroyAll(List<Object> created)

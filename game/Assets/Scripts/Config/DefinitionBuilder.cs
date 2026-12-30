@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Golden.Core.Containers;
 using Golden.Core.Definitions;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
@@ -64,10 +65,17 @@ namespace Golden.Config
                 problems.Add(new ConfigProblem($"{level.name}.startingEquipment", "is not set"));
             }
 
+            if (level.StartingContainer == null)
+            {
+                problems.Add(new ConfigProblem($"{level.name}.startingContainer", "is not set"));
+            }
+
             var balance = level.BalanceProfile;
             PlayerConfig? player = null;
             HairWorldConfig? hairWorld = null;
             var equipment = new List<EquipmentDefinition>();
+            var containers = new List<ContainerDefinition>();
+            var thresholds = new List<double>();
             if (balance == null)
             {
                 problems.Add(new ConfigProblem($"{level.name}.balanceProfile", "is not set"));
@@ -108,12 +116,46 @@ namespace Golden.Config
                         equipment.Add(tool.ToDefinition());
                     }
                 }
+
+                var containerIds = new HashSet<string>();
+                for (var i = 0; i < balance.Containers.Count; i++)
+                {
+                    var container = balance.Containers[i];
+                    var path = $"{balance.name}.containers[{i}]";
+                    if (container == null)
+                    {
+                        problems.Add(new ConfigProblem(path, "is not set"));
+                    }
+                    else if (!IdFormat.IsValid(container.ContainerId))
+                    {
+                        problems.Add(new ConfigProblem(path, $"invalid id {container.ContainerId}"));
+                    }
+                    else if (!containerIds.Add(container.ContainerId))
+                    {
+                        problems.Add(new ConfigProblem(path, $"duplicate id {container.ContainerId}"));
+                    }
+                    else
+                    {
+                        containers.Add(container.ToDefinition());
+                    }
+                }
+
+                foreach (var threshold in balance.ContainerWarningThresholds)
+                {
+                    thresholds.Add(Exact.Of(threshold));
+                }
             }
 
             var starting = level.StartingEquipment;
             if (starting != null && !IdFormat.IsValid(starting.EquipmentId))
             {
                 problems.Add(new ConfigProblem($"{level.name}.startingEquipment", $"invalid id {starting.EquipmentId}"));
+            }
+
+            var startingContainer = level.StartingContainer;
+            if (startingContainer != null && !IdFormat.IsValid(startingContainer.ContainerId))
+            {
+                problems.Add(new ConfigProblem($"{level.name}.startingContainer", $"invalid id {startingContainer.ContainerId}"));
             }
 
             if (problems.Count > 0)
@@ -125,10 +167,13 @@ namespace Golden.Config
                 new LevelId(level.LevelId), level.DisplayName, level.SaveSlot,
                 new Catalog<RoomId, RoomDefinition>(rooms, room => room.Id),
                 new Catalog<ZoneId, HairZoneDefinition>(zones, zone => zone.Id),
-                new EquipmentId(starting!.EquipmentId));
+                new EquipmentId(starting!.EquipmentId),
+                new ContainerId(startingContainer!.ContainerId));
             return new GameDefinition(
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
-                new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id));
+                new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),
+                new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id),
+                new ContainerRules(thresholds));
         }
     }
 }

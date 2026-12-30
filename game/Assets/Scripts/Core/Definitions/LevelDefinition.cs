@@ -10,8 +10,9 @@ namespace Golden.Core.Definitions
     /// <param name="Rooms">The level's rooms.</param>
     /// <param name="Zones">The level's hair zones.</param>
     /// <param name="StartingEquipmentId">The tool a new game owns and equips.</param>
+    /// <param name="StartingContainerId">The container a new game carries, empty.</param>
     public sealed record LevelDefinition(
         LevelId Id, string DisplayName, string SaveSlot,
         Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones,
-        EquipmentId StartingEquipmentId);
+        EquipmentId StartingEquipmentId, ContainerId StartingContainerId);
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Golden.Core.Definitions;
+using Golden.Core.Containers;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -48,7 +49,8 @@ namespace Golden.Core.Testing
             new LevelId("test-level"), "Test Level", "test-level",
             Rooms(Room()),
             Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5)),
-            new EquipmentId("tweezers"));
+            new EquipmentId("tweezers"),
+            new ContainerId("small-bag"));
 
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);
@@ -73,10 +75,24 @@ namespace Golden.Core.Testing
         public static Catalog<EquipmentId, EquipmentDefinition> Equipment(params EquipmentDefinition[] tools) =>
             new Catalog<EquipmentId, EquipmentDefinition>(tools, tool => tool.Id);
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/> and the four tools.</summary>
+        /// <summary>Tier 1, 100 hair.</summary>
+        public static ContainerDefinition SmallBag() => new ContainerDefinition(new ContainerId("small-bag"), "Small Bag", 1, 100);
+
+        /// <summary>Tier 2, 500 hair.</summary>
+        public static ContainerDefinition LaundrySack() => new ContainerDefinition(new ContainerId("laundry-sack"), "Laundry Sack", 2, 500);
+
+        /// <summary>A container catalog.</summary>
+        public static Catalog<ContainerId, ContainerDefinition> Containers(params ContainerDefinition[] containers) =>
+            new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id);
+
+        /// <summary>Warnings at 0.75, 0.90 and 1.00.</summary>
+        public static ContainerRules ContainerRules() => new ContainerRules(new[] { 0.75, 0.90, 1.00 });
+
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools and both containers.</summary>
         public static GameDefinition Game() => new GameDefinition(
             Level(), Player(), HairWorld(),
-            Equipment(Tweezers(), Broom(), HandheldVacuum(), BackpackVacuum()));
+            Equipment(Tweezers(), Broom(), HandheldVacuum(), BackpackVacuum()),
+            Containers(SmallBag(), LaundrySack()), ContainerRules());
 
         /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
         public static GameServices Services(RecordingGameLog? log = null) =>

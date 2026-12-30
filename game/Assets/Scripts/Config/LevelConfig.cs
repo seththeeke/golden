@@ -14,6 +14,7 @@ namespace Golden.Config
         [SerializeField] private BalanceProfile? balanceProfile;
         [SerializeField] private RoomEntry[] rooms = Array.Empty<RoomEntry>();
         [SerializeField] private EquipmentConfig? startingEquipment;
+        [SerializeField] private ContainerConfig? startingContainer;
 
         /// <summary>The level's id string.</summary>
         public string LevelId => levelId;
@@ -32,6 +33,15 @@ namespace Golden.Config
 
         /// <summary>The tool a new game owns and equips.</summary>
         public EquipmentConfig? StartingEquipment => startingEquipment;
+
+        /// <summary>The container a new game carries.</summary>
+        public ContainerConfig? StartingContainer => startingContainer;
+
+        /// <summary>Sets the starting container; for tests and asset builders.</summary>
+        internal void ConfigureStartingContainer(ContainerConfig? container)
+        {
+            startingContainer = container;
+        }
 
         /// <summary>Sets the starting tool; for tests and asset builders.</summary>
         internal void ConfigureStartingEquipment(EquipmentConfig? tool)

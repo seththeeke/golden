@@ -11,6 +11,8 @@ namespace Golden.Config
         [SerializeField] private PlayerConfig? player;
         [SerializeField] private HairWorldConfig? hairWorld;
         [SerializeField] private EquipmentConfig[] equipment = Array.Empty<EquipmentConfig>();
+        [SerializeField] private ContainerConfig[] containers = Array.Empty<ContainerConfig>();
+        [SerializeField] private float[] containerWarningThresholds = Array.Empty<float>();
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -20,6 +22,19 @@ namespace Golden.Config
 
         /// <summary>Every tool of the level.</summary>
         public IReadOnlyList<EquipmentConfig> Equipment => equipment;
+
+        /// <summary>Every container of the level.</summary>
+        public IReadOnlyList<ContainerConfig> Containers => containers;
+
+        /// <summary>Ascending fill fractions that warn.</summary>
+        public IReadOnlyList<float> ContainerWarningThresholds => containerWarningThresholds;
+
+        /// <summary>Sets the containers and thresholds; for tests and asset builders.</summary>
+        internal void ConfigureContainers(ContainerConfig[] items, float[] thresholds)
+        {
+            containers = items;
+            containerWarningThresholds = thresholds;
+        }
 
         /// <summary>Sets the tools; for tests and asset builders.</summary>
         internal void ConfigureEquipment(EquipmentConfig[] tools)
