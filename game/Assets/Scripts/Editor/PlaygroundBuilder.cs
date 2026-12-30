@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Golden.Core.Hair;
 using Golden.Core.Session;
+using Golden.Presentation.Hair;
 using Golden.Runtime.Hair;
 using Golden.Runtime.Root;
 using UnityEditor.SceneManagement;
@@ -192,9 +193,43 @@ namespace Golden.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Adds the zone's placeholder pile (HAIR-3).</summary>
+        /// <summary>Adds the zone's placeholder pile (docs/specs/04-hair-world.md rule 3.8).</summary>
         private static void AddPileVisual(GameObject zone)
         {
+            var visual = zone.AddComponent<HairPileVisual>();
+            visual.Configure(zone.name, HairVisuals(), LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        /// <summary>Creates or updates <c>HairVisuals.asset</c> and <c>HairCarpet.mat</c>.</summary>
+        private static HairVisualConfig HairVisuals()
+        {
+            var path = $"{ArtFolder}/HairVisuals.asset";
+            var config = AssetDatabase.LoadAssetAtPath<HairVisualConfig>(path);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<HairVisualConfig>();
+                AssetDatabase.CreateAsset(config, path);
+            }
+
+            config.Configure(0.6f, 24, 8f, 0.03f);
+            EditorUtility.SetDirty(config);
+            TransparentMaterial("HairCarpet", Hex(0xD9A441));
+            return config;
+        }
+
+        private static Material TransparentMaterial(string name, Color color)
+        {
+            var material = LitMaterial(name, color);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.SetOverrideTag("RenderType", "Transparent");
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static Scene OpenOrCreateScene()
