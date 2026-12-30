@@ -1,0 +1,43 @@
+# Node tooling for the repo scripts
+node_modules/
+coverage/
+*.log
+.DS_Store
+__pycache__/
+
+# Unity generated folders (game/)
+game/[Ll]ibrary/
+game/[Tt]emp/
+game/[Oo]bj/
+game/[Ll]ogs/
+game/[Uu]ser[Ss]ettings/
+game/[Bb]uild/
+game/[Bb]uilds/
+game/[Mm]emoryCaptures/
+game/[Rr]ecordings/
+game/CodeCoverage/
+game/TestResults/
+game/*.csproj
+game/*.sln
+game/*.slnx
+game/.vs/
+game/.idea/
+game/*.pidb
+game/*.booproj
+game/*.svd
+game/*.userprefs
+game/*.unityproj
+game/sysinfo.txt
+game/crashlytics-build.properties
+game/Assets/AssetStoreTools*
+game/Assets/StreamingAssets/aa*
+
+# Gate output written by scripts/unity.mjs
+build/
+
+# Secrets and per-developer settings
+.env
+.env.*
+.claude/settings.local.json
+*.local.json
+steam_appid.txt

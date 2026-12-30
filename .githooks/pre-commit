@@ -1,0 +1,7 @@
+#!/bin/sh
+# Repo checks on every commit (docs/standards/enforcement.md). Unity gates run
+# through scripts/unity.mjs per docs/standards/definition-of-done.md.
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+npm run --silent check

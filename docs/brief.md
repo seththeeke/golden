@@ -1,0 +1,124 @@
+# Golden
+
+Status: Draft, 2026-12-30. Title in builds and windows: Golden. `docs/initial-spec.md` calls it Fur Cleanup, its earlier working title.
+
+A first-person 3D incremental game for Windows on Steam. A 5,000-square-foot house is buried in golden retriever hair. The player starts with a pair of tweezers, collects hair into a container, empties it into a garbage bin for currency, and spends those coins at the pantry on better equipment, ending with absurd technology such as a miniature black hole. Rooms unlock as the house gets cleaner. The golden retriever responsible watches, grows annoyed, and finally defends its last hair in a boss encounter. A first campaign takes 90 to 120 minutes. The full design is `docs/initial-spec.md`; this brief states what binds the build.
+
+## 1. Value
+
+The collect, deposit, earn, upgrade loop is the game. It must feel satisfying within the first minute, and every purchase must make the player noticeably faster. The house visibly transforms from buried to clean, and that transformation is the main reward.
+
+The core fantasy: start with an overwhelming problem and become absurdly powerful. The player feels overwhelmed, then resource constrained, then efficient, then powerful, and is amused throughout.
+
+## 2. Design Pillars
+
+1. Incremental progression: every upgrade has a noticeable effect on play.
+2. Physical interaction: the player walks the house, operates equipment, carries hair, and opens areas.
+3. Visible progress: hair visibly disappears, and clean rooms look dramatically different.
+4. Comedic absurdity: equipment and the dog carry the humor, with little or no dialogue.
+5. Short experience: 90 to 120 minutes for a first playthrough.
+6. Technical simplicity: the simplest system that delivers the experience.
+
+## 3. Game
+
+### 3.1 Loop
+
+Explore an open area, find hair, collect it with equipment into the container, walk to the garbage bin, deposit for currency, buy at the adjacent pantry, return to cleaning faster. Cleaning a room past its threshold unlocks the next. Near the end the dog confronts the player; defeating it and clearing the last hair triggers the victory sequence.
+
+### 3.2 Systems
+
+| System | Summary | Spec |
+|---|---|---|
+| Player | Conventional first-person controller: walk, sprint, jump, look, interact, use equipment, pause | `docs/specs/02-player-controller.md` |
+| Hair | Logical hair zones with quantities, mapped to visible piles that shrink as hair is removed; hair blocks movement until nearly cleared | `docs/specs/04-hair-world.md` |
+| Collection and equipment | Targeted and area collection, each by click per use or by holding; eight equipment tiers from tweezers to a mini black hole | `docs/specs/05-collection-and-equipment.md` |
+| Container | Capacity-limited carried hair, six tiers, warnings at 75, 90 and 100 percent | `docs/specs/06-container.md` |
+| Economy | One currency, coins, earned only by depositing at the garbage bin | `docs/specs/07-economy-and-disposal.md` |
+| Audio | A sound for every player action through one cue framework | `docs/specs/12-audio-feedback.md` |
+| Pantry and upgrades | Purchases of equipment, containers and leveled stat upgrades | `docs/specs/08-pantry-and-upgrades.md` |
+| Persistence | Local, versioned, atomic saves with backup and migration | `docs/specs/09-persistence.md` |
+| Rooms and unlocks | Room cleanliness thresholds open doors along an acyclic path | Phase 2 |
+| Timers and speed runs | Campaign playtime, session time, separate speed-run attempts | Phase 2 |
+| Golden retriever | Four monotonic mood stages and authored appearance points | Phase 2 (state model), Phase 4 (character) |
+| Final boss | The Ultimate Shedder: five phases built on the collection framework, no player death | Phase 5 |
+| Steam | Identity, achievements, cloud saves, leaderboards, overlay, all optional at runtime | Phase 7 |
+
+## 4. Key Metrics
+
+1. A first campaign takes 90 to 120 minutes, measured in playtests.
+2. Every purchase in the main progression improves the time to clear a reference area by at least 30%.
+3. 60 FPS at 1080p on a midrange gaming PC, with no frame spikes during collection.
+4. The playground loop (collect, deposit, buy, collect faster) takes 3 to 5 minutes.
+
+## 5. Out of Scope
+
+1. Multiplayer of any kind.
+2. AWS or any backend service, account system or mandatory network connection.
+3. Simulation of individual hair strands.
+4. Player death or loss of campaign progress.
+5. Platforms other than Windows for release.
+
+## 6. Constraints
+
+1. Engine: Unity `6000.7.1f1` (Unity 6 LTS) with the Universal Render Pipeline, C#, the Input System, Character Controller movement, ScriptableObject configuration, Unity Test Framework.
+2. Development happens on macOS; the release target is Windows 64-bit through Steam.
+3. Unity Personal license. The Unity CLI drives installs, tests, builds and the open Editor.
+4. 3D modeling in Blender from Phase 3; licensed asset packs for furniture and generic props.
+
+## Appendix: Clarifications
+
+Binding decisions, one numbered statement each, grouped by topic. Specs follow these without re-deciding them.
+
+### Approach
+
+1. The foundation comes first. Phases 0 to 2 build mechanics, data model and progression in an ugly graybox prototype from Unity primitives. No level design, character modeling or final art starts before Phase 3.
+2. The playground is a permanent test bed. Every mechanic is playable and tested there first, and stays playable there after the production house exists.
+3. The production house is a separate level that consumes the same simulation, configuration types and shell components as the playground. It adds data and art, never new gameplay code paths.
+4. Gameplay is independent of presentation. Art, audio, VFX and UI styling are layers added on top of a stable simulation and can change without changing a gameplay rule.
+5. The roadmap phases of `docs/initial-spec.md` section 18 hold, with the playground loop as Phase 1 and progression systems also built in the playground in Phase 2.
+
+### Owner
+
+1. The owner is new to Unity, Blender and Steam. Every install, account and Editor step is a runbook with exact clicks and commands.
+
+### Title and Platform
+
+1. The game's title in builds, windows and the Unity product name is Golden until the owner renames it.
+2. Keyboard and mouse are the only input devices. Gamepad support is a later spec if wanted.
+3. The player cannot crouch.
+
+### Hair and Movement
+
+1. Hair blocks movement. A new game starts in a clearing holding only the garbage bin and the pantry, closed in by hair.
+2. A hair area stops blocking when its remaining hair drops below a configured fraction of its starting amount (0.10 in the playground). The leftover hair stays to collect.
+3. Blocking hair reaches the ceiling, so jumping never bypasses it.
+4. Cleanliness is measured by amount of hair removed, so a big pile counts more than a small one.
+
+### Equipment
+
+1. Every tool is built from two primitives: targeting (one pile or an area) and activation (one use per click with a cooldown, or continuous while held).
+2. Tweezers collect one pluck per click. Other click tools, such as a broom, use the same primitive.
+3. The right mouse button does nothing in Phase 1. Secondary actions are designed in the Phase 2 equipment spec.
+4. The container's fill never changes movement speed.
+
+### Economy
+
+1. The currency is called coins.
+2. Coins are fractional, kept to 0.01 coin and shown to one decimal place. Pantry prices are whole coins.
+3. The game keeps running while the pantry panel is open.
+4. Purchases are permanent; nothing sells back.
+5. The pantry is a cabinet next to the garbage bin, used from outside.
+
+### Saves
+
+1. Hair in the container when the player quits stays in the container in the save.
+
+### Audio
+
+1. Every player action has a sound through one cue framework: footsteps, jumps and landings, collecting, container warnings, depositing, purchases and rejections, and panels.
+2. In Phase 1 every tool shares one collection sound; each tool can get its own later by configuration.
+3. Phase 1 sounds are generated placeholders; final audio replaces them in Phase 6.
+
+### Playground
+
+1. The playground exists only in the Editor and development builds. Release builds never include it.
