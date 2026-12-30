@@ -6,7 +6,7 @@
  * gates exit 3, because the CLI refuses to test or build an open project.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -141,7 +141,7 @@ function cliResult(result) {
 
 /**
  * Runs one gate. `cli(args)` returns `{ exitCode, stdout }`; `fs` provides
- * existsSync, readFileSync, readdirSync, statSync and mkdirSync.
+ * existsSync, readFileSync, readdirSync, statSync, mkdirSync and rmSync.
  * Returns `{ code, detail }` with code 0 pass, 1 fail, 3 not run.
  */
 export function runGate(gate, { cli, fs, root = ROOT }) {
@@ -161,6 +161,7 @@ export function runGate(gate, { cli, fs, root = ROOT }) {
     return result;
   }
   if (open) return { code: EXIT.notRun, detail: OPEN_EDITOR_MESSAGE };
+  if (gate === "test:edit") fs.rmSync(p.coverage, { recursive: true, force: true });
   const result = cli([...gateArgs(gate, p), ...COMMON]);
   if (gate === "test:edit") return testResult(result, fs, p.editModeXml);
   if (gate === "test:play") return testResult(result, fs, p.playModeXml);
@@ -202,7 +203,7 @@ export function realCli(args) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   process.exitCode = main(process.argv.slice(2), {
     cli: realCli,
-    fs: { existsSync, mkdirSync, readdirSync, readFileSync, statSync },
+    fs: { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync },
   });
 }
 /* node:coverage enable */

@@ -132,6 +132,12 @@ describe("runGate", () => {
     assert.deepEqual(runGate("compile", { cli: crashed.cli, fs: realFs, root }), { code: 1, detail: "run did not complete (RUN_FAILED)" });
   });
 
+  it("clears earlier coverage results before EditMode tests", () => {
+    const root = tempRepo({ "build/unity/coverage/old.xml": "<CoverageSession/>" });
+    runGate("test:edit", { cli: fakeCli().cli, fs: realFs, root });
+    assert.equal(realFs.existsSync(join(root, "build/unity/coverage/old.xml")), false);
+  });
+
   it("reports test outcomes by exit code", () => {
     const root = tempRepo({ "build/unity/editmode.xml": RESULTS });
     assert.deepEqual(runGate("test:edit", { cli: fakeCli().cli, fs: realFs, root }), { code: 0, detail: "passed 4, failed 1, skipped 0" });

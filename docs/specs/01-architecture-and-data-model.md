@@ -80,7 +80,7 @@ Later legs extend this skeleton in exactly these ways, each in the same commit a
 
 1. Each configuration asset converts to its definition with a `ToDefinition()` method. Converted definitions hold no reference to a `UnityEngine.Object`.
 2. `DefinitionBuilder.Build(level)` converts a `LevelConfig` and its `BalanceProfile` into a `GameDefinition`. It collects every problem before throwing one `ConfigException`: a missing (null) asset reference is `ConfigProblem("<asset name>.<field>", "is not set")`; an id that fails the id format is `ConfigProblem("<asset name>.<field>", "invalid id <value>")`; a second item with an id already in its list is `ConfigProblem("<asset name>.<field>", "duplicate id <id>")`.
-3. `ConfigValidator.Validate(definition)` returns every problem with a definition, in a stable order, and an empty list for a valid one. Rules owned by this spec: every `PlayerDefinition` value is finite and above 0, except `AirControl`, which is within 0 to 1; `LevelDefinition.DisplayName` is not empty; `LevelDefinition.SaveSlot` matches the id format. Later legs add their rules.
+3. `ConfigValidator.Validate(definition)` returns every problem with a definition, in a stable order, and an empty list for a valid one. Rules owned by this spec: every `PlayerDefinition` value is finite and above 0 (`ConfigProblem("Player.<member>", "must be finite and above 0")`), except `AirControl`, which is within 0 to 1 (`"must be within 0 and 1"`); `LevelDefinition.DisplayName` is not empty or white space (`ConfigProblem("Level.DisplayName", "is empty")`); `LevelDefinition.SaveSlot` matches the id format (`ConfigProblem("Level.SaveSlot", "invalid id <value>")`). Player problems come first, in parameter order, then level problems. Later legs add their rules.
 4. A configuration value changed in the Inspector during Play Mode does not change the running session.
 
 ### 3.10 Composition Root
@@ -108,15 +108,25 @@ All files are under `game/Assets/Scripts/Core/`. Public members carry `///` doc 
 // Ids/IdFormat.cs, namespace Golden.Core.Ids
 public static class IdFormat
 {
+    public const int MaxLength = 64;
+    public static bool IsValid(string? value);
     public static string Require(string? value, string idTypeName);
 }
 
+// IsExternalInit.cs, namespace System.Runtime.CompilerServices
+internal static class IsExternalInit { }    // lets C# 9 records compile on .NET Standard 2.1; NamingConventionTests skips it
+
 // Ids/ZoneId.cs; RoomId, LevelId, EquipmentId, ContainerId, UpgradeId and CatalogItemId are identical in shape, one file each
-public readonly record struct ZoneId
+// Unity 6.7 compiles C# 9, which has no record structs, so ids are readonly structs with hand-written equality.
+public readonly struct ZoneId : IEquatable<ZoneId>, IComparable<ZoneId>
 {
     public ZoneId(string value);            // Value = IdFormat.Require(value, nameof(ZoneId))
     public string Value { get; }
-    public override string ToString();      // Value
+    public static bool operator ==(ZoneId left, ZoneId right);
+    public static bool operator !=(ZoneId left, ZoneId right);
+    public bool Equals(ZoneId other);       // ordinal
+    public int CompareTo(ZoneId other);     // ordinal
+    public override string ToString();      // Value, or "" for default
 }
 
 // Definitions/Catalog.cs, namespace Golden.Core.Definitions
@@ -420,4 +430,4 @@ public sealed class UnityGameLog : IGameLog { }
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, ARC-1: every file of section 4.1, with ids as readonly structs (C# 9) and the `IsExternalInit` shim. 103 Core tests plus the architecture and naming tests: `verify` passed (105 EditMode, 4 PlayMode, build), every gated class at 100% sequence coverage. The `test:edit` gate now deletes old coverage results before it runs.

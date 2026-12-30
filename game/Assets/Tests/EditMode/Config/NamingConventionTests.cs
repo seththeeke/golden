@@ -31,12 +31,15 @@ namespace Golden.Config.Tests
                     continue;
                 }
 
-                foreach (var type in assembly.GetTypes().Where(t => !IsGenerated(t)))
+                foreach (var type in assembly.GetTypes().Where(t => !IsGenerated(t) && !IsCompilerSupport(t)))
                 {
                     yield return (name, type);
                 }
             }
         }
+
+        /// <summary>The C# 9 records shim <c>System.Runtime.CompilerServices.IsExternalInit</c> lives in the compiler's namespace by necessity.</summary>
+        private static bool IsCompilerSupport(Type type) => type.FullName == "System.Runtime.CompilerServices.IsExternalInit";
 
         private static bool IsGenerated(MemberInfo member) =>
             member.Name.Contains('<') || member.IsDefined(typeof(CompilerGeneratedAttribute), false)

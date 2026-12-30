@@ -155,7 +155,7 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
    | Gate | Command | Passes when |
    |---|---|---|
    | `compile` | `unity run game --log-file build/unity/compile.log --no-tail` | Exit 0 and no line matching `error CS\d+` in the log |
-   | `test:edit` | `unity test game --mode EditMode --output build/unity/editmode.xml --timeout 900 --coverage --coverage-output build/unity/coverage --coverage-options "assemblyFilters:+Golden.Core,+Golden.Config"` | Exit 0 |
+   | `test:edit` | `unity test game --mode EditMode --output build/unity/editmode.xml --timeout 900 --coverage --coverage-output build/unity/coverage --coverage-options "assemblyFilters:+Golden.Core,+Golden.Config"`, after deleting `build/unity/coverage/` so no earlier results count | Exit 0 |
    | `coverage` | Reads the OpenCover XML files under `build/unity/coverage/` | Every class in `Golden.Core` and `Golden.Config` with sequence points has `sequenceCoverage` of 90 or more; compiler-generated classes are skipped, and a class reported in several files counts its highest figure |
    | `test:play` | `unity test game --mode PlayMode --output build/unity/playmode.xml --timeout 1800` | Exit 0 |
    | `build` | `unity build game --target StandaloneOSX --execute-method Golden.Editor.BuildPlayer.Development --log-file build/unity/build.log --no-tail --allow-dirty-build --no-provenance` (a leg builds before it commits, so the uncommitted-changes guard is off) | Exit 0 and `game/Builds/Development/Golden.app` exists |

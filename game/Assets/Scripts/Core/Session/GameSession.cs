@@ -1,0 +1,56 @@
+using System;
+using Golden.Core.Definitions;
+using Golden.Core.Events;
+using Golden.Core.State;
+using Golden.Core.Stats;
+
+namespace Golden.Core.Session
+{
+    /// <summary>The one entry point the shell calls: holds the definition, state, services, events, stats and every system.</summary>
+    public sealed class GameSession
+    {
+        /// <summary>Creates the event bus, the stat sheet and every system.</summary>
+        public GameSession(GameDefinition definition, GameState state, GameServices services)
+        {
+            Definition = definition;
+            State = state;
+            Services = services;
+            Events = new GameEvents(services.Log);
+            Stats = new StatSheet(definition.Player);
+        }
+
+        /// <summary>What the session was built from.</summary>
+        public GameDefinition Definition { get; }
+
+        /// <summary>The state systems change.</summary>
+        public GameState State { get; }
+
+        /// <summary>The clock, random source and log.</summary>
+        public GameServices Services { get; }
+
+        /// <summary>The event bus.</summary>
+        public IGameEvents Events { get; }
+
+        /// <summary>Effective stats.</summary>
+        public StatSheet Stats { get; }
+
+        /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
+        public bool Paused { get; set; }
+
+        /// <summary>Advances play by <paramref name="deltaSeconds"/>; throws for a negative, NaN or infinite delta.</summary>
+        public void Tick(double deltaSeconds)
+        {
+            if (!(deltaSeconds >= 0) || double.IsInfinity(deltaSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "must be finite and not negative");
+            }
+
+            if (Paused)
+            {
+                return;
+            }
+
+            State.ActivePlaytimeSeconds += deltaSeconds;
+        }
+    }
+}
