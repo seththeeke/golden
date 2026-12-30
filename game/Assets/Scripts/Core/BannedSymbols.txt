@@ -1,0 +1,10 @@
+T:UnityEngine.Time;Golden.Core receives time as an argument
+T:UnityEngine.Random;Golden.Core uses IRandom
+P:System.DateTime.Now;Golden.Core uses IClock
+P:System.DateTime.UtcNow;Golden.Core uses IClock
+P:System.DateTimeOffset.Now;Golden.Core uses IClock
+P:System.DateTimeOffset.UtcNow;Golden.Core uses IClock
+T:System.Random;Golden.Core uses IRandom
+T:System.IO.File;Golden.Core uses ISaveStorage
+T:System.IO.Directory;Golden.Core uses ISaveStorage
+T:System.Console;Golden.Core uses IGameLog

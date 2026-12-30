@@ -124,7 +124,7 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
    | `Golden.Runtime.Tests` | `Assets/Tests/PlayMode/` | `Golden.Core`, `Golden.Config`, `Golden.Runtime`, `Golden.Presentation`, `Golden.DevTools`, `Unity.InputSystem`, `Unity.InputSystem.TestFramework`, `UnityEngine.TestRunner`; precompiled `nunit.framework.dll` | `defineConstraints: ["UNITY_INCLUDE_TESTS"]`, `overrideReferences: true` |
 
 2. `Assets/Scripts/Core/AssemblyInfo.cs` holds `[assembly: InternalsVisibleTo("Golden.Core.Tests")]` and `[assembly: InternalsVisibleTo("Golden.Config.Tests")]`.
-3. `Microsoft.CodeAnalysis.BannedApiAnalyzers.dll` version 3.3.4, taken from the NuGet package of that version, sits in `Assets/Scripts/Core/Analyzers/` with the asset label `RoslynAnalyzer` and every platform unticked in its import settings, so it analyzes `Golden.Core` only.
+3. `Microsoft.CodeAnalysis.BannedApiAnalyzers.dll` and `Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers.dll` version 3.3.4, taken from `analyzers/dotnet/cs/` in the NuGet package of that version, sit in `Assets/Scripts/Core/Analyzers/`, each with the asset label `RoslynAnalyzer` and every platform unticked in its import settings, so they analyze `Golden.Core` only.
 4. `Assets/Scripts/Core/BannedSymbols.txt`:
 
    ```
@@ -142,7 +142,8 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
 
 5. `ArchitectureTests` reads every `.asmdef` under `Assets/Scripts/` and `Assets/Tests/` as JSON and asserts the assembly set and each assembly's references and settings equal the table in rule 1, and that a `csc.rsp` holding `-warnaserror+` and `-nullable:enable` sits beside each `.asmdef`.
 6. `NamingConventionTests` reflects over every type in `Golden.Core`, `Golden.Config`, `Golden.Runtime`, `Golden.Presentation` and `Golden.DevTools` and asserts: type names are PascalCase; public and internal members are PascalCase; private instance fields match `^_[a-z][A-Za-z0-9]*$`, except fields marked `[SerializeField]`, which match `^[a-z][A-Za-z0-9]*$`; enum members match `^[A-Z][A-Z0-9_]*$`; every type's namespace starts with its assembly name. Compiler-generated members are skipped.
-7. `game/.editorconfig` sets `indent_style = space`, `indent_size = 4`, `end_of_line = lf` and `charset = utf-8` for `*.cs`.
+7. Unity 6.7's lifecycle analyzers run in every assembly that references the engine, and `-warnaserror+` makes them errors. A type with a static field holding a mutable object carries `[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]` when the value is fixed for the process, and `[AutoStaticsCleanup]` (with the type declared `partial`) otherwise. Code that lists loaded assemblies calls `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`, never `AppDomain.GetAssemblies()`.
+8. `game/.editorconfig` sets `indent_style = space`, `indent_size = 4`, `end_of_line = lf` and `charset = utf-8` for `*.cs`.
 
 ### 3.4 Gate Runner
 
@@ -234,7 +235,7 @@ Section 3.5 creates the playground room.
 
 1. Requires: FND-1.
 2. Build: the nine `.asmdef` files of 3.3.1; `AssemblyInfo.cs`; the analyzer DLL and its import settings; `BannedSymbols.txt`; a `csc.rsp` beside every `.asmdef`, and the third line of `Assets/Scripts/Core/csc.rsp`; `game/.editorconfig`; `ArchitectureTests`; `NamingConventionTests`.
-3. Tests: `ArchitectureTests` and `NamingConventionTests`. A temporary `UnityEngine.Time.time` reference in `Golden.Core` fails compilation with `RS0030`, and is removed before the commit.
+3. Tests: `ArchitectureTests` and `NamingConventionTests`. A temporary `System.DateTime.Now` reference in `Golden.Core` fails compilation with `RS0030`, and is removed before the commit. (`UnityEngine.Time` cannot be named in `Golden.Core` at all, because the assembly has no engine references.)
 4. Done when: the project compiles with zero warnings and both test classes pass in the Test Runner.
 5. Playground check: None.
 
@@ -257,3 +258,4 @@ Section 3.5 creates the playground room.
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, FND-1: `game/` created from `com.unity.template.urp-blank` 17.3.2 with `--bare`, Pipeline 1.2.0 installed before the first open. Packages pinned to the editor's verified versions: URP 17.7.0, Input System 6.7.0, Test Framework 1.9.0, Code Coverage 1.3.0, Newtonsoft Json 3.2.2, Visual Studio 2.0.29, uGUI 2.7.0. Settings, layers and the collision matrix applied in the live Editor; console clean. A root `Assets/csc.rsp` with `-nullable:enable` put the Editor into Safe Mode on uGUI's own code, so rule 3.1.7 now places one `csc.rsp` beside each `.asmdef`.
+2. 2026-12-30, FND-2: nine assemblies, a `csc.rsp` beside each, both BannedApiAnalyzers DLLs labeled `RoslynAnalyzer`, `BannedSymbols.txt`, `AssemblyInfo.cs`, `game/.editorconfig`. `ArchitectureTests` (4 tests) and `NamingConventionTests` (1 test) pass in the Editor. The `RS0030` probe failed compilation as required and was removed. Unity 6.7's lifecycle analyzers (`UAL0010`, `UAC0005`) became rule 3.3.7.
