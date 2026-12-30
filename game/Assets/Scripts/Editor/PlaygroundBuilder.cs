@@ -105,6 +105,7 @@ namespace Golden.Editor
 
             BuildHairZones(scene);
             BuildHud(scene);
+            BuildStations(scene);
             WirePlayer(scene);
             EnsureCamera(scene);
             WireConsumers(scene);
@@ -198,6 +199,65 @@ namespace Golden.Editor
             so.FindProperty("containerRedAt").floatValue = 0.90f;
             so.ApplyModifiedPropertiesWithoutUndo();
             return config;
+        }
+
+        public const string GarbageBinPrefabPath = "Assets/Prefabs/Stations/GarbageBin.prefab";
+
+        /// <summary>A root <c>Stations</c> holding the garbage bin (docs/specs/07-economy-and-disposal.md section 7).</summary>
+        private static void BuildStations(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == "Stations"))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var stations = new GameObject("Stations");
+            SceneManager.MoveGameObjectToScene(stations, scene);
+            var bin = (GameObject)PrefabUtility.InstantiatePrefab(GarbageBinPrefab(), scene);
+            bin.transform.SetParent(stations.transform, false);
+            bin.transform.SetPositionAndRotation(new Vector3(-1.5f, 0f, -9.3f), Quaternion.identity);
+        }
+
+        /// <summary>Writes <c>GarbageBin.prefab</c> per docs/specs/07-economy-and-disposal.md section 6.</summary>
+        private static GameObject GarbageBinPrefab()
+        {
+            var material = LitMaterial("Bin", Hex(0x2E8B57));
+            var root = new GameObject("GarbageBin") { layer = Golden.Runtime.Interaction.InteractionScanner.StationLayer };
+            try
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 0.5f, 0f);
+                box.size = new Vector3(0.6f, 1.0f, 0.6f);
+                root.AddComponent<Golden.Runtime.Stations.GarbageBinStation>();
+                var body = Part(PrimitiveType.Cylinder, "Body", root.transform, new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.5f, 0.6f), material);
+                var hinge = new GameObject("LidHinge");
+                hinge.layer = root.layer;
+                hinge.transform.SetParent(root.transform, false);
+                hinge.transform.localPosition = new Vector3(0f, 1.0f, -0.3f);
+                var lid = Part(PrimitiveType.Cube, "Lid", hinge.transform, new Vector3(0f, 0.025f, 0.3f), new Vector3(0.64f, 0.05f, 0.64f), material);
+                root.AddComponent<Golden.Presentation.Stations.GarbageBinFeedback>().Configure(hinge.transform, LitMaterial("Hair", Hex(0xD9A441)));
+                root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, lid });
+                Directory.CreateDirectory(Path.GetDirectoryName(GarbageBinPrefabPath)!);
+                return PrefabUtility.SaveAsPrefabAsset(root, GarbageBinPrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            part.layer = parent.gameObject.layer;
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            return renderer;
         }
 
         public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";

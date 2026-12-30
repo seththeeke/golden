@@ -171,6 +171,8 @@ namespace Golden.Runtime.Tests.Hud
         public IEnumerator SetPromptAndSetCrosshairUpdateTheElements()
         {
             yield return Load();
+            _player.Motor.GetComponent<Golden.Runtime.Interaction.InteractionScanner>().enabled = false;
+            _player.Motor.GetComponent<Golden.Runtime.Collection.CollectionDriver>().enabled = false;
             _hud.SetPrompt("E  Test", true);
             _hud.SetCrosshair(true, 0.5f);
             yield return null;
