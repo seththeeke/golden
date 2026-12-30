@@ -23,6 +23,19 @@ namespace Golden.Runtime.Player
         /// <inheritdoc/>
         public void Bind(GameSession session) => _session = session;
 
+        /// <summary>Faces <paramref name="point"/>: yaw on the body, pitch on the pivot; for tests and scripted views.</summary>
+        internal void LookAt(Vector3 point)
+        {
+            var direction = point - ViewCamera.transform.position;
+            var flat = new Vector3(direction.x, 0f, direction.z);
+            transform.rotation = Quaternion.LookRotation(flat.sqrMagnitude > 0f ? flat : transform.forward, Vector3.up);
+            _pitch = Mathf.Clamp(-Mathf.Atan2(direction.y, flat.magnitude) * Mathf.Rad2Deg, -pitchLimitDegrees, pitchLimitDegrees);
+            if (cameraPivot != null)
+            {
+                cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+        }
+
         private void Update()
         {
             if (_session == null || input == null || cameraPivot == null || _session.Paused || input.HasUiOwner)
