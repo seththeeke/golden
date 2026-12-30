@@ -65,7 +65,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 3. Target horizontal velocity is the `Move` vector, clamped to length 1, rotated into the body's yaw, times target speed.
 4. Each frame, horizontal velocity moves toward the target with `MovementMath.Accelerate`, at `GroundAccelerationMetersPerSecond2` when grounded and `GroundAccelerationMetersPerSecond2 x AirControl` in the air.
 5. Vertical velocity decreases by `GravityMetersPerSecond2 x dt` each frame. When grounded and not rising, vertical velocity is -2 m/s, which keeps the controller on the ground on slopes and steps.
-6. Pressing Jump sets vertical velocity to `MovementMath.JumpVelocity(JumpHeightMeters, GravityMetersPerSecond2)` when `CoyoteTimer.CanJump` is true, then calls `ConsumeJump()`. `CoyoteTimer` allows a jump while grounded and for `CoyoteTimeSeconds` after leaving the ground, once per airtime.
+6. Pressing Jump sets vertical velocity to `MovementMath.JumpVelocity(JumpHeightMeters, GravityMetersPerSecond2)` when `CoyoteTimer.CanJump` is true, then calls `ConsumeJump()`. `CoyoteTimer` allows a jump while grounded and for `CoyoteTimeSeconds` after leaving the ground, once per airtime, and allows none before the player first touches the ground.
 7. Hitting a ceiling while rising sets vertical velocity to 0.
 8. When `session.Paused` is true or the reader has a UI owner, the motor applies no input, keeps no horizontal velocity, and does not move.
 9. Collision with walls, stations and hair blockers comes from the layer collision matrix; the motor holds no layer logic.
@@ -103,6 +103,7 @@ public sealed class CoyoteTimer
     public void Update(bool grounded, double deltaSeconds);
     public bool CanJump { get; }
     public void ConsumeJump();
+    public void Reset();                       // back to a new timer; PlayerMotor.Teleport calls it
 }
 
 // Scripts/Runtime/Player/PlayerInputReader.cs, namespace Golden.Runtime.Player
@@ -218,3 +219,4 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, PLR-1: `GoldenInput.inputactions` and its generated class, `MovementMath.TargetSpeed`, `Accelerate` and `ClampInput`, `PlayerInputReader` (the owner set of 3.2 is built here, because `PlayerMotor` and `PlayerLook` read `HasUiOwner`), `PlayerMotor` without sprint and jump, `PlayerLook`, `Player.prefab` at (0, 0, -8), and both consumers on `GameRoot`. `NamingConventionTests` skips the generated `GoldenInput`. `PlayerMoveTests` (walk distance, `WallNorth`, the `MOVE_SPEED` modifier, mouse look) and `MovementMathTests` pass in the Editor.
+2. 2026-12-30, PLR-2: `MovementMath.JumpVelocity`, `CoyoteTimer`, sprint, jump and the ceiling stop in `PlayerMotor`, and `TestFeatures` in `PlaygroundBuilder`, rebuilt into the scene. In the Editor: 18 PlayMode tests (including every `PlayerJumpTests` case) and every EditMode test pass.

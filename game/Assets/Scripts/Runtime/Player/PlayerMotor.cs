@@ -15,6 +15,7 @@ namespace Golden.Runtime.Player
         [SerializeField] private CharacterController? controller;
 
         private GameSession? _session;
+        private CoyoteTimer? _coyote;
         private Numerics.Vector2 _horizontal;
         private float _vertical;
 
@@ -25,7 +26,11 @@ namespace Golden.Runtime.Player
         public Vector3 Velocity => new Vector3(_horizontal.X, _vertical, _horizontal.Y);
 
         /// <inheritdoc/>
-        public void Bind(GameSession session) => _session = session;
+        public void Bind(GameSession session)
+        {
+            _session = session;
+            _coyote = new CoyoteTimer(session.Definition.Player.CoyoteTimeSeconds);
+        }
 
         /// <summary>Moves the controller to <paramref name="position"/> at rest; for tests and spawning.</summary>
         public void Teleport(Vector3 position)
@@ -40,11 +45,12 @@ namespace Golden.Runtime.Player
             controller.enabled = true;
             _horizontal = Numerics.Vector2.Zero;
             _vertical = 0f;
+            _coyote?.Reset();
         }
 
         private void Update()
         {
-            if (_session == null || input == null || controller == null)
+            if (_session == null || _coyote == null || input == null || controller == null)
             {
                 return;
             }
@@ -58,10 +64,12 @@ namespace Golden.Runtime.Player
             var player = _session.Definition.Player;
             var dt = Time.deltaTime;
             var grounded = controller.isGrounded;
+            var gameplay = input.Input.Gameplay;
+            _coyote.Update(grounded, dt);
 
-            var move = input.Input.Gameplay.Move.ReadValue<Vector2>();
+            var move = gameplay.Move.ReadValue<Vector2>();
             var clamped = MovementMath.ClampInput(new Numerics.Vector2(move.x, move.y));
-            var speed = (float)MovementMath.TargetSpeed(_session.Stats.MoveSpeedMetersPerSecond, false, player.SprintMultiplier);
+            var speed = (float)MovementMath.TargetSpeed(_session.Stats.MoveSpeedMetersPerSecond, gameplay.Sprint.IsPressed(), player.SprintMultiplier);
             var world = ((transform.right * clamped.X) + (transform.forward * clamped.Y)) * speed;
             var acceleration = player.GroundAccelerationMetersPerSecond2 * (grounded ? 1.0 : player.AirControl);
             _horizontal = MovementMath.Accelerate(_horizontal, new Numerics.Vector2(world.x, world.z), acceleration, dt);
@@ -75,7 +83,17 @@ namespace Golden.Runtime.Player
                 _vertical -= (float)(player.GravityMetersPerSecond2 * dt);
             }
 
-            controller.Move(Velocity * dt);
+            if (gameplay.Jump.WasPressedThisFrame() && _coyote.CanJump)
+            {
+                _vertical = (float)MovementMath.JumpVelocity(player.JumpHeightMeters, player.GravityMetersPerSecond2);
+                _coyote.ConsumeJump();
+            }
+
+            var flags = controller.Move(Velocity * dt);
+            if ((flags & CollisionFlags.Above) != 0 && _vertical > 0f)
+            {
+                _vertical = 0f;
+            }
         }
     }
 }

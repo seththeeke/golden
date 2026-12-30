@@ -14,6 +14,12 @@ namespace Golden.Core.Tests.Player
         }
 
         [Test]
+        public void JumpVelocityReachesTheHeight()
+        {
+            Assert.AreEqual(System.Math.Sqrt(40), MovementMath.JumpVelocity(1, 20), 1e-12);
+        }
+
+        [Test]
         public void AccelerateMovesAtMostAccelerationTimesDelta()
         {
             var result = MovementMath.Accelerate(Vector2.Zero, new Vector2(4.5f, 0f), 40, 0.05);

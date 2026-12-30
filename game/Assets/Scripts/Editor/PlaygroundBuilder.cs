@@ -14,6 +14,7 @@ namespace Golden.Editor
         public const string ScenePath = "Assets/Scenes/Playground/Playground.unity";
         public const string ArtFolder = "Assets/Art/Placeholder";
         public const string RoomName = "Room";
+        public const string TestFeaturesName = "TestFeatures";
         public const int EnvironmentLayer = 6;
 
         private const float LetterHeight = 1.5f;
@@ -45,8 +46,7 @@ namespace Golden.Editor
         public static void Rebuild()
         {
             var scene = OpenOrCreateScene();
-            var old = scene.GetRootGameObjects().FirstOrDefault(go => go.name == RoomName);
-            if (old != null)
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == RoomName || go.name == TestFeaturesName))
             {
                 Object.DestroyImmediate(old);
             }
@@ -82,6 +82,16 @@ namespace Golden.Editor
             RenderSettings.ambientLight = Hex(0x606060);
             RenderSettings.skybox = null;
             RenderSettings.sun = light;
+
+            var features = new GameObject(TestFeaturesName) { layer = EnvironmentLayer };
+            SceneManager.MoveGameObjectToScene(features, scene);
+            for (var n = 1; n <= 5; n++)
+            {
+                Box(features.transform, $"Step{n}", new Vector3(13f, 0.1f * n, -6.2f + (0.4f * n)), new Vector3(2f, 0.2f * n, 0.4f), wall);
+            }
+
+            Box(features.transform, "BoxLow", new Vector3(13f, 0.5f, -3f), new Vector3(1.2f, 1.0f, 1.2f), wall);
+            Box(features.transform, "BoxHigh", new Vector3(13f, 0.75f, -1.2f), new Vector3(1.2f, 1.5f, 1.2f), wall);
 
             EnsureCamera(scene);
             EnsureInBuildSettings();
