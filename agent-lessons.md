@@ -221,3 +221,19 @@ A leg was reported as done with a HUD the player could not use, and the owner fo
 1. Read `gameViewWidth` and `gameViewHeight` from every capture, and `Screen.width`, `Screen.height` and `Screen.dpi` in Play Mode, before judging text.
 2. Treat text that is not crisp in a capture as a defect. Check it at the owner's real Game view size.
 3. Scale UI Toolkit panels from 1280 by 720 with match 0.5 (`docs/specs/10-hud-and-devtools.md`).
+
+# 15. A HUD that holds text can still draw nothing
+
+## Problem Statement
+
+The HUD tests read each label's `text` and passed, while the owner saw empty boxes. The panel's theme imported `unity-theme://default` and named no font, the panel settings had no text settings, and after an Editor restart no font resolved: `resolvedStyle.unityFont` and `unityFontDefinition` were both null, so every label held its string and drew no glyphs.
+
+## Why it was bad
+
+The owner found a broken HUD in a playtest for the second time, after the agent had reported it fixed. Tests that read strings cannot see a missing font.
+
+## What to do instead
+
+1. The theme `Assets/UI/GoldenTheme.tss` sets `-unity-font` on `:root` to the bundled `Assets/UI/Fonts/Inter-SemiBold.ttf`; never rely on an Editor or system font.
+2. `HudReadabilityTests` asserts that every corner label, the bin prompt and a help message resolve a font with a glyph for every character, measure a real width, sit on screen and draw at 14 screen pixels or more. Run it after every change that touches the scene, the prefabs, the UI or the panel settings, and before every leg commit.
+3. Never rebuild the playground while Play Mode runs: the prefab changes save and the scene does not, leaving `GameRoot.consumers` pointing at missing components. Check `Application.isPlaying` first and wait.

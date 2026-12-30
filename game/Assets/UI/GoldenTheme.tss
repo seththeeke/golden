@@ -1,1 +1,6 @@
 @import url("unity-theme://default");
+
+/* Every panel draws text in the bundled Inter font, so text never depends on an Editor or system font. */
+:root {
+    -unity-font: url("Fonts/Inter-SemiBold.ttf");
+}
