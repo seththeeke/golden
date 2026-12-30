@@ -54,7 +54,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 | `measureRate` | `label` | Always; the next `click`, `hold` or `collectUntilFull` records `label` as collected hair over that step's elapsed time |
 | `expectRatio` | `numerator`, `denominator`, `min` | `rate(numerator) / rate(denominator)` is at least `min` |
 
-4. `expect` paths address the save JSON of the current state (`SaveJson.Serialize(SaveMapper.ToSave(state, now))`) with dots, such as `wallet.balanceCoins`, `container.contentsHair`, `loadout.equipped`, `zones.pg-ring-04`. Numbers compare within 1e-6; strings support `==` only.
+4. `expect` paths address the save JSON of the current state (`SaveJson.Serialize(SaveMapper.ToSave(state, now))`) with dots, such as `wallet.balanceCoins`, `container.contentsHair`, `loadout.equipped`, `zones.pg-pile-04`. Numbers compare within 1e-6; strings support `==` only.
 
 ### 3.2 Runner
 
@@ -90,13 +90,13 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 
 `game/Assets/DevTools/Scenarios/phase1-loop.json` holds these steps, which are the Phase 1 acceptance test:
 
-1. `newGame`; `expect wallet.balanceCoins == 0`; `expect loadout.equipped == tweezers`; `expectBlocked pg-ring-04 true`.
-2. `walkTo zone pg-ring-04`; `target pg-ring-04`; `measureRate tweezers`; `click 20`; `expect container.contentsHair == 40`.
-3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-ring-04 == 20`; `expectBlocked pg-ring-04 true`.
+1. `newGame`; `expect wallet.balanceCoins == 0`; `expect loadout.equipped == tweezers`; `expectBlocked pg-pile-04 true`.
+2. `walkTo zone pg-pile-04`; `target pg-pile-04`; `measureRate tweezers`; `click 20`; `expect container.contentsHair == 40`.
+3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`.
 4. `interact garbage-bin`; `expect wallet.balanceCoins == 10`; `expect container.contentsHair == 0`.
 5. `buy handheld-vacuum`; `expect loadout.equipped == handheld-vacuum`; `expect wallet.balanceCoins == 0`.
-6. `target pg-ring-04`; `hold 1`; `expect zones.pg-ring-04 == 0`; `expectBlocked pg-ring-04 false`.
-7. `walkTo x 0 z -4`; `walkTo zone pg-pile-04`; `target pg-pile-04`; `measureRate vacuum`; `hold 2`; `expectRatio vacuum tweezers 3.5`.
+6. `target pg-pile-04`; `hold 2`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`.
+7. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate vacuum`; `hold 2`; `expectRatio vacuum tweezers 3.5`.
 8. `saveAndReload`.
 
 With the playground values, tweezers collect 8 hair per second at their fastest click rate and the handheld vacuum 30, a ratio of 3.75.
@@ -226,7 +226,7 @@ The finished `Playground.unity` holds, each from its spec:
 | Room 30 by 20 m, 4 m high | Centered on the origin | `docs/specs/00-foundation.md` |
 | Player spawn | (0, 0, -8), facing +z | `docs/specs/02-player-controller.md` |
 | Steps and jump boxes | East wall, z from -6 to -0.6 | `docs/specs/02-player-controller.md` |
-| Starting ring and 12 other zones, table | Section 7 of the hair spec | `docs/specs/04-hair-world.md` |
+| Five piles | Section 7 of the hair spec | `docs/specs/04-hair-world.md` |
 | Garbage bin | (-1.5, 0, -9.3) | `docs/specs/07-economy-and-disposal.md` |
 | Pantry cabinet | (1.5, 0, -9.3) | `docs/specs/08-pantry-and-upgrades.md` |
 | HUD, developer panel, audio | Screen and root objects | `docs/specs/10-hud-and-devtools.md`, `docs/specs/12-audio-feedback.md` |

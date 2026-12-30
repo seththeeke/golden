@@ -12,7 +12,7 @@ Builds the one way the player operates objects: look at a station within reach, 
 | `ARC-1` | `IGameRootConsumer.Bind(GameSession)` in `Golden.Core.Session` | Binding the scanner |
 | `ARC-1` | `PlayerDefinition.InteractDistanceMeters` | Focus ray length |
 | `PLR-1` | `PlayerInputReader.Input.Gameplay.Interact`, `PlayerInputReader.HasUiOwner`, `PlayerLook.ViewCamera` | Press and ray origin |
-| `PLR-3` | `GameSession.Paused` honored by the shell | No focus while paused |
+| `ARC-1` | `GameSession.Paused` | No focus while paused |
 | `HUD-1` | `HudController.SetPrompt(string? text, bool usable)` | Prompt display |
 
 ## 2. Scope
@@ -90,7 +90,7 @@ No station yet. The bin arrives in `ECO-2` and the pantry in `UPG-3`.
 
 ### INT-1: Interaction
 
-1. Requires: PLR-3, HUD-1.
+1. Requires: PLR-2, HUD-1.
 2. Build: the three types of section 4; the scanner on `Player.prefab` and in `consumers`.
 3. Tests: `InteractionTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.

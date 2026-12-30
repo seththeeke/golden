@@ -211,7 +211,7 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 ### PLR-3: Pause
 
 1. Requires: PLR-2.
-2. Build: `OpenUi` and `CloseUi` behavior of 3.2.3 in `PlayerInputReader`; `PauseController` with its overlay; add it to the `consumers` array; `Scripts/Runtime/Text/GameText.cs`, `public static class GameText` in `Golden.Runtime.Text`, holding `public const string PauseOverlay = "Paused. Esc to resume. Q to quit.";`. Every player-facing string of later legs is added to `GameText`.
+2. Build: `OpenUi` and `CloseUi` behavior of 3.2.3 in `PlayerInputReader`; `PauseController` with its overlay; add it to the `consumers` array; `public const string PauseOverlay = "Paused. Esc to resume. Q to quit.";` in `GameText` (`Scripts/Runtime/Text/GameText.cs`, `Golden.Runtime.Text`, created by `HUD-1`).
 3. Tests: `PauseTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Esc pauses and frees the cursor; Esc resumes; Esc then Q leaves Play Mode; clicking another window pauses.

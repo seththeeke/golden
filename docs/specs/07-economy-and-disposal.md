@@ -14,7 +14,7 @@ Builds the wallet and the garbage bin. Depositing empties the container and pays
 | `INT-1` | `IInteractable` (`Prompt`, `CanInteract(out string)`, `Interact()`), `InteractableHighlight` | The bin station |
 | `FND-1` | Layer `Station` (7) | Bin collider |
 | `FND-4` | `PlaygroundBuilder.Rebuild()` | Places the bin |
-| `PLR-3` | `GameText` in `Golden.Runtime.Text` | Prompt text |
+| `HUD-1` | `GameText` in `Golden.Runtime.Text` | Prompt text |
 | `HAIR-3` | `Hair.mat` | Particle material |
 
 ## 2. Scope

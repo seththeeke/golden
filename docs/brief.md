@@ -122,3 +122,6 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 ### Playground
 
 1. The playground exists only in the Editor and development builds. Release builds never include it.
+2. The Phase 1 playground holds five hair piles of 20, 40, 80, 150 and 300 hair. Every pile blocks movement until less than 10% of its hair remains.
+3. The player sees placeholder first-person hands holding the equipped tool. The tweezers pinch shut on each click.
+4. The Phase 1 container has no model in view; the HUD counter is its only representation. The playground starts with tweezers and the 100-hair `Small Bag` only.

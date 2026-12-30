@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-30.
 
-Builds the one container the player carries: a capacity in hair, contents filled by collection and emptied by depositing, warnings at 75%, 90% and 100% full, and a placeholder sack in view that swells as it fills. Fill never changes movement speed.
+Builds the one container the player carries: a capacity in hair, contents filled by collection and emptied by depositing, and warnings at 75%, 90% and 100% full. The container has no model in view; the HUD counter is its only representation. The playground has one container, the 100-hair `Small Bag`; `CTR-3` adds the `Laundry Sack` that the pantry sells. Fill never changes movement speed.
 
 ## 1. Dependencies
 
@@ -10,15 +10,16 @@ Builds the one container the player carries: a capacity in hair, contents filled
 |---|---|---|
 | `ARC-1` | `ContainerId`, `Catalog<TId, TItem>`, `GameDefinition`, `LevelDefinition`, `GameState`, `GameSession`, `IGameEvents`, `ConfigValidator`, `IGameRootConsumer`, `TestDefinitions` | Extended per `docs/specs/01-architecture-and-data-model.md` section 3.8 |
 | `ARC-2` | `BalanceProfile`, `LevelConfig`, `DefinitionBuilder` | Container assets and the starting container |
-| `PLR-1` | `Player.prefab` child `CameraPivot` | Parent of the sack |
+| `PLR-1` | `Player.prefab` | Holds `ContainerMessages` |
 | `HUD-1` | `HudController.ShowMessage(string)` | Warning messages |
-| `COL-3` | `GameText.ContainerFull` in `Golden.Runtime.Text` (`PLR-3`) | Full message text |
+| `COL-3` | `GameText.ContainerFull` in `Golden.Runtime.Text` (`HUD-1`) | Full message text |
 
 ## 2. Scope
 
-1. `CTR-1`: container definitions, state, `ContainerSystem`, config and the two container assets.
-2. `CTR-2`: `ContainerMessages` and `HeldContainerView`.
-3. Out of scope: the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
+1. `CTR-1`: container definitions, state, `ContainerSystem`, config and the `SmallBag` asset.
+2. `CTR-2`: `ContainerMessages`.
+3. `CTR-3`: the `LaundrySack` asset.
+3. Out of scope: a container model in view (`14-container-tiers.md`, Phase 2), the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
 
 ## 3. Rules
 
@@ -32,7 +33,6 @@ Builds the one container the player carries: a capacity in hair, contents filled
 8. `DevFill()` calls `Add(SpaceHair)`.
 9. Fill has no effect on movement.
 10. `ContainerMessages` shows `GameText.ContainerWarning(threshold)` through `ShowMessage` for each `ContainerThresholdReached`. `GameText.ContainerWarning` returns `GameText.ContainerFull` for 1.00 and above, `Container almost full.` for 0.90 and above, and otherwise `Container <threshold as a whole percent>% full.`
-11. `HeldContainerView` shows a sphere primitive without collider under `CameraPivot` at local (-0.35, -0.35, 0.6), uniformly scaled to `0.12 x (0.6 + 0.4 x FillFraction)` m. Its `_BaseColor`, set through a `MaterialPropertyBlock` on `Wall.mat`, is `#8C8C8C` below a full container and `#C0392B` when full. It updates on `ContainerChanged`.
 
 ## 4. Types
 
@@ -98,7 +98,7 @@ public sealed class ContainerConfig : ScriptableObject
 
 `BalanceProfile` adds `[SerializeField] private ContainerConfig[] containers` and `[SerializeField] private float[] containerWarningThresholds`. `LevelConfig` adds `[SerializeField] private ContainerConfig? startingContainer`.
 
-### 4.3 CTR-2, Golden.Runtime and Golden.Presentation
+### 4.3 CTR-2, Golden.Runtime
 
 ```csharp
 // Scripts/Runtime/Containers/ContainerMessages.cs, namespace Golden.Runtime.Containers
@@ -106,20 +106,13 @@ public sealed class ContainerMessages : MonoBehaviour, IGameRootConsumer
 {
     [SerializeField] private HudController? hud;
 }
-
-// Scripts/Presentation/Containers/HeldContainerView.cs, namespace Golden.Presentation.Containers
-public sealed class HeldContainerView : MonoBehaviour, IGameRootConsumer
-{
-    [SerializeField] private Material? sackMaterial;
-    public float DisplayedScale { get; }
-}
 ```
 
 `GameText` adds `public static string ContainerWarning(double threshold)`.
 
 ## 5. Configuration
 
-Container assets in `Assets/Config/Catalog/Containers/`, both listed in `PlaygroundBalance.containers`:
+Container assets in `Assets/Config/Catalog/Containers/`, each listed in `PlaygroundBalance.containers`. `CTR-1` builds `SmallBag`; `CTR-3` builds `LaundrySack`. `TestDefinitions` holds both from `CTR-1`.
 
 | Asset | `containerId` | `displayName` | Tier | Capacity |
 |---|---|---|---|---|
@@ -133,9 +126,8 @@ Container assets in `Assets/Config/Catalog/Containers/`, both listed in `Playgro
 | Component | Assembly | File | Does |
 |---|---|---|---|
 | `ContainerMessages` | `Golden.Runtime` | `Scripts/Runtime/Containers/ContainerMessages.cs` | Rule 10 |
-| `HeldContainerView` | `Golden.Presentation` | `Scripts/Presentation/Containers/HeldContainerView.cs` | Rule 11 |
 
-`ContainerMessages` sits on the `Player` prefab root and `HeldContainerView` on a `HeldContainer` child of `CameraPivot`; both are appended to `consumers`.
+`ContainerMessages` sits on the `Player` prefab root and is appended to `consumers`.
 
 ## 7. Playground
 
@@ -149,14 +141,14 @@ No new objects.
 | Unit (EditMode) | `ContainerThresholdTests` | Adding 80 publishes 0.75; adding 100 to an empty bag publishes 0.75, 0.90, 1.00 in order; no repeat while above; `Empty` re-arms all three; construction with 95 contents arms only 1.00; `Replace` with a larger container re-arms thresholds now above the fill |
 | Unit (EditMode) | `ContainerValidatorTests` | Each `ConfigValidator` rule of section 4.1 |
 | Unit (EditMode) | `ContainerConfigTests` (Config) | `ToDefinition` values; thresholds conversion; a missing `startingContainer` is reported |
-| Functional (PlayMode) | `ContainerFeedbackTests` | `DevFill` shows `Container full. Empty it at the bin.` in the message feed; adding 76 shows `Container 75% full.`; the sack scale grows with fill and turns red when full; walking speed is the same with a full and an empty container |
+| Functional (PlayMode) | `ContainerFeedbackTests` | `DevFill` shows `Container full. Empty it at the bin.` in the message feed; adding 76 shows `Container 75% full.`; walking speed is the same with a full and an empty container |
 
 ## 9. Legs
 
 ### CTR-1: Container simulation
 
 1. Requires: COL-1.
-2. Build: sections 4.1 and 4.2; the two container assets; the `PlaygroundBalance` and `PlaygroundLevel` fields.
+2. Build: sections 4.1 and 4.2; the `SmallBag` asset; the `PlaygroundBalance` and `PlaygroundLevel` fields.
 3. Tests: `ContainerSystemTests`, `ContainerThresholdTests`, `ContainerValidatorTests`, `ContainerConfigTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: None.
@@ -164,10 +156,18 @@ No new objects.
 ### CTR-2: Container feedback
 
 1. Requires: COL-3.
-2. Build: section 4.3 following rules 10 and 11; both components on the prefab and in `consumers`.
+2. Build: section 4.3 following rule 10; the component on the prefab and in `consumers`.
 3. Tests: `ContainerFeedbackTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Pluck a ring pile with tweezers until the bag is full: see the 75%, almost full and full messages, and the sack in the lower left swell and turn red.
+5. Playground check: Pluck a pile with tweezers until the bag is full: see the 75%, almost full and full messages.
+
+### CTR-3: Second container
+
+1. Requires: CTR-1.
+2. Build: the `LaundrySack` asset, listed in `PlaygroundBalance.containers`.
+3. Tests: `CommittedConfigTests` finds `laundry-sack` with capacity 500.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: None.
 
 ## Appendix: Implementation Progress
 

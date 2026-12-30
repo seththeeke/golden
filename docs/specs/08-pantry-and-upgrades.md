@@ -301,7 +301,7 @@ Catalog item assets in `Assets/Config/Catalog/Pantry/`, all listed in `Playgroun
 2. Build: section 4.5 following rule 3.5; `Pantry.mat`, `PantryTrim.mat`, `Pantry.prefab`, the panel documents; the builder change of section 7; rebuild and commit the scene.
 3. Tests: `PantryTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Earn 10 coins at the bin, press E at the brown cabinet, buy the Handheld Vacuum, close with Esc, and hold the mouse on `pg-ring-04` to open the ring.
+5. Playground check: Earn 10 coins at the bin, press E at the brown cabinet, buy the Handheld Vacuum, close with Esc, and hold the mouse on `pg-pile-04` to clear it.
 
 ## Appendix: Implementation Progress
 

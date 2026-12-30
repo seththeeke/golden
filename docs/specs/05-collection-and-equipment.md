@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-30.
 
-Builds tools and the collection rule. Every tool combines a targeting mode (`TARGETED`: one zone under the crosshair; `AREA`: every zone in a sphere) with an activation mode (`CLICK`: one use per press with a cooldown; `HOLD`: continuous while held). Collection moves hair from zones into the container in one call, never more than exists or fits. The playground has one tool per combination: tweezers, broom, handheld vacuum and backpack vacuum.
+Builds tools and the collection rule. Every tool combines a targeting mode (`TARGETED`: one zone under the crosshair; `AREA`: every zone in a sphere) with an activation mode (`CLICK`: one use per press with a cooldown; `HOLD`: continuous while held). Collection moves hair from zones into the container in one call, never more than exists or fits. The player sees placeholder first-person hands holding the equipped tool. The playground starts with tweezers alone, which pinch on each click; `COL-5` adds the broom, handheld vacuum and backpack vacuum, one tool per combination, and switching between tools.
 
 ## 1. Dependencies
 
@@ -16,14 +16,15 @@ Builds tools and the collection rule. Every tool combines a targeting mode (`TAR
 | `HAIR-2` | `HairZoneRegistry.TryGetZone(Collider, out ZoneId)`, `GameRoot.ZoneRegistry` | Targeting |
 | `HAIR-3` | `Hair.mat` | Strand and particle material |
 | `HUD-1` | `HudController.SetCrosshair(bool filled, float cooldownFraction)`, `HudController.ShowMessage(string)` | Crosshair and messages |
-| `PLR-3` | `GameText` in `Golden.Runtime.Text` | Message text |
+| `HUD-1` | `GameText` in `Golden.Runtime.Text` | Message text |
 
 ## 2. Scope
 
-1. `COL-1`: equipment definitions, the loadout, equipment config and the four tool assets.
+1. `COL-1`: equipment definitions, the loadout, equipment config and the `Tweezers` asset.
 2. `COL-2`: `CollectionSystem`.
-3. `COL-3`: `CollectionDriver` and `EquipmentSwitcher`.
-4. `COL-4`: `HeldToolView`, `CollectionEffects`, `ToolVisualCatalog`.
+3. `COL-3`: `CollectionDriver`.
+4. `COL-4`: `HeldToolView` with the hands and the tweezers model, `CollectionEffects` strands, `ToolVisualCatalog`.
+5. `COL-5`: the `Broom`, `HandheldVacuum` and `BackpackVacuum` assets, `EquipmentSwitcher`, and their models and effects.
 5. Out of scope: purchases (`docs/specs/08-pantry-and-upgrades.md`), collection sounds (`docs/specs/12-audio-feedback.md`), Phase 2 tools and secondary use.
 
 ## 3. Rules
@@ -85,22 +86,40 @@ For the equipped tool, through `StatSheet.Effective`:
 
 ### 3.6 Placeholder Presentation
 
-1. `HeldToolView` sits under `CameraPivot` at local (0.35, -0.3, 0.6) and shows one model for the equipped tool, chosen through `ToolVisualCatalog`. Models are primitives without colliders, built when first shown and reused. `ModelTip` is a child transform at the model's front end.
+1. `HeldToolView` sits on a `HeldTool` child of `CameraPivot` at local (0.28, -0.3, 0.5). It always shows two placeholder hands, and in the right hand one model for the equipped tool, chosen through `ToolVisualCatalog`. Every part is a primitive without collider, built in `Awake` and reused. `ModelTip` is a child transform at the model's front end.
+2. The hands, under a `Hands` child of `HeldTool`, use `Skin.mat`:
+
+   | Part | Primitive | Local position | Local rotation | Scale |
+   |---|---|---|---|---|
+   | `RightHand` | Cube | (0, 0, 0) | (0, 0, 0) | (0.08, 0.045, 0.1) |
+   | `RightThumb` | Cube | (-0.045, 0.015, 0.03) | (0, -20, 0) | (0.022, 0.022, 0.06) |
+   | `RightForearm` | Cylinder | (0.01, -0.06, -0.17) | (65, 0, 0) | (0.065, 0.13, 0.065) |
+   | `LeftHand` | Cube | (-0.56, -0.04, 0) | (0, 0, 0) | (0.08, 0.045, 0.1) |
+   | `LeftThumb` | Cube | (-0.515, -0.025, 0.03) | (0, 20, 0) | (0.022, 0.022, 0.06) |
+   | `LeftForearm` | Cylinder | (-0.57, -0.1, -0.17) | (65, 0, 0) | (0.065, 0.13, 0.065) |
+
+3. Models, under a `Model` child of `HeldTool`:
 
    | Kind | Model |
    |---|---|
-   | `TWEEZERS` | Two gray cylinders 0.01 m wide and 0.18 m long, 0.01 m apart, pointing forward |
+   | `TWEEZERS` | Two arms, each a cube 0.006 by 0.006 by 0.16 m with `Tool.mat`, centered 0.08 m forward of its pivot. The pivots `ArmLeft` and `ArmRight` sit at local (-0.006, 0.03, 0.02) and (0.006, 0.03, 0.02). Open, they are yawed 3 degrees outward; closed, 2.1 degrees inward, so the tips meet. `ModelTip` is at local (0, 0.03, 0.18). |
+   | Id missing from the catalog | A gray cube 0.1 m with `Tool.mat` |
+
+4. `ToolUsed` with a `TWEEZERS` model: the arms close over 0.05 s, stay closed for 0.05 s and open over 0.08 s; the `Model` moves 0.05 m forward and back over 0.12 s; and one golden strand (a cylinder 0.005 m wide, `Hair.mat`) travels from the top of each zone in `LastTouchedZones` (its center plus 0.3 m in y) to `ModelTip` over 0.25 s, then hides. Strands come from a pool of 8, built in `Awake`.
+5. `Skin.mat` is URP Lit, base color `#E0AC69`, smoothness 0.2. `Tool.mat` is URP Lit, base color `#B8B8B8`, metallic 0.8, smoothness 0.6. Both live in `Assets/Art/Placeholder/`.
+6. Visuals follow events and `CollectionSystem.LastTouchedZones` only. They never read input.
+7. `COL-5` adds the models and effects of `BROOM`, `HANDHELD_VACUUM` and `BACKPACK_VACUUM`:
+
+   | Kind | Model |
+   |---|---|
    | `BROOM` | A brown cylinder 0.03 m wide and 0.9 m long, angled 30 degrees down, with a yellow box head 0.25 by 0.04 by 0.08 m |
    | `HANDHELD_VACUUM` | A gray box 0.12 by 0.12 by 0.25 m with a dark cylinder nozzle 0.04 m wide and 0.2 m long |
    | `BACKPACK_VACUUM` | A dark cylinder nozzle 0.08 m wide and 0.5 m long |
-   | Id missing from the catalog | A gray cube 0.1 m |
 
-2. `ToolUsed` with a `TWEEZERS` model: the model moves 0.05 m forward and back over 0.12 s, and one golden strand (a cylinder 0.005 m wide, `Hair.mat`) travels from the top of each zone in `LastTouchedZones` (its center plus 0.3 m in y) to `ModelTip` over 0.25 s, then hides.
-3. `ToolUsed` with a `BROOM` model: the model rotates from -40 to 40 degrees around the camera's up axis and back over 0.3 s, and a 20-particle golden burst plays at the top of each touched zone.
-4. `CollectingChanged` true with a `HANDHELD_VACUUM` model: a golden particle stream (60 per second, 0.4 s lifetime) flows from the top of the first touched zone toward `ModelTip`, and the model jitters by up to 0.005 m each frame, until `CollectingChanged` false.
-5. `CollectingChanged` true with a `BACKPACK_VACUUM` model: the same stream from every zone in `LastTouchedZones`, refreshed each frame, until `CollectingChanged` false.
-6. Particle systems come from a pool of 8 per effect kind, each capped at 200 particles, using `Hair.mat`.
-7. Visuals follow events and `CollectionSystem.LastTouchedZones` only. They never read input.
+   1. `ToolUsed` with a `BROOM` model: the model rotates from -40 to 40 degrees around the camera's up axis and back over 0.3 s, and a 20-particle golden burst plays at the top of each touched zone.
+   2. `CollectingChanged` true with a `HANDHELD_VACUUM` model: a golden particle stream (60 per second, 0.4 s lifetime) flows from the top of the first touched zone toward `ModelTip`, and the model jitters by up to 0.005 m each frame, until `CollectingChanged` false.
+   3. `CollectingChanged` true with a `BACKPACK_VACUUM` model: the same stream from every zone in `LastTouchedZones`, refreshed each frame, until `CollectingChanged` false.
+   4. Particle systems come from a pool of 8 per effect kind, each capped at 200 particles, using `Hair.mat`.
 
 ## 4. Types
 
@@ -244,7 +263,7 @@ public sealed class EquipmentSwitcher : MonoBehaviour, IGameRootConsumer
 
 ```csharp
 // Scripts/Presentation/Equipment/ToolModelKind.cs, namespace Golden.Presentation.Equipment
-public enum ToolModelKind { TWEEZERS, BROOM, HANDHELD_VACUUM, BACKPACK_VACUUM }
+public enum ToolModelKind { TWEEZERS }   // COL-5 appends BROOM, HANDHELD_VACUUM, BACKPACK_VACUUM
 
 // Scripts/Presentation/Equipment/ToolVisualEntry.cs
 [Serializable] public sealed class ToolVisualEntry { public string equipmentId = ""; public ToolModelKind kind; }
@@ -261,7 +280,11 @@ public sealed class ToolVisualCatalog : ScriptableObject
 public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
 {
     [SerializeField] private ToolVisualCatalog? catalog;
+    [SerializeField] private Material? skinMaterial;
+    [SerializeField] private Material? toolMaterial;
     public Transform? ModelTip { get; }
+    public bool IsPinching { get; }          // true from ToolUsed until the arms are open again
+    public float ArmYawDegrees { get; }       // the right arm's current yaw: 3 open, -2.1 closed
 }
 
 // Scripts/Presentation/Equipment/CollectionEffects.cs
@@ -275,7 +298,7 @@ public sealed class CollectionEffects : MonoBehaviour, IGameRootConsumer
 
 ## 5. Configuration
 
-Equipment assets in `Assets/Config/Catalog/Equipment/`, all listed in `PlaygroundBalance.equipment`:
+Equipment assets in `Assets/Config/Catalog/Equipment/`, each listed in `PlaygroundBalance.equipment`. `COL-1` builds `Tweezers`; `COL-5` builds the other three. `TestDefinitions` holds all four from `COL-1`.
 
 | Asset | `equipmentId` | `displayName` | Tier | Targeting | Activation | Amount per use | Rate per second | Range | Radius | Cooldown |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -286,22 +309,22 @@ Equipment assets in `Assets/Config/Catalog/Equipment/`, all listed in `Playgroun
 
 Descriptions: Tweezers `Plucks a few hairs per click.`; Broom `Sweeps an area per swing.`; Handheld Vacuum `Pulls hair from one pile while held.`; Backpack Vacuum `Pulls hair from every pile in reach while held.`
 
-`PlaygroundLevel.startingEquipment` is `Tweezers`. `Assets/Art/Placeholder/ToolVisuals.asset` maps `tweezers`, `broom`, `handheld-vacuum` and `backpack-vacuum` to the four kinds.
+`PlaygroundLevel.startingEquipment` is `Tweezers`. `Assets/Art/Placeholder/ToolVisuals.asset` maps `tweezers` to `TWEEZERS`; `COL-5` maps `broom`, `handheld-vacuum` and `backpack-vacuum` to their kinds.
 
 ## 6. Unity Components
 
 | Component | Assembly | File | Does |
 |---|---|---|---|
 | `CollectionDriver` | `Golden.Runtime` | `Scripts/Runtime/Collection/CollectionDriver.cs` | Rules 3.5.1 to 3.5.6 |
-| `EquipmentSwitcher` | `Golden.Runtime` | `Scripts/Runtime/Collection/EquipmentSwitcher.cs` | Rule 3.5.7 |
-| `HeldToolView` | `Golden.Presentation` | `Scripts/Presentation/Equipment/HeldToolView.cs` | Rule 3.6.1 and the model motions of 3.6.2 to 3.6.4 |
-| `CollectionEffects` | `Golden.Presentation` | `Scripts/Presentation/Equipment/CollectionEffects.cs` | Strands and particles of rules 3.6.2 to 3.6.7 |
+| `EquipmentSwitcher` | `Golden.Runtime` | `Scripts/Runtime/Collection/EquipmentSwitcher.cs` | Rule 3.5.7 (`COL-5`) |
+| `HeldToolView` | `Golden.Presentation` | `Scripts/Presentation/Equipment/HeldToolView.cs` | Rules 3.6.1 to 3.6.3, the model motions of 3.6.4 and 3.6.7 |
+| `CollectionEffects` | `Golden.Presentation` | `Scripts/Presentation/Equipment/CollectionEffects.cs` | Strands of rule 3.6.4, particles of 3.6.7 |
 
-`CollectionDriver` and `EquipmentSwitcher` sit on the `Player` prefab root; `HeldToolView` and `CollectionEffects` on a `HeldTool` child of `CameraPivot`. All four are appended to `consumers`.
+`CollectionDriver` and `EquipmentSwitcher` sit on the `Player` prefab root; `HeldToolView` and `CollectionEffects` on the `HeldTool` child of `CameraPivot`. Each is appended to `consumers`.
 
 ## 7. Playground
 
-No new objects. The player starts with tweezers inside the ring of `docs/specs/04-hair-world.md` section 7.
+No new objects. The player starts with tweezers south of the piles of `docs/specs/04-hair-world.md` section 7.
 
 ## 8. Tests
 
@@ -315,16 +338,16 @@ No new objects. The player starts with tweezers inside the ring of `docs/specs/0
 | Unit (EditMode) | `CollectionTargetingTests` | `NO_TARGET` with no zone; `OUT_OF_RANGE` at 1.6 m and `COLLECTED` at 1.5 m for tweezers; an area use over a 100 and a 300 zone takes one quarter from the first; an area with no zone is `NO_TARGET`; an emptied target is `NO_TARGET` |
 | Unit (EditMode) | `CollectionInvariantTests` | Over 1,000 requests from `SeededRandom(7)` mixing tools, deltas up to 1 s, stat sources up to +500%, and full containers: hair removed equals container gain, no zone goes below 0, the container never exceeds capacity |
 | Unit (EditMode) | `CollectionStatTests` | +25% `COLLECTION_RATE` gives 2.5 per pluck and 37.5 per second; +20% `COLLECTION_RANGE` puts 1.75 m in range for tweezers; paused gives `PAUSED` |
-| Functional (PlayMode) | `CollectionDriverTests` | From spawn, looking at `pg-ring-04`, 5 clicks 0.3 s apart add 10 to the container; 5 clicks within 0.2 s add 2; with the handheld vacuum granted, holding for 1 s adds 30 within 1; the crosshair is filled on the pile and hollow on a wall; repeated clicks with a full container show the message once in 3 s |
-| Functional (PlayMode) | `EquipmentSwitcherTests` | After granting all tools, keys 1, 2, 3 and 5 equip by tier; key 4 does nothing; the wheel cycles in tier order |
-| Functional (PlayMode) | `CollectionEffectsTests` | A tweezers click shows one strand; a held vacuum keeps a stream active until release; with every `Golden.Presentation` component disabled, collection still works |
+| Functional (PlayMode) | `CollectionDriverTests` | From (2, 0, -4.5) looking at `pg-pile-02`, 5 clicks 0.3 s apart add 10 to the container; 5 clicks within 0.2 s add 2; the crosshair is filled on the pile and hollow on a wall; repeated clicks with a full container show the message once in 3 s. `COL-5` adds: with the handheld vacuum granted, holding for 1 s adds 30 within 1 |
+| Functional (PlayMode) | `EquipmentSwitcherTests` (`COL-5`) | After granting all tools, keys 1, 2, 3 and 5 equip by tier; key 4 does nothing; the wheel cycles in tier order |
+| Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; with every `Golden.Presentation` component disabled, collection still works. `COL-5` adds: a held vacuum keeps a stream active until release |
 
 ## 9. Legs
 
 ### COL-1: Equipment and loadout
 
 1. Requires: HAIR-1.
-2. Build: sections 4.1 and 4.2; the four equipment assets; `PlaygroundBalance.equipment`; `PlaygroundLevel.startingEquipment`.
+2. Build: sections 4.1 and 4.2; the `Tweezers` asset; `PlaygroundBalance.equipment`; `PlaygroundLevel.startingEquipment`.
 3. Tests: `LoadoutTests`, `EquipmentValidatorTests`, `EquipmentConfigTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: None.
@@ -340,18 +363,26 @@ No new objects. The player starts with tweezers inside the ring of `docs/specs/0
 ### COL-3: Using tools
 
 1. Requires: COL-2, HAIR-2, HUD-1.
-2. Build: section 4.4 following rule 3.5; both components on the `Player` prefab and in `consumers`.
-3. Tests: `CollectionDriverTests`, `EquipmentSwitcherTests`.
+2. Build: `CollectionDriver` of section 4.4 following rules 3.5.1 to 3.5.6, on the `Player` prefab and in `consumers`.
+3. Tests: `CollectionDriverTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Click `pg-ring-04` with tweezers and watch the HUD container count rise by 2 per pluck. Open F1, run Equipment > Grant all tools, press 3, hold the mouse on a pile, and watch it drain.
+5. Playground check: Click `pg-pile-02` with tweezers and watch the HUD container count rise by 2 per pluck.
 
 ### COL-4: Tool visuals
 
 1. Requires: COL-3, HAIR-3.
-2. Build: section 4.5 following rule 3.6; `ToolVisuals.asset`; the `HeldTool` child.
+2. Build: section 4.5 following rules 3.6.1 to 3.6.6; `ToolVisuals.asset`, `Skin.mat`, `Tool.mat`; the `HeldTool` child.
 3. Tests: `CollectionEffectsTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Each tool shows its model; plucks throw strands, the broom swings and puffs, the vacuums stream hair.
+5. Playground check: Two hands hold the tweezers in view; each click pinches the tips shut and a golden strand flies from the pile to them.
+
+### COL-5: More tools
+
+1. Requires: COL-4, HUD-2.
+2. Build: the `Broom`, `HandheldVacuum` and `BackpackVacuum` assets in `PlaygroundBalance.equipment`; `EquipmentSwitcher` of section 4.4 following rule 3.5.7, on the `Player` prefab and in `consumers`; the models and effects of rule 3.6.7; their `ToolVisuals.asset` entries and `ToolModelKind` members.
+3. Tests: `EquipmentSwitcherTests`; the `COL-5` cases of `CollectionDriverTests` and `CollectionEffectsTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Open F1, run Equipment > Grant all tools, press 3, hold the mouse on a pile, and watch it drain; each tool shows its model, the broom swings and puffs, the vacuums stream hair.
 
 ## Appendix: Implementation Progress
 

@@ -11,7 +11,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | `FND-2` | `Golden.DevTools` compiled only with `UNITY_EDITOR` or `DEVELOPMENT_BUILD` | Developer tools assembly |
 | `ARC-1` | `GameSession` (`State`, `Events`, `Services`, `Definition`), `IGameRootConsumer`, `GameServices` | Binding and reading |
 | `ARC-2` | `GameRoot` (`Session`, `consumers`) | Scene wiring |
-| `PLR-3` | `PlayerInputReader` (`HasUiOwner`, `OpenUi`, `CloseUi`, `Input.Gameplay.ToggleDevTools`, `Input.UI.ToggleDevTools`), `PlayerLook.ViewCamera`, `GameText` in `Golden.Runtime.Text` | Visibility, panel input, text |
+| `PLR-1` | `PlayerInputReader` (`HasUiOwner`, `OpenUi`, `CloseUi`, `Input.Gameplay.ToggleDevTools`, `Input.UI.ToggleDevTools`), `PlayerLook.ViewCamera` | Visibility, panel input |
 | `HAIR-1` | `HairWorld.OverallCleanliness`, `OverallCleanlinessChanged`, `HairWorld.DevRefillAll()`, `HairWorld.Remaining`, `ZoneCleanliness`, `LevelDefinition.Zones` | Cleanliness, commands, labels |
 | `COL-1` | `Loadout.Equipped`, `EquipmentEquipped`, `Loadout.Grant`, `GameDefinition.Equipment` | Equipment display and commands |
 | `CTR-1` | `ContainerSystem` (`Current`, `ContentsHair`, `CapacityHair`, `FillFraction`, `DevFill`, `Empty`, `Replace`), `ContainerChanged`, `GameDefinition.Containers` | Container display and commands |
@@ -19,14 +19,14 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | `UPG-2` | `PurchaseSystem.DevSetUpgradeLevel`, `GameDefinition.Upgrades` | Pantry commands |
 | `SAVE-1` | `SaveMapper.ToSave`, `SaveJson.Serialize` | State inspector |
 | `SAVE-2` | `GameServices.SaveStorage` | Service list |
-| `HAIR-2` | `GameRoot.ZoneRegistry` | Zone labels |
+| `HAIR-2` | `GameRoot.ZoneRegistry`, `HairZoneRegistry.TryGetZone(Collider, out ZoneId)` | Zone labels, `Clear aimed zone` |
 
 ## 2. Scope
 
-1. `HUD-1`: `Hud.uxml`, `Hud.uss`, `GoldenPanelSettings`, `HudController`, `MessageQueue`, `PlaytimeFormat`, `HudConfig`.
-2. `HUD-2`: `IDevCommand`, `DevContext`, `DevCommandCatalog`, `DevPanel`, and the commands of rule 3.3.4.
+1. `HUD-1`: `Hud.uxml`, `Hud.uss`, `GoldenPanelSettings`, `HudController`, `MessageQueue`, `PlaytimeFormat`, `HudConfig`, and `GameText` (`Scripts/Runtime/Text/GameText.cs`, `public static class GameText` in `Golden.Runtime.Text`), which holds every player-facing string.
+2. `HUD-2`: `IDevCommand`, `DevContext`, `DevCommandCatalog`, `DevPanel`, the commands of rule 3.3.4, and `ClearAimedZoneCommand` (`docs/specs/04-hair-world.md` section 4.3).
 3. `HUD-3`: zone labels, state inspector, service list, FPS overlay, hide all presentation, and the commands of rule 3.4.6.
-4. Out of scope: menus and settings (Phase 2), save commands (`SAVE-4`), the `Clear aimed zone` command (`HAIR-2`).
+4. Out of scope: menus and settings (Phase 2), save commands (`SAVE-4`).
 
 ## 3. Rules
 
@@ -64,6 +64,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
    | Group | Name | Does |
    |---|---|---|
    | `Hair` | `Refill all zones` | `Hair.DevRefillAll()` |
+   | `Hair` | `Clear aimed zone` | `ClearAimedZoneCommand` of `docs/specs/04-hair-world.md` section 4.3 |
    | `Equipment` | `Grant all tools` | `Loadout.Grant` for every catalog tool in tier order, then `Equip` the starting tool |
    | `Container` | `Fill` | `Container.DevFill()` |
    | `Container` | `Empty without payout` | `Container.Empty()` |
@@ -219,24 +220,24 @@ The overlays sit on the `DevTools` root object; `DevContext.Panel` exposes them 
 | Unit (EditMode) | `MessageQueueTests` | Adds up to the maximum and drops the oldest; a repeat refreshes instead of stacking; `Prune` removes expired; expiry at exactly `messageSeconds` |
 | Unit (EditMode) | `PlaytimeFormatTests` | 0, 59.9, 60, 3599, 3600 and 3725.9 seconds |
 | Unit (EditMode) | `HudConfigTests` (Config) | `CommittedConfigTests` covers `PlaygroundHud`: amber below red, both within 0 to 1, message values above 0 |
-| Functional (PlayMode) | `HudTests` | On start: `0.0 coins`, `Clean 0%`, `Small Bag  0 / 100`, `Tweezers  Targeted, Click`; `DevAddCoins(9.57)` shows `9.5 coins`; `DevFill` shows `Small Bag  100 / 100` and a red bar; `DevClear` of `pg-big-01` shows `Clean 16%`; playtime reads `0:00:02` after 2 s; `OpenUi` hides the HUD; three messages stack and a fourth drops the first |
+| Functional (PlayMode) | `HudTests` | On start: `0.0 coins`, `Clean 0%`, `Small Bag  0 / 100`, `Tweezers  Targeted, Click`; `DevAddCoins(9.57)` shows `9.5 coins`; `DevFill` shows `Small Bag  100 / 100` and a red bar; `DevClear` of `pg-pile-05` shows `Clean 50%`; playtime reads `0:00:02` after 2 s; `OpenUi` hides the HUD; three messages stack and a fourth drops the first |
 | Functional (PlayMode) | `DevPanelTests` | F1 opens the panel and frees the cursor; F1 closes it; each `HUD-2` command changes what its row states; a throwing test command logs an error and the panel stays usable |
-| Functional (PlayMode) | `OverlayTests` | Zone labels show 19 labels with `pg-ring-04`, `120 / 120`; the state inspector JSON parses and has `schemaVersion` 1; the service list names `FileSaveStorage`; hiding presentation disables every `Golden.Presentation` component and their renderers, collection and depositing still work, and toggling again restores them; `Max all upgrades` sets `steady-hands` to 5 |
+| Functional (PlayMode) | `OverlayTests` | Zone labels show 5 labels with `pg-pile-04`, `150 / 150`; the state inspector JSON parses and has `schemaVersion` 1; the service list names `FileSaveStorage`; hiding presentation disables every `Golden.Presentation` component and their renderers, collection and depositing still work, and toggling again restores them; `Max all upgrades` sets `steady-hands` to 5 |
 
 ## 9. Legs
 
 ### HUD-1: HUD
 
-1. Requires: PLR-3, SAVE-3.
-2. Build: section 4.1 following rules 3.1 and 3.2; `Hud.uxml`, `Hud.uss`, `GoldenPanelSettings.asset`, `PlaygroundHud`; the `Hud` object.
+1. Requires: HAIR-3, COL-2, ECO-1.
+2. Build: section 4.1 following rules 3.1 and 3.2; `GameText` with the strings of section 4.1; `Hud.uxml`, `Hud.uss`, `GoldenPanelSettings.asset`, `PlaygroundHud`; the `Hud` object.
 3. Tests: `MessageQueueTests`, `PlaytimeFormatTests`, `HudTests` for the elements that exist without later legs (coins, cleanliness, playtime, container, equipment, visibility, messages).
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Every HUD element shows its starting value; the playtime counts up; Esc hides the HUD while paused.
+5. Playground check: Every HUD element shows its starting value, and the playtime counts up.
 
 ### HUD-2: Developer panel
 
-1. Requires: HUD-1.
-2. Build: section 4.2 following rule 3.3; the command classes; the `DevTools` object.
+1. Requires: HUD-1, PLR-3.
+2. Build: section 4.2 following rule 3.3; the command classes, `ClearAimedZoneCommand` included; the `DevTools` object.
 3. Tests: `DevPanelTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: F1 opens the panel; Economy > Add 1,000 coins changes the HUD to `1,000.0 coins`; Container > Fill fills the bar.

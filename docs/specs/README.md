@@ -26,12 +26,12 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 
 | Phase | Legs |
 |---|---|
-| 0. Foundation | `FND-1`, `FND-2`, `FND-3`, `FND-4`, `ARC-1`, `ARC-2`, `PLR-1`, `PLR-2`, `PLR-3` |
-| 1a. Simulation core | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `UPG-1`, `UPG-2`, `SAVE-1`, `SAVE-2`, `SAVE-3` |
-| 1b. Playable loop | `HUD-1`, `HUD-2`, `INT-1`, `HAIR-2`, `HAIR-3`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2`, `UPG-3`, `SAVE-4`, `SND-1`, `SND-2`, `HUD-3` |
+| 0. Foundation | `FND-1`, `FND-2`, `FND-3`, `FND-4`, `ARC-1`, `ARC-2`, `PLR-1`, `PLR-2` |
+| 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
+| 1b. Upgrade and save | `PLR-3`, `HUD-2`, `COL-5`, `CTR-3`, `UPG-1`, `UPG-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `UPG-3`, `SAVE-4`, `SND-1`, `SND-2`, `HUD-3` |
 | 1c. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 
-Phase 1a builds and unit tests the whole loop with no scene, so the data model is proven before anything is drawn. Phase 1b makes it playable in the playground one piece at a time: the HUD and developer panel come first so every later leg can be seen and driven; after `ECO-2` the collect and deposit loop is playable, after `UPG-3` the upgrade loop is, and after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds pause, the developer panel, the other three tools, the second container, upgrades and saves; after `UPG-3` the upgrade loop is playable, and after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them.
 
 ## 3. Planned Specs
 
@@ -40,7 +40,7 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 | Spec | Phase | Contents |
 |---|---|---|
 | `13-equipment-tiers.md` | 2 | The final tool list on the click and hold primitives, with distinct behaviors (lint roller, broom, long-range attraction, multi-pile extraction, black hole pull), secondary use, special abilities |
-| `14-container-tiers.md` | 2 | All six containers, including effectively unlimited dimensional storage |
+| `14-container-tiers.md` | 2 | All six containers, including effectively unlimited dimensional storage, and a container model in view |
 | `15-rooms-and-unlocks.md` | 2 | Room thresholds, an acyclic unlock graph, doors, a multi-room playground variant, on the Phase 1 hair blocking |
 | `16-timers-and-speedruns.md` | 2 | Campaign, session and speed-run timers, milestones, eligibility, separate speed-run saves |
 | `17-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |

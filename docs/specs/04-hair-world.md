@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-30.
 
-Builds hair as quantities in logical zones: each zone has a center, a radius and an amount of hair; rooms group zones; cleanliness is computed from what remains, weighted by amount. A zone blocks movement until its remaining hair drops below 10% of its start. Visible piles are a placeholder presentation of each zone's remaining fraction. This spec owns the playground's zone layout.
+Builds hair as quantities in logical zones: each zone has a center, a radius and an amount of hair; rooms group zones; cleanliness is computed from what remains, weighted by amount. A zone blocks movement until its remaining hair drops below 10% of its start. Visible piles are a placeholder presentation of each zone's remaining fraction. This spec owns the playground's zone layout: five piles of 20, 40, 80, 150 and 300 hair.
 
 ## 1. Dependencies
 
@@ -13,12 +13,11 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 | `ARC-1` | `ZoneId`, `RoomId`, `Catalog<TId, TItem>`, `GameDefinition`, `LevelDefinition`, `GameState`, `GameSession`, `IGameEvents.Publish<T>`, `ConfigValidator`, `ConfigProblem`, `IGameRootConsumer.Bind(GameSession)`, `SeededRandom(long)`, `TestDefinitions` | Extended per `docs/specs/01-architecture-and-data-model.md` section 3.8 |
 | `ARC-2` | `BalanceProfile`, `LevelConfig`, `DefinitionBuilder.Build(LevelConfig)`, `GameRoot` steps 2 and 5 | Extended to carry rooms, rules and scene zones |
 | `PLR-1` | `Player.prefab` root transform; `CharacterController` radius 0.35 m | Blocker release check |
-| `HUD-2` | `IDevCommand`, `DevContext` (`Session`, `ViewCamera`, `Root`), `DevCommandCatalog.All` | The `Clear aimed zone` command |
 
 ## 2. Scope
 
 1. `HAIR-1`: the hair types and `HairWorld` in `Golden.Core`, `HairWorldConfig`, rooms on `LevelConfig`.
-2. `HAIR-2`: `HairZoneAuthoring`, `HairZoneRegistry`, `PrismMeshFactory`, `GameRoot` zone collection, the playground zones.
+2. `HAIR-2`: `HairZoneAuthoring`, `HairZoneRegistry`, `PrismMeshFactory`, `GameRoot` zone collection, the playground zones. The `Clear aimed zone` command of section 4.3 is built by `HUD-2` (`docs/specs/10-hud-and-devtools.md`).
 3. `HAIR-3`: `HairPileVisual`, `HairCarpetVisual`, `HairVisualConfig`, hair materials.
 4. Out of scope: collection (`docs/specs/05-collection-and-equipment.md`), room unlocks and doors (Phase 2), final hair art (Phase 3).
 
@@ -212,7 +211,7 @@ public static class PrismMeshFactory
 public sealed class ClearAimedZoneCommand : IDevCommand { }
 ```
 
-It is appended to `DevCommandCatalog.All` (`HUD-2`).
+`HUD-2` builds it and appends it to `DevCommandCatalog.All`.
 
 ### 4.4 HAIR-3, Golden.Presentation
 
@@ -270,33 +269,18 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 
 ## 7. Playground
 
-`HAIR-2` extends `PlaygroundBuilder.Rebuild()` to delete and recreate a root `HairZones` object holding one child per zone below, named by its id, with `HairZoneAuthoring`, all in room `playground`. It then creates or updates a root `HairZoneRegistry` with every zone and the `Player` transform, assigns it to `GameRoot.zoneRegistry`, and appends it to `consumers`. `HAIR-3` makes the builder add `HairPileVisual` or `HairCarpetVisual` by shape, with `HairVisuals` and the matching material.
+`HAIR-2` extends `PlaygroundBuilder.Rebuild()` to delete and recreate a root `HairZones` object holding one child per zone below, named by its id, with `HairZoneAuthoring`, all in room `playground`. The playground has no `CARPET` zone; `HairCarpetVisual` is built and tested with a test zone. It then creates or updates a root `HairZoneRegistry` with every zone and the `Player` transform, assigns it to `GameRoot.zoneRegistry`, and appends it to `consumers`. `HAIR-3` makes the builder add `HairPileVisual` or `HairCarpetVisual` by shape, with `HairVisuals` and the matching material.
 
 | Zone | Shape | Center (x, y, z) | Radius | Hair |
 |---|---|---|---|---|
-| `pg-ring-01` | `PILE` | (4.000, 0, -10.000) | 1.2 m | 120 |
-| `pg-ring-02` | `PILE` | (3.464, 0, -8.000) | 1.2 m | 120 |
-| `pg-ring-03` | `PILE` | (2.000, 0, -6.536) | 1.2 m | 120 |
-| `pg-ring-04` | `PILE` | (0.000, 0, -6.000) | 1.2 m | 120 |
-| `pg-ring-05` | `PILE` | (-2.000, 0, -6.536) | 1.2 m | 120 |
-| `pg-ring-06` | `PILE` | (-3.464, 0, -8.000) | 1.2 m | 120 |
-| `pg-ring-07` | `PILE` | (-4.000, 0, -10.000) | 1.2 m | 120 |
-| `pg-pile-01` | `PILE` | (-10, 0, 0) | 1.0 m | 150 |
-| `pg-pile-02` | `PILE` | (-6, 0, 0) | 1.0 m | 150 |
-| `pg-pile-03` | `PILE` | (-2, 0, 0) | 1.0 m | 150 |
-| `pg-pile-04` | `PILE` | (2, 0, 0) | 1.0 m | 150 |
-| `pg-pile-05` | `PILE` | (6, 0, 0) | 1.0 m | 150 |
-| `pg-pile-06` | `PILE` | (10, 0, 0) | 1.0 m | 150 |
-| `pg-big-01` | `PILE` | (-8, 0, 5) | 2.5 m | 600 |
-| `pg-big-02` | `PILE` | (8, 0, 5) | 2.5 m | 600 |
-| `pg-corner-01` | `PILE` | (-14, 0, 9) | 0.8 m | 100 |
-| `pg-corner-02` | `PILE` | (14, 0, 9) | 0.8 m | 100 |
-| `pg-table-01` | `PILE` | (-12, 1.0, -4) | 0.5 m | 100 |
-| `pg-carpet-01` | `CARPET` | (0, 0, 6) | 4.0 m | 400 |
+| `pg-pile-01` | `PILE` | (-3, 0, -4) | 0.5 m | 20 |
+| `pg-pile-02` | `PILE` | (2, 0, -3) | 0.8 m | 40 |
+| `pg-pile-03` | `PILE` | (-6, 0, 1) | 1.0 m | 80 |
+| `pg-pile-04` | `PILE` | (4, 0, 3) | 1.5 m | 150 |
+| `pg-pile-05` | `PILE` | (-2, 0, 6) | 2.0 m | 300 |
 
-1. The ring zones sit on a half circle of radius 4 m around (0, 0, -10), at 0 to 180 degrees in 30-degree steps. Neighbors overlap and the end zones meet the south wall, so the ring closes the starting clearing (inner radius 2.8 m) with no gap.
-2. `pg-table-01` sits on `Table`, a root cube on layer `Environment` with `Wall.mat`, center (-12, 0.5, -4), size (1.2, 1.0, 1.2), created by the same builder step.
-3. Total playground hair is 3,640.
+1. The piles sit north of the spawn point (0, 0, -8), clear of the test features at x = 13 and of each other.
+2. Total playground hair is 590.
 
 ## 8. Tests
 
@@ -309,10 +293,10 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 | Unit (EditMode) | `StableHashTests` | Known FNV-1a values for `""`, `a`, `pg-pile-01`; non-negative |
 | Unit (EditMode) | `ConfigValidatorHairTests` | Each rule of 3.7 |
 | Unit (EditMode) | `HairWorldConfigTests` (Config) | `ToDefinition` values; rooms conversion; missing `hairWorld` reports `PlaygroundBalance.hairWorld` |
-| Unit (EditMode) | `CommittedConfigTests` (Config) | Extended in `HAIR-2`: opens `Playground.unity`, builds the definition with its registry's zones, and finds no problems and 3,640 hair |
-| Functional (PlayMode) | `HairBlockingTests` | At spawn the player walking north for 2 s stays inside the ring; after `DevClear("pg-ring-04")` the same walk leaves it; jumping into a blocking ring zone does not pass; `DevRefillAll` while standing in a cleared zone leaves the blocker off until the player walks out |
-| Functional (PlayMode) | `HairZoneLoadTests` | The session has 19 zones with the table's amounts; `TryGetZone` maps each target collider to its id; a ray from (0, 1.6, -8) toward (0, 0.3, -6) hits `pg-ring-04`'s target and no blocker |
-| Functional (PlayMode) | `HairVisualTests` | After removing half of `pg-pile-01`, its mound height approaches half within 1 s; after `DevClear`, no renderer of the zone is enabled after 1 s; clump count visible falls as hair falls |
+| Unit (EditMode) | `CommittedConfigTests` (Config) | Extended in `HAIR-2`: opens `Playground.unity`, builds the definition with its registry's zones, and finds no problems and 590 hair |
+| Functional (PlayMode) | `HairBlockingTests` | From (-2, 0, 2.5), walking north for 2 s stops outside `pg-pile-05` (horizontal distance to its center at least 2.0 m); after `DevClear("pg-pile-05")` the same walk passes its center; a running jump into `pg-pile-04` does not pass; `DevRefillAll` while standing in cleared `pg-pile-05` leaves the blocker off until the player walks out |
+| Functional (PlayMode) | `HairZoneLoadTests` | The session has 5 zones with the table's amounts; `TryGetZone` maps each target collider to its id; a ray from (2, 1.6, -5) toward (2, 0.3, -3) hits `pg-pile-02`'s target and no blocker |
+| Functional (PlayMode) | `HairVisualTests` | After removing half of `pg-pile-04`, its mound height approaches half within 1 s; after `DevClear`, no renderer of the zone is enabled after 1 s; clump count visible falls as hair falls; a `CARPET` test zone's carpet alpha falls as its hair falls |
 
 ## 9. Legs
 
@@ -326,11 +310,11 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 
 ### HAIR-2: Zones in the scene
 
-1. Requires: HAIR-1, PLR-3, HUD-2.
-2. Build: section 4.3 with `ClearAimedZoneCommand`; `GameRoot` zone collection; validator rules wired through `Build`; the playground zones, table and registry of section 7; rebuild and commit the scene.
+1. Requires: HAIR-1, PLR-2.
+2. Build: section 4.3 without `ClearAimedZoneCommand`; `GameRoot` zone collection; validator rules wired through `Build`; the playground zones, table and registry of section 7; rebuild and commit the scene.
 3. Tests: `CommittedConfigTests` extension, `HairBlockingTests`, `HairZoneLoadTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Press Play and find yourself closed in by seven invisible walls around the start (zone gizmos show them in the Scene view). Open F1, run Hair > Clear aimed zone while looking north at `pg-ring-04`, and walk out.
+5. Playground check: Press Play and walk north: five invisible round walls stop you (zone gizmos show them in the Scene view).
 
 ### HAIR-3: Placeholder piles
 
@@ -338,7 +322,7 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 2. Build: section 4.4; `HairVisuals`, `Hair.mat`, `HairCarpet.mat`; the builder adds visuals; rebuild and commit the scene.
 3. Tests: `HairVisualTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Golden mounds ring the start, with more piles, two big mounds and a carpet across the room. F1 > Hair > Clear aimed zone makes the aimed pile shrink away over a moment.
+5. Playground check: Five golden mounds of rising size stand north of the start, and walking into one stops you at its edge.
 
 ## Appendix: Implementation Progress
 
