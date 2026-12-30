@@ -149,16 +149,16 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
 
 `scripts/unity.mjs <gate>` runs gates through the Unity CLI with `--format json --non-interactive --no-banner` on every call, reads stdout only, and branches on the exit code and `errors[0].code`.
 
-1. Before any gate it runs `unity status --project-path game --format json`. When an Editor has the project open, `compile` runs as `unity recompile --project-path game`, and `test:edit`, `test:play`, `build` and `smoke` print `not run: the Editor has game/ open; run the suite from Window > General > Test Runner` and exit 3.
+1. Before any gate except `coverage` it runs `unity status --project-path game --format json`. Any answer other than `STATUS_NO_INSTANCES` means an Editor has the project open. When an Editor has the project open, `compile` runs as `unity recompile --project-path game --timeout 600`, and `test:edit`, `test:play`, `build` and `smoke` print `not run: the Editor has game/ open; run the suite from Window > General > Test Runner` and exit 3.
 2. Gates:
 
    | Gate | Command | Passes when |
    |---|---|---|
-   | `compile` | `unity run game -- -logFile build/unity/compile.log` | Exit 0 and no line matching `error CS\d+` in the log |
-   | `test:edit` | `unity test game --mode EditMode --coverage --output build/unity/editmode.xml --timeout 900`, forwarding `-coverageResultsPath build/unity/coverage -coverageOptions "assemblyFilters:+Golden.Core,+Golden.Config"` to the editor | Exit 0 |
-   | `coverage` | Reads the OpenCover XML files under `build/unity/coverage/` | Every class in `Golden.Core` and `Golden.Config` has `sequenceCoverage` of 90 or more |
+   | `compile` | `unity run game --log-file build/unity/compile.log --no-tail` | Exit 0 and no line matching `error CS\d+` in the log |
+   | `test:edit` | `unity test game --mode EditMode --output build/unity/editmode.xml --timeout 900 --coverage --coverage-output build/unity/coverage --coverage-options "assemblyFilters:+Golden.Core,+Golden.Config"` | Exit 0 |
+   | `coverage` | Reads the OpenCover XML files under `build/unity/coverage/` | Every class in `Golden.Core` and `Golden.Config` with sequence points has `sequenceCoverage` of 90 or more; compiler-generated classes are skipped, and a class reported in several files counts its highest figure |
    | `test:play` | `unity test game --mode PlayMode --output build/unity/playmode.xml --timeout 1800` | Exit 0 |
-   | `build` | `unity build game --execute-method Golden.Editor.BuildPlayer.Development` | Exit 0 and `game/Builds/Development/Golden.app` exists |
+   | `build` | `unity build game --target StandaloneOSX --execute-method Golden.Editor.BuildPlayer.Development --log-file build/unity/build.log --no-tail --allow-dirty-build --no-provenance` (a leg builds before it commits, so the uncommitted-changes guard is off) | Exit 0 and `game/Builds/Development/Golden.app` exists |
    | `verify` | `compile`, `test:edit`, `coverage`, `test:play`, `build` in order, stopping at the first failure | Every gate passes |
 
 3. Exit 8 from `unity test` is reported as `tests failed`; any other non-zero exit is reported as `run did not complete` with the CLI's `errors[0].code`.
@@ -259,3 +259,4 @@ Section 3.5 creates the playground room.
 
 1. 2026-12-30, FND-1: `game/` created from `com.unity.template.urp-blank` 17.3.2 with `--bare`, Pipeline 1.2.0 installed before the first open. Packages pinned to the editor's verified versions: URP 17.7.0, Input System 6.7.0, Test Framework 1.9.0, Code Coverage 1.3.0, Newtonsoft Json 3.2.2, Visual Studio 2.0.29, uGUI 2.7.0. Settings, layers and the collision matrix applied in the live Editor; console clean. A root `Assets/csc.rsp` with `-nullable:enable` put the Editor into Safe Mode on uGUI's own code, so rule 3.1.7 now places one `csc.rsp` beside each `.asmdef`.
 2. 2026-12-30, FND-2: nine assemblies, a `csc.rsp` beside each, both BannedApiAnalyzers DLLs labeled `RoslynAnalyzer`, `BannedSymbols.txt`, `AssemblyInfo.cs`, `game/.editorconfig`. `ArchitectureTests` (4 tests) and `NamingConventionTests` (1 test) pass in the Editor. The `RS0030` probe failed compilation as required and was removed. Unity 6.7's lifecycle analyzers (`UAL0010`, `UAC0005`) became rule 3.3.7.
+3. 2026-12-30, FND-3: `scripts/unity.mjs` with 16 tests in `scripts/tests/unity.test.mjs` (lines 100%, branches 98%). The CLI's own `--log-file`, `--coverage-output` and `--coverage-options` flags replace forwarded editor arguments, and `build` passes `--target StandaloneOSX`. `BuildPlayer.Development()` compiles. Against the open Editor, `compile` passed through `unity recompile` and `test:edit` exited 3 as specified.
