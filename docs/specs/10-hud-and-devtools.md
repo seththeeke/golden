@@ -252,4 +252,4 @@ The overlays sit on the `DevTools` root object; `DevContext.Panel` exposes them 
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, HUD-1: Section 4.1 following rules 3.1 and 3.2, with `GameText`, `Hud.uxml`, `Hud.uss` and `PlaygroundHud` (3 s, 3, 0.75, 0.90). `PlaygroundBuilder` writes `PlaygroundHud` and the root `Hud` object (`UIDocument` with `Hud.uxml`, `GoldenPanelSettings`, sort order 0; `HudController` with the player's `PlayerInputReader`), and lists it in `consumers` after `HairZoneRegistry`. `CommittedConfigTests` covers `PlaygroundHud`. `HudController` exposes `PromptUsable` and `CrosshairCooldown` for tests, and swaps the classes `crosshair--filled` and `crosshair--hollow`. 282 EditMode tests and 28 HUD PlayMode tests pass in the Editor.

@@ -1,0 +1,125 @@
+/* The placeholder HUD of docs/specs/10-hud-and-devtools.md rule 3.1. */
+
+.hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-text {
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+    background-color: rgba(0, 0, 0, 0.5);
+    padding: 6px;
+    margin: 0;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.hud-coins {
+    position: absolute;
+    left: 24px;
+    top: 24px;
+}
+
+.hud-cleanliness {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    translate: -50% 0;
+    align-items: center;
+}
+
+.hud-playtime {
+    position: absolute;
+    right: 24px;
+    top: 24px;
+}
+
+.hud-container {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    align-items: flex-start;
+}
+
+.hud-equipment {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+}
+
+.hud-bar {
+    width: 300px;
+    height: 12px;
+    margin-top: 4px;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.hud-bar-fill {
+    width: 0;
+    height: 100%;
+    background-color: rgb(221, 221, 221);
+}
+
+.crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+}
+
+.crosshair--filled {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgb(255, 255, 255);
+    border-width: 0;
+}
+
+.crosshair--hollow {
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
+.crosshair-cooldown {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    translate: -50% -50%;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgba(0, 0, 0, 0);
+    display: none;
+}
+
+.hud-prompt {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin-top: 40px;
+    translate: -50% 0;
+    display: none;
+}
+
+.hud-messages {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    translate: 0 -50%;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.hud-message {
+    margin-top: 4px;
+}

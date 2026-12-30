@@ -20,6 +20,18 @@ namespace Golden.Config.Tests
         }
 
         [Test]
+        public void PlaygroundHudThresholdsAndMessagesAreValid()
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<HudConfig>("Assets/Config/Playground/PlaygroundHud.asset");
+            Assert.IsNotNull(hud);
+            Assert.Greater(hud.MessageSeconds, 0f);
+            Assert.Greater(hud.MaxMessages, 0);
+            Assert.Greater(hud.ContainerAmberAt, 0f);
+            Assert.Less(hud.ContainerAmberAt, hud.ContainerRedAt);
+            Assert.LessOrEqual(hud.ContainerRedAt, 1f);
+        }
+
+        [Test]
         public void PlaygroundPlayerMatchesTestDefinitions()
         {
             var player = AssetDatabase.LoadAssetAtPath<PlayerConfig>("Assets/Config/Playground/PlaygroundPlayer.asset");

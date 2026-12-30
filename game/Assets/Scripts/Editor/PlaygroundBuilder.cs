@@ -104,6 +104,7 @@ namespace Golden.Editor
             Box(features.transform, "BoxHigh", new Vector3(13f, 0.75f, -1.2f), new Vector3(1.2f, 1.5f, 1.2f), wall);
 
             BuildHairZones(scene);
+            BuildHud(scene);
             EnsureCamera(scene);
             WireConsumers(scene);
             EnsureInBuildSettings();
@@ -158,6 +159,62 @@ namespace Golden.Editor
                 so.FindProperty("zoneRegistry").objectReferenceValue = registry;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
+        }
+
+        /// <summary>A root <c>Hud</c> with <c>UIDocument</c> and <c>HudController</c> (docs/specs/10-hud-and-devtools.md section 6).</summary>
+        private static void BuildHud(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == "Hud"))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var hud = new GameObject("Hud");
+            SceneManager.MoveGameObjectToScene(hud, scene);
+            var document = hud.AddComponent<UnityEngine.UIElements.UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/UI/GoldenPanelSettings.asset");
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/UI/Hud.uxml");
+            document.sortingOrder = 0;
+            var controller = hud.AddComponent<Golden.Runtime.Hud.HudController>();
+            var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
+            SetFields(controller, ("document", document), ("config", PlaygroundHud()), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
+        }
+
+        private static Golden.Config.HudConfig PlaygroundHud()
+        {
+            const string path = "Assets/Config/Playground/PlaygroundHud.asset";
+            var config = AssetDatabase.LoadAssetAtPath<Golden.Config.HudConfig>(path);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<Golden.Config.HudConfig>();
+                AssetDatabase.CreateAsset(config, path);
+            }
+
+            var so = new SerializedObject(config);
+            so.FindProperty("messageSeconds").floatValue = 3f;
+            so.FindProperty("maxMessages").intValue = 3;
+            so.FindProperty("containerAmberAt").floatValue = 0.75f;
+            so.FindProperty("containerRedAt").floatValue = 0.90f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return config;
+        }
+
+        /// <summary>Assigns serialized object references by field name.</summary>
+        private static void SetFields(Object target, params (string Field, Object? Value)[] values)
+        {
+            var so = new SerializedObject(target);
+            foreach (var (field, value) in values)
+            {
+                var property = so.FindProperty(field);
+                if (property == null)
+                {
+                    throw new System.InvalidOperationException($"{target.GetType().Name} has no field {field}");
+                }
+
+                property.objectReferenceValue = value;
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under <see cref="ConsumerRoots"/>, in that order.</summary>

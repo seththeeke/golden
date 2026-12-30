@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:Label name="coins" class="hud-text hud-coins" picking-mode="Ignore" />
+        <ui:VisualElement name="cleanliness" class="hud-cleanliness" picking-mode="Ignore">
+            <ui:Label name="cleanliness-label" class="hud-text" picking-mode="Ignore" />
+            <ui:VisualElement name="cleanliness-bar" class="hud-bar" picking-mode="Ignore">
+                <ui:VisualElement name="cleanliness-fill" class="hud-bar-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="playtime" class="hud-text hud-playtime" picking-mode="Ignore" />
+        <ui:VisualElement name="container" class="hud-container" picking-mode="Ignore">
+            <ui:Label name="container-label" class="hud-text" picking-mode="Ignore" />
+            <ui:VisualElement name="container-bar" class="hud-bar" picking-mode="Ignore">
+                <ui:VisualElement name="container-fill" class="hud-bar-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="equipment" class="hud-text hud-equipment" picking-mode="Ignore" />
+        <ui:VisualElement name="crosshair" class="crosshair crosshair--hollow" picking-mode="Ignore" />
+        <ui:VisualElement name="crosshair-cooldown" class="crosshair-cooldown" picking-mode="Ignore" />
+        <ui:Label name="prompt" class="hud-text hud-prompt" picking-mode="Ignore" />
+        <ui:VisualElement name="messages" class="hud-messages" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>
