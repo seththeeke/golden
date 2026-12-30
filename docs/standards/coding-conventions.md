@@ -4,7 +4,7 @@ Status: Standard, 2026-12-30. Applies to every C# file in `game/`. Analyzers enf
 
 ## 1. Language
 
-1. C# at the version the pinned Unity editor supports. Nullable reference types are enabled in `Golden.Core` and `Golden.Config` (`#nullable enable` through `csc.rsp`).
+1. C# at the version the pinned Unity editor supports. Nullable reference types are enabled in every Golden assembly, through the `csc.rsp` beside each `.asmdef`.
 2. Namespaces match assemblies and folders: `Golden.Core.Hair`, `Golden.Runtime.Player`.
 3. One public type per file, named after the file.
 4. Types and methods are PascalCase; locals and parameters camelCase; private fields `_camelCase`; constants PascalCase.

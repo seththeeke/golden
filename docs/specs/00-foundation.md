@@ -42,11 +42,16 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
 
 5. Layers (Tags and Layers): 6 `Environment`, 7 `Station`, 8 `Hair`, 9 `HairBlocker`, 10 `Player`.
 6. Physics collision matrix: `Player` collides with `Environment`, `Station` and `HairBlocker`, and with nothing else. `Hair` collides with nothing. Every other pair keeps Unity's default.
-7. `game/Assets/csc.rsp` holds exactly these lines:
+7. Compiler options live in one `csc.rsp` per assembly, in the folder that holds the assembly's `.asmdef`. `game/Assets/` holds no `csc.rsp`: Unity applies a root `csc.rsp` to package assemblies too, and `-nullable:enable` there fails the packages' own code. Every assembly of 3.3.1 has a `csc.rsp` with these lines:
 
    ```
    -warnaserror+
    -nullable:enable
+   ```
+
+   `Assets/Scripts/Core/csc.rsp` adds a third line:
+
+   ```
    -additionalfile:Assets/Scripts/Core/BannedSymbols.txt
    ```
 
@@ -135,7 +140,7 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
    T:System.Console;Golden.Core uses IGameLog
    ```
 
-5. `ArchitectureTests` reads every `.asmdef` under `Assets/Scripts/` and `Assets/Tests/` as JSON and asserts the assembly set and each assembly's references and settings equal the table in rule 1.
+5. `ArchitectureTests` reads every `.asmdef` under `Assets/Scripts/` and `Assets/Tests/` as JSON and asserts the assembly set and each assembly's references and settings equal the table in rule 1, and that a `csc.rsp` holding `-warnaserror+` and `-nullable:enable` sits beside each `.asmdef`.
 6. `NamingConventionTests` reflects over every type in `Golden.Core`, `Golden.Config`, `Golden.Runtime`, `Golden.Presentation` and `Golden.DevTools` and asserts: type names are PascalCase; public and internal members are PascalCase; private instance fields match `^_[a-z][A-Za-z0-9]*$`, except fields marked `[SerializeField]`, which match `^[a-z][A-Za-z0-9]*$`; enum members match `^[A-Z][A-Z0-9_]*$`; every type's namespace starts with its assembly name. Compiler-generated members are skipped.
 7. `game/.editorconfig` sets `indent_style = space`, `indent_size = 4`, `end_of_line = lf` and `charset = utf-8` for `*.cs`.
 
@@ -209,7 +214,7 @@ Section 3.5 creates the playground room.
 
 | Tier | Class | Cases |
 |---|---|---|
-| Unit (EditMode) | `ArchitectureTests` | The assembly set equals rule 3.3.1; each assembly's references and settings equal its row; `Golden.Core` has `noEngineReferences: true` |
+| Unit (EditMode) | `ArchitectureTests` | The assembly set equals rule 3.3.1; each assembly's references and settings equal its row; `Golden.Core` has `noEngineReferences: true`; every `.asmdef` has its `csc.rsp` |
 | Unit (EditMode) | `NamingConventionTests` | Each rule of 3.3.6 over every type in the listed assemblies |
 | Unit (Node) | `scripts/tests/unity.test.mjs` | Each gate builds the CLI arguments of 3.4.2; an open Editor turns `compile` into `unity recompile` and makes the other gates exit 3; exit 8 reports tests failed; other non-zero exits report run did not complete with the error code; results XML parsing gives the counts; OpenCover parsing finds the lowest class and fails below 90; `verify` stops at the first failure; a usage error exits 2; 90% line, branch and function coverage |
 | Functional (PlayMode) | `PlaygroundSceneTests` | `Playground.unity` loads; `Room` holds the six surfaces of 3.5.3 on layer `Environment` with colliders; a ray down from (0, 2, 0) hits `Floor` at y = 0; a ray from (0, 1, 0) toward +x hits `WallEast` at x = 15 |
@@ -220,7 +225,7 @@ Section 3.5 creates the playground room.
 ### FND-1: Unity project
 
 1. Requires: None.
-2. Build: `game/` per sections 3.1 and 3.2, created with the commands of 3.1.1 and 3.1.2; `.gitattributes`; `game/README.md`; `packages` in `blueprint.config.json`. In this leg `csc.rsp` holds only its first two lines.
+2. Build: `game/` per sections 3.1 and 3.2, created with the commands of 3.1.1 and 3.1.2; `.gitattributes`; `game/README.md`; `packages` in `blueprint.config.json`. In this leg the only `csc.rsp` is `Assets/Scripts/Core/csc.rsp`, holding its first two lines.
 3. Tests: `npm run check` passes the Unity package contract.
 4. Done when: `npm run check` passes; `unity open game` opens the project with an empty Console; `git status` lists no file under `game/Library/`, `game/Temp/`, `game/Logs/` or `game/UserSettings/`.
 5. Playground check: Run `unity open game`, press Play, and see an empty scene with no Console errors.
@@ -228,7 +233,7 @@ Section 3.5 creates the playground room.
 ### FND-2: Assemblies and analyzers
 
 1. Requires: FND-1.
-2. Build: the nine `.asmdef` files of 3.3.1; `AssemblyInfo.cs`; the analyzer DLL and its import settings; `BannedSymbols.txt`; the third `csc.rsp` line; `game/.editorconfig`; `ArchitectureTests`; `NamingConventionTests`.
+2. Build: the nine `.asmdef` files of 3.3.1; `AssemblyInfo.cs`; the analyzer DLL and its import settings; `BannedSymbols.txt`; a `csc.rsp` beside every `.asmdef`, and the third line of `Assets/Scripts/Core/csc.rsp`; `game/.editorconfig`; `ArchitectureTests`; `NamingConventionTests`.
 3. Tests: `ArchitectureTests` and `NamingConventionTests`. A temporary `UnityEngine.Time.time` reference in `Golden.Core` fails compilation with `RS0030`, and is removed before the commit.
 4. Done when: the project compiles with zero warnings and both test classes pass in the Test Runner.
 5. Playground check: None.
@@ -251,4 +256,4 @@ Section 3.5 creates the playground room.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, FND-1: `game/` created from `com.unity.template.urp-blank` 17.3.2 with `--bare`, Pipeline 1.2.0 installed before the first open. Packages pinned to the editor's verified versions: URP 17.7.0, Input System 6.7.0, Test Framework 1.9.0, Code Coverage 1.3.0, Newtonsoft Json 3.2.2, Visual Studio 2.0.29, uGUI 2.7.0. Settings, layers and the collision matrix applied in the live Editor; console clean. A root `Assets/csc.rsp` with `-nullable:enable` put the Editor into Safe Mode on uGUI's own code, so rule 3.1.7 now places one `csc.rsp` beside each `.asmdef`.

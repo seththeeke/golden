@@ -34,16 +34,16 @@ describe("contractProblems", () => {
   });
 
   it("requires a pinned editor version and warnings as errors in a Unity package", () => {
-    const problems = contractProblems("game", reader({ "README.md": README, "ProjectSettings/ProjectVersion.txt": "x", "Assets/csc.rsp": "-nowarn:1" }), true);
+    const problems = contractProblems("game", reader({ "README.md": README, "ProjectSettings/ProjectVersion.txt": "x", "Assets/Scripts/Core/csc.rsp": "-nowarn:1" }), true);
     assert.deepEqual(problems, [
       "game/ProjectSettings/ProjectVersion.txt must pin the editor version (m_EditorVersion).",
-      "game/Assets/csc.rsp must contain the line -warnaserror+.",
+      "game/Assets/Scripts/Core/csc.rsp must contain the line -warnaserror+.",
     ]);
     assert.equal(contractProblems("game", reader({ "README.md": README }), true).length, 2);
   });
 
   it("accepts a complete Unity package", () => {
-    const files = { "README.md": README, "ProjectSettings/ProjectVersion.txt": VERSION, "Assets/csc.rsp": COMPILER };
+    const files = { "README.md": README, "ProjectSettings/ProjectVersion.txt": VERSION, "Assets/Scripts/Core/csc.rsp": COMPILER };
     assert.deepEqual(contractProblems("game", reader(files), true), []);
   });
 });
@@ -53,7 +53,7 @@ describe("main", () => {
     const root = tempRepo({
       "game/README.md": README,
       "game/ProjectSettings/ProjectVersion.txt": VERSION,
-      "game/Assets/csc.rsp": COMPILER,
+      "game/Assets/Scripts/Core/csc.rsp": COMPILER,
     });
     const out = sink();
     assert.equal(main(root, out, sink()), 0);

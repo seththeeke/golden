@@ -16,7 +16,7 @@ The codebase sets the rules and AI works inside them. A rule a tool can check is
 | Rule | Enforced by | Runs in |
 |---|---|---|
 | Only configured top-level directories exist; each package has a `README.md` | `scripts/check-layout.mjs` | `npm run check` |
-| The Unity editor version is pinned; compiler warnings are errors | `scripts/check-layout.mjs` checks `ProjectSettings/ProjectVersion.txt` and `-warnaserror+` in `Assets/csc.rsp` | `npm run check` |
+| The Unity editor version is pinned; compiler warnings are errors | `scripts/check-layout.mjs` checks `ProjectSettings/ProjectVersion.txt` and `-warnaserror+` in `Assets/Scripts/Core/csc.rsp`; `ArchitectureTests` checks the `csc.rsp` beside every other `.asmdef` | `npm run check` |
 | No emojis in any text file | `scripts/check-docs.mjs` | `npm run check` |
 | Declarative writing: banned phrases, no em or en dash | `scripts/check-docs.mjs` with `scripts/doc-style.json` | `npm run check` |
 | Layer boundaries of `docs/standards/game-architecture.md` section 1 | Assembly definition references; `Golden.Core` has `noEngineReferences: true` | `compile` |

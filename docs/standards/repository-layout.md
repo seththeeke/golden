@@ -43,7 +43,6 @@ game/
   Packages/manifest.json    Unity packages, pinned versions
   ProjectSettings/          includes ProjectVersion.txt, the pinned editor
   Assets/
-    csc.rsp                 -warnaserror+ for every assembly
     Config/
       Balance/              BalanceProfile assets (PlaygroundBalance, HouseBalance)
       Catalog/              equipment, container and upgrade definitions

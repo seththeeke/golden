@@ -17,7 +17,7 @@ export const FIXED_DIRECTORIES = ["docs", "scripts", ".claude", ".github", ".git
 
 /** Files every Unity package holds (docs/standards/definition-of-done.md). */
 export const UNITY_VERSION_FILE = "ProjectSettings/ProjectVersion.txt";
-export const UNITY_COMPILER_FILE = "Assets/csc.rsp";
+export const UNITY_COMPILER_FILE = "Assets/Scripts/Core/csc.rsp";
 
 /** Top-level directories that hold at least one listed file. */
 export function topLevelDirectories(paths) {
