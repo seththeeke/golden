@@ -142,10 +142,10 @@ namespace Golden.Core.Tests.Scenarios
         {
             var scenario = ScenarioParser.Parse(System.IO.File.ReadAllText(Path.Combine("Assets", "DevTools", "Scenarios", "phase1-loop.json")));
             Assert.AreEqual("phase1-loop", scenario.Name);
-            Assert.AreEqual(31, scenario.Steps.Count);
+            Assert.AreEqual(32, scenario.Steps.Count);
             Assert.AreEqual(ScenarioOp.NEW_GAME, scenario.Steps[0].Op);
-            Assert.AreEqual(ScenarioOp.EXPECT_RATIO, scenario.Steps[29].Op);
-            Assert.AreEqual(ScenarioOp.SAVE_AND_RELOAD, scenario.Steps[30].Op);
+            Assert.AreEqual(ScenarioOp.EXPECT_RATIO, scenario.Steps[30].Op);
+            Assert.AreEqual(ScenarioOp.SAVE_AND_RELOAD, scenario.Steps[31].Op);
         }
     }
 }

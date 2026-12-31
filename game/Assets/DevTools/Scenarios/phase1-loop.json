@@ -25,6 +25,7 @@
     { "op": "expect", "path": "loadout.equipped", "cmp": "==", "value": "lint-roller" },
     { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 9 },
 
+    { "op": "walkTo", "zone": "pg-pile-04" },
     { "op": "target", "zone": "pg-pile-04" },
     { "op": "click", "count": 9 },
     { "op": "expect", "path": "zones.pg-pile-04", "cmp": "==", "value": 0 },

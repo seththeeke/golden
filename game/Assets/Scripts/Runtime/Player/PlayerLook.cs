@@ -36,6 +36,17 @@ namespace Golden.Runtime.Player
             }
         }
 
+        /// <summary>Sets the body yaw and the clamped camera pitch directly, both in degrees; a development affordance used only by scenarios (docs/specs/11-playground.md rule 3.3.4).</summary>
+        public void SetAim(float yawDegrees, float pitchDegrees)
+        {
+            transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            _pitch = Mathf.Clamp(pitchDegrees, -pitchLimitDegrees, pitchLimitDegrees);
+            if (cameraPivot != null)
+            {
+                cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+        }
+
         private void Update()
         {
             if (_session == null || input == null || cameraPivot == null || _session.Paused || input.HasUiOwner)

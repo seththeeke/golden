@@ -10,6 +10,9 @@ namespace Golden.Runtime.Stations
     {
         private GameSession? _session;
 
+        /// <summary>The scenario id of this station (docs/specs/11-playground.md rule 3.3.5).</summary>
+        public string StationId => "garbage-bin";
+
         /// <inheritdoc/>
         public string Prompt => GameText.DepositPrompt(_session == null ? 0 : _session.Container.ContentsHair);
 
