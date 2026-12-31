@@ -19,36 +19,38 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.2.
         private const float Ceiling = 6.096f;
-        private const float WallFace = 9.144f;
 
-        /// <summary>The windows' plane, the north wall's center (rule 3.4.3).</summary>
-        private const float WindowZ = 9.244f;
+        // Rule 3.4.1: the north wall's room face.
+        private const float WallFace = 5.4864f;
 
-        // Rule 3.4.5.
-        private const float BaseFace = 8.5344f;
+        /// <summary>The windows' plane, the north wall's center (rule 3.4.4).</summary>
+        private const float WindowZ = 5.5864f;
+
+        // Rule 3.4.6.
+        private const float BaseFace = 4.8768f;
         private const float BaseHeight = 2.4384f;
-        private const float FireboxBack = 8.9344f;
+        private const float FireboxBack = 5.2768f;
 
-        /// <summary>Each collider part of rule 3.4.5 with its world bounds: x, y and z from and to.</summary>
+        /// <summary>Each collider part of rule 3.4.6 with its world bounds: x, y and z from and to.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, Vector3 Min, Vector3 Max)[] Parts =
         {
-            ("BaseWest", new Vector3(-1.8288f, 0f, BaseFace), new Vector3(-0.762f, BaseHeight, WallFace)),
-            ("BaseEast", new Vector3(0.762f, 0f, BaseFace), new Vector3(1.8288f, BaseHeight, WallFace)),
-            ("BaseLintel", new Vector3(-0.762f, 1.0668f, BaseFace), new Vector3(0.762f, BaseHeight, WallFace)),
-            ("Firebox", new Vector3(-0.762f, 0f, FireboxBack), new Vector3(0.762f, 1.0668f, WallFace)),
-            ("Mantel", new Vector3(-1.9812f, BaseHeight, WallFace - 0.7f), new Vector3(1.9812f, BaseHeight + 0.0762f, WallFace)),
-            ("Chimney", new Vector3(-0.9144f, BaseHeight, 8.7376f), new Vector3(0.9144f, Ceiling, WallFace)),
+            ("BaseWest", new Vector3(-2.3774f, 0f, BaseFace), new Vector3(-0.9906f, BaseHeight, WallFace)),
+            ("BaseEast", new Vector3(0.9906f, 0f, BaseFace), new Vector3(2.3774f, BaseHeight, WallFace)),
+            ("BaseLintel", new Vector3(-0.9906f, 1.0668f, BaseFace), new Vector3(0.9906f, BaseHeight, WallFace)),
+            ("Firebox", new Vector3(-0.9906f, 0f, FireboxBack), new Vector3(0.9906f, 1.0668f, WallFace)),
+            ("Mantel", new Vector3(-2.5298f, BaseHeight, WallFace - 0.7f), new Vector3(2.5298f, BaseHeight + 0.0762f, WallFace)),
+            ("Chimney", new Vector3(-1.1887f, BaseHeight, 5.08f), new Vector3(1.1887f, Ceiling, WallFace)),
         };
 
-        /// <summary>The center of each window of rules 3.4.1 and 3.4.2.</summary>
+        /// <summary>The center of each window of rules 3.4.2 and 3.4.3.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, float X, float Y)[] Windows =
         {
-            ("NorthWindowWest", -8.8392f, 4.4196f),
-            ("NorthWindowEast", 8.8392f, 4.4196f),
-            ("NorthLowWindowWest", -8.8392f, 1.524f),
-            ("NorthLowWindowEast", 8.8392f, 1.524f),
+            ("NorthWindowWest", -6.7818f, 4.4196f),
+            ("NorthWindowEast", 6.7818f, 4.4196f),
+            ("NorthLowWindowWest", -6.7818f, 1.524f),
+            ("NorthLowWindowEast", 6.7818f, 1.524f),
         };
 
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -86,7 +88,7 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator TheFireboxOpeningIsOpenToItsBack()
         {
             yield return _player.Load(Scene);
-            var hit = Physics.RaycastAll(new Vector3(0f, 0.5f, 7f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+            var hit = Physics.RaycastAll(new Vector3(0f, 0.5f, 3f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
                 .Where(h => h.collider.GetComponent<CharacterController>() == null)
                 .OrderBy(h => h.distance)
                 .FirstOrDefault();
@@ -101,14 +103,14 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             var hearth = Part("Hearth");
             Assert.AreEqual(0, hearth.GetComponentsInChildren<Collider>().Length, "the hearth has a collider");
-            AssertBounds("Hearth", hearth.GetComponent<Renderer>().bounds, new Vector3(-2.1336f, 0f, 7.3152f), new Vector3(2.1336f, 0.02f, BaseFace));
+            AssertBounds("Hearth", hearth.GetComponent<Renderer>().bounds, new Vector3(-2.7737f, 0f, 3.6576f), new Vector3(2.7737f, 0.02f, BaseFace));
         }
 
         [UnityTest]
         public IEnumerator TheChimneyReachesTheCeiling()
         {
             yield return _player.Load(Scene);
-            var hit = Physics.RaycastAll(new Vector3(0f, 4f, 8f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+            var hit = Physics.RaycastAll(new Vector3(0f, 4f, 4.5f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
                 .OrderBy(h => h.distance)
                 .FirstOrDefault();
             Assert.IsNotNull(hit.collider, "the ray toward the chimney hits nothing");

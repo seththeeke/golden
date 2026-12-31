@@ -11,21 +11,36 @@ namespace Golden.Editor
     internal static class HouseLiving
     {
         // Rule 3.13.1's sizes.
-        private const float EndTableSide = 0.6f;
+        private const float CouchLength = 3.3f;
+        private const float CouchHeight = 0.9f;
+        private const float CouchDepth = 1.35f;
+        private const float EndTableSide = 0.9f;
         private const float EndTableHeight = 0.55f;
-        private const float LampSide = 0.3f;
-        private const float LampHeight = 0.65f;
-        private const float LampBaseSide = 0.2f;
-        private const float LampBaseHeight = 0.03f;
-        private const float LampStemSide = 0.025f;
-        private const float LampShadeHeight = 0.25f;
-        private const float CoffeeTableSide = 1.0668f;
+        private const float LampSide = 0.45f;
+        private const float LampHeight = 0.975f;
+        private const float LampBaseSide = 0.3f;
+        private const float LampBaseHeight = 0.045f;
+        private const float LampStemSide = 0.0375f;
+        private const float LampShadeHeight = 0.375f;
+        private const float CoffeeTableSide = 1.6f;
         private const float CoffeeTableHeight = 0.425f;
-        private const float LongTableLength = 2.2f;
+        private const float LongTableLength = 3.3f;
         private const float LongTableHeight = 0.9144f;
-        private const float LongTableDepth = 0.4f;
-        private const float StoolSide = 0.35f;
+        private const float LongTableDepth = 0.6f;
+        private const float StoolSide = 0.5f;
         private const float StoolHeight = 0.6604f;
+
+        // The playground couch's parts (PlaygroundBuilder's Couch prefab) at 1.5 times its length and depth, heights unchanged.
+        private const float CouchSeatHeight = 0.45f;
+        private const float CouchBackDepth = 0.3f;
+        private const float CouchBackZ = 0.525f;
+        private const float CouchArmWidth = 0.3f;
+        private const float CouchArmX = 1.5f;
+        private const float CouchArmY = 0.55f;
+        private const float CouchArmHeight = 0.2f;
+        private const float CouchHairZ = -0.15f;
+        private const float CouchHairLength = 2.7f;
+        private const float CouchHairDepth = 1.05f;
 
         // Board and leg sizes of the tables and the stool.
         private const float TableTop = 0.05f;
@@ -46,7 +61,7 @@ namespace Golden.Editor
         /// <summary><c>LampShade.mat</c>'s color (rule 3.13.1).</summary>
         private const int LampShadeColor = 0xE8DCC0;
 
-        /// <summary>Adds rule 3.13's pieces to the scene's root <c>Furniture</c>, rewriting their prefabs first; the playground's couch prefab is loaded as it is.</summary>
+        /// <summary>Adds rule 3.13's pieces to the scene's root <c>Furniture</c>, rewriting their prefabs first.</summary>
         internal static void Build(Scene scene)
         {
             var root = scene.GetRootGameObjects().FirstOrDefault(go => go.name == HouseFurniture.RootName);
@@ -55,6 +70,7 @@ namespace Golden.Editor
                 throw new System.InvalidOperationException($"The house has no root {HouseFurniture.RootName}; run HouseFurniture.Build first.");
             }
 
+            var fabric = Placeholder("Fabric");
             var wood = Placeholder("Wood");
             var darkWood = Placeholder("DarkWood");
             var frame = Placeholder("Frame");
@@ -64,13 +80,7 @@ namespace Golden.Editor
                 shade = PlaygroundBuilder.LitMaterial("LampShade", PlaygroundBuilder.Hex(LampShadeColor));
             }
 
-            var couchPath = $"{PlaygroundBuilder.FurniturePrefabFolder}/Couch.prefab";
-            var couch = AssetDatabase.LoadAssetAtPath<GameObject>(couchPath);
-            if (couch == null)
-            {
-                throw new System.InvalidOperationException($"{couchPath} is missing; rebuild the playground first.");
-            }
-
+            var couch = LivingCouchPrefab(fabric);
             var endTable = EndTablePrefab(wood);
             var lamp = LampPrefab(frame, shade);
             var coffeeTable = SquareCoffeeTablePrefab(wood);
@@ -80,25 +90,25 @@ namespace Golden.Editor
             var parent = root.transform;
 
             // Rule 3.13.2: a U open to the fireplace.
-            Place(couch, "CouchSouth", parent, scene, new Vector3(0f, 0f, -0.6f), FacingNorth);
-            Place(couch, "CouchWest", parent, scene, new Vector3(-1.55f, 0f, 0.95f), FacingEast);
-            Place(couch, "CouchEast", parent, scene, new Vector3(1.55f, 0f, 0.95f), FacingWest);
+            Place(couch, "CouchSouth", parent, scene, new Vector3(0f, 0f, -2.4f), FacingNorth);
+            Place(couch, "CouchWest", parent, scene, new Vector3(-2.7f, 0f, 0.2f), FacingEast);
+            Place(couch, "CouchEast", parent, scene, new Vector3(2.7f, 0f, 0.2f), FacingWest);
 
             // Rule 3.13.3: an end table in each corner, a lamp centered on its top.
-            Place(endTable, "EndTableWest", parent, scene, new Vector3(-1.55f, 0f, -0.6f), 0f);
-            Place(endTable, "EndTableEast", parent, scene, new Vector3(1.55f, 0f, -0.6f), 0f);
-            Place(lamp, "LampWest", parent, scene, new Vector3(-1.55f, EndTableHeight, -0.6f), 0f);
-            Place(lamp, "LampEast", parent, scene, new Vector3(1.55f, EndTableHeight, -0.6f), 0f);
+            Place(endTable, "EndTableWest", parent, scene, new Vector3(-2.7f, 0f, -2.4f), 0f);
+            Place(endTable, "EndTableEast", parent, scene, new Vector3(2.7f, 0f, -2.4f), 0f);
+            Place(lamp, "LampWest", parent, scene, new Vector3(-2.7f, EndTableHeight, -2.4f), 0f);
+            Place(lamp, "LampEast", parent, scene, new Vector3(2.7f, EndTableHeight, -2.4f), 0f);
 
             // Rule 3.13.4.
-            Place(coffeeTable, "CoffeeTable", parent, scene, new Vector3(0f, 0f, 0.95f), 0f);
+            Place(coffeeTable, "CoffeeTable", parent, scene, new Vector3(0f, 0f, 0.2f), 0f);
 
             // Rule 3.13.5: the long table behind CouchSouth, the stools on its south side.
-            Place(longTable, "LongTable", parent, scene, new Vector3(0f, 0f, -1.3f), 0f);
-            var stoolX = new[] { -0.7f, 0f, 0.7f };
+            Place(longTable, "LongTable", parent, scene, new Vector3(0f, 0f, -3.675f), 0f);
+            var stoolX = new[] { -1.2f, -0.4f, 0.4f, 1.2f };
             for (var i = 0; i < stoolX.Length; i++)
             {
-                Place(stool, $"Stool{i + 1}", parent, scene, new Vector3(stoolX[i], 0f, -1.75f), 0f);
+                Place(stool, $"Stool{i + 1}", parent, scene, new Vector3(stoolX[i], 0f, -4.3f), 0f);
             }
         }
 
@@ -113,6 +123,19 @@ namespace Golden.Editor
             authoring.FindProperty("label").stringValue = name;
             authoring.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        /// <summary>Living couch: the playground couch's seat, back and two arms at 1.5 times its length and depth; its front faces local -z. The hair lies on the seat between the arms and in front of the back.</summary>
+        private static GameObject LivingCouchPrefab(Material fabric) =>
+            PlaygroundBuilder.FurniturePrefab("LivingCouch", FurnitureKind.COUCH, new Vector3(CouchLength, CouchHeight, CouchDepth), new Vector3(0f, CouchSeatHeight, CouchHairZ), new Vector2(CouchHairLength, CouchHairDepth), root =>
+            {
+                var upper = CouchHeight - CouchSeatHeight;
+                PlaygroundBuilder.Part(PrimitiveType.Cube, "Seat", root, new Vector3(0f, CouchSeatHeight / 2f, 0f), new Vector3(CouchLength, CouchSeatHeight, CouchDepth), fabric);
+                PlaygroundBuilder.Part(PrimitiveType.Cube, "Back", root, new Vector3(0f, CouchSeatHeight + (upper / 2f), CouchBackZ), new Vector3(CouchLength, upper, CouchBackDepth), fabric);
+
+                // The front faces local -z, so a sitter's left hand is +x.
+                PlaygroundBuilder.Part(PrimitiveType.Cube, "ArmLeft", root, new Vector3(CouchArmX, CouchArmY, 0f), new Vector3(CouchArmWidth, CouchArmHeight, CouchDepth), fabric);
+                PlaygroundBuilder.Part(PrimitiveType.Cube, "ArmRight", root, new Vector3(-CouchArmX, CouchArmY, 0f), new Vector3(CouchArmWidth, CouchArmHeight, CouchDepth), fabric);
+            });
 
         /// <summary>End table: a square top on four legs; the hair lies on the top.</summary>
         private static GameObject EndTablePrefab(Material wood) =>
@@ -135,7 +158,7 @@ namespace Golden.Editor
             });
         }
 
-        /// <summary>Square coffee table: a 3.5 ft square top on four legs; the hair lies on the top.</summary>
+        /// <summary>Square coffee table: a 1.6 m square top on four legs; the hair lies on the top.</summary>
         private static GameObject SquareCoffeeTablePrefab(Material wood) =>
             PlaygroundBuilder.FurniturePrefab("SquareCoffeeTable", FurnitureKind.COFFEE_TABLE, new Vector3(CoffeeTableSide, CoffeeTableHeight, CoffeeTableSide), new Vector3(0f, CoffeeTableHeight, 0f), new Vector2(CoffeeTableSide, CoffeeTableSide), root =>
             {

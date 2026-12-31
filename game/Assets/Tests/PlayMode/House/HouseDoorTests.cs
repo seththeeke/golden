@@ -18,8 +18,11 @@ namespace Golden.Runtime.Tests.House
         private const float RayHeight = 1.2f;
 
         // Rule 3.2 and 3.1.3: the Great Room's side walls stand 0.2 m outside the interior face.
-        private const float GreatHalfX = 13.4112f;
-        private const float WallCenterX = 13.5112f;
+        private const float GreatHalfX = 10.668f;
+        private const float WallCenterX = 10.768f;
+
+        /// <summary>How far from the room's center line the rays and the walk start, west of the dining chairs and east of every east-half piece.</summary>
+        private const float ApproachX = 9.5f;
 
         // Rule 3.11.2.
         private const float OpeningHalfWidth = 0.4572f;
@@ -28,13 +31,16 @@ namespace Golden.Runtime.Tests.House
         private const float CasingWidth = 0.08f;
         private const float CasingDepth = 0.02f;
 
+        /// <summary>Rule 3.11.1: <c>DoorKitchen</c>'s center along z.</summary>
+        private const float KitchenZ = -2.47f;
+
         /// <summary>Rule 3.11.1: each door's name, its wall's side (-1 west, +1 east) and its center along z.</summary>
         private static (string Name, float Side, float Z)[] Doors() => new[]
         {
-            ("DoorKitchen", -1f, -0.8f),
-            ("DoorWestHall", -1f, 5.5f),
-            ("DoorMasterBedroom", 1f, -2.6f),
-            ("DoorEastHall", 1f, 6.1f),
+            ("DoorKitchen", -1f, -2.47f),
+            ("DoorWestHall", -1f, 2.57f),
+            ("DoorMasterBedroom", 1f, -3.91f),
+            ("DoorEastHall", 1f, 3.05f),
         };
 
         private Keyboard _keyboard = null!;
@@ -91,11 +97,11 @@ namespace Golden.Runtime.Tests.House
                 var inward = -side;
                 var leafFace = side * (WallCenterX - (LeafThickness / 2f));
                 var toward = new Vector3(side, 0f, 0f);
-                var hit = FirstHit(new Vector3(side * 11f, RayHeight, z), toward);
+                var hit = FirstHit(new Vector3(side * ApproachX, RayHeight, z), toward);
                 Assert.AreEqual(Part(Door(name), "Leaf").GetComponent<Collider>(), hit.collider, $"the ray toward {name} hit {hit.collider.name}");
                 Assert.AreEqual(leafFace, hit.point.x, Tolerance, $"the ray toward {name} hit at {hit.point}");
 
-                var header = FirstHit(new Vector3(side * 11f, OpeningHeight + 0.3f, z), toward);
+                var header = FirstHit(new Vector3(side * ApproachX, OpeningHeight + 0.3f, z), toward);
                 Assert.AreEqual(side * GreatHalfX, header.point.x, Tolerance, $"the wall above {name} is open: hit {header.collider.name} at {header.point}");
                 Assert.Greater(inward * (header.point.x - leafFace), 0f, $"the header above {name} is not in front of the leaf");
             }
@@ -145,8 +151,8 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator WalkingWestIntoTheKitchenDoorStopsThePlayerAtTheLeaf()
         {
             yield return _player.Load(Scene);
-            yield return _player.Settle(new Vector3(-11f, 0f, -0.8f));
-            _player.Look.LookAt(new Vector3(-GreatHalfX, 1.5f, -0.8f));
+            yield return _player.Settle(new Vector3(-ApproachX, 0f, KitchenZ));
+            _player.Look.LookAt(new Vector3(-GreatHalfX, 1.5f, KitchenZ));
             yield return null;
             Press(_keyboard.wKey);
             yield return PlayerTestSupport.Hold(3f, _ => { });

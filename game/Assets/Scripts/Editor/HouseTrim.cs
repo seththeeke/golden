@@ -27,8 +27,9 @@ namespace Golden.Editor
 
         // Rule 3.2: the rooms' interior bounds and their shared ceiling height.
         private const float Ceiling = 6.096f;
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
         private const float EntryHalfX = 1.9812f;
         private const float EntryNorthZ = -9.144f;
         private const float EntrySouthZ = -12.4968f;
@@ -63,8 +64,8 @@ namespace Golden.Editor
         }
 
         // Rule 3.4.5: the fireplace base's and the chimney's half widths on the north wall.
-        private const float FireplaceBaseHalfWidth = 1.8288f;
-        private const float ChimneyHalfWidth = 0.9144f;
+        private const float FireplaceBaseHalfWidth = 2.3774f;
+        private const float ChimneyHalfWidth = 1.1887f;
 
         /// <summary>
         /// Rules 3.9.4 and 3.11.3: the runs of every wall; a later room adds rows here. Baseboards stop at each door's casing, at the
@@ -73,14 +74,14 @@ namespace Golden.Editor
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly Span[] Spans = new[]
         {
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "West", -GreatHalfX, -GreatHalfZ, -GreatHalfX, GreatHalfZ, Vector3.right, TrimKind.CROWN),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "East", GreatHalfX, -GreatHalfZ, GreatHalfX, GreatHalfZ, Vector3.left, TrimKind.CROWN),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "North1", -GreatHalfX, GreatHalfZ, -FireplaceBaseHalfWidth, GreatHalfZ, Vector3.back, TrimKind.BASEBOARD),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "North2", FireplaceBaseHalfWidth, GreatHalfZ, GreatHalfX, GreatHalfZ, Vector3.back, TrimKind.BASEBOARD),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "North1", -GreatHalfX, GreatHalfZ, -ChimneyHalfWidth, GreatHalfZ, Vector3.back, TrimKind.CROWN),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "North2", ChimneyHalfWidth, GreatHalfZ, GreatHalfX, GreatHalfZ, Vector3.back, TrimKind.CROWN),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "South1", -GreatHalfX, -GreatHalfZ, -EntryHalfX, -GreatHalfZ, Vector3.forward, TrimKind.BASEBOARD, TrimKind.CROWN),
-            new Span("GreatRoom", HouseBuilder.GreatRoom, "South2", EntryHalfX, -GreatHalfZ, GreatHalfX, -GreatHalfZ, Vector3.forward, TrimKind.BASEBOARD, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "West", -GreatHalfX, GreatSouthZ, -GreatHalfX, GreatNorthZ, Vector3.right, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "East", GreatHalfX, GreatSouthZ, GreatHalfX, GreatNorthZ, Vector3.left, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "North1", -GreatHalfX, GreatNorthZ, -FireplaceBaseHalfWidth, GreatNorthZ, Vector3.back, TrimKind.BASEBOARD),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "North2", FireplaceBaseHalfWidth, GreatNorthZ, GreatHalfX, GreatNorthZ, Vector3.back, TrimKind.BASEBOARD),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "North1", -GreatHalfX, GreatNorthZ, -ChimneyHalfWidth, GreatNorthZ, Vector3.back, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "North2", ChimneyHalfWidth, GreatNorthZ, GreatHalfX, GreatNorthZ, Vector3.back, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "South1", -GreatHalfX, GreatSouthZ, -EntryHalfX, GreatSouthZ, Vector3.forward, TrimKind.BASEBOARD, TrimKind.CROWN),
+            new Span("GreatRoom", HouseBuilder.GreatRoom, "South2", EntryHalfX, GreatSouthZ, GreatHalfX, GreatSouthZ, Vector3.forward, TrimKind.BASEBOARD, TrimKind.CROWN),
             new Span("Entry", HouseBuilder.EntryRoom, "West", -EntryHalfX, EntrySouthZ, -EntryHalfX, EntryNorthZ, Vector3.right, TrimKind.BASEBOARD, TrimKind.CROWN),
             new Span("Entry", HouseBuilder.EntryRoom, "East", EntryHalfX, EntrySouthZ, EntryHalfX, EntryNorthZ, Vector3.left, TrimKind.BASEBOARD, TrimKind.CROWN),
             new Span("Entry", HouseBuilder.EntryRoom, "Front1", -EntryHalfX, EntrySouthZ, -FrontHalfWidth, EntrySouthZ, Vector3.forward, TrimKind.BASEBOARD),
@@ -98,7 +99,7 @@ namespace Golden.Editor
         private static IEnumerable<Span> SideBaseboards(string wall, float side, Vector3 inward)
         {
             var x = side * GreatHalfX;
-            var from = -GreatHalfZ;
+            var from = GreatSouthZ;
             var index = 1;
             foreach (var z in HouseSideWalls.Doors.Where(d => d.Side * side > 0f).Select(d => d.Z).OrderBy(doorZ => doorZ))
             {
@@ -106,7 +107,7 @@ namespace Golden.Editor
                 from = z + HouseSideWalls.CasingHalfWidth;
             }
 
-            yield return new Span("GreatRoom", HouseBuilder.GreatRoom, $"{wall}{index}", x, from, x, GreatHalfZ, inward, TrimKind.BASEBOARD);
+            yield return new Span("GreatRoom", HouseBuilder.GreatRoom, $"{wall}{index}", x, from, x, GreatNorthZ, inward, TrimKind.BASEBOARD);
         }
 
         /// <summary>Replaces the scene's root <c>Trim</c> with every run of <see cref="Spans"/>.</summary>

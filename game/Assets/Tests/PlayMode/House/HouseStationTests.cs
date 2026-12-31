@@ -16,8 +16,8 @@ namespace Golden.Runtime.Tests.House
         private const string Scene = "House";
         private const float Tolerance = 0.001f;
 
-        private static Vector3 BinPosition => new Vector3(-8.03f, 0f, -7.62f);
-        private static Vector3 PantryPosition => new Vector3(-10.18f, 0f, -7.66f);
+        private static Vector3 BinPosition => new Vector3(-6.42f, 0f, -7.93f);
+        private static Vector3 PantryPosition => new Vector3(-8.14f, 0f, -7.96f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 

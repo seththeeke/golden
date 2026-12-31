@@ -29,24 +29,30 @@ namespace Golden.Editor
         private const int ArmCount = 8;
 
         // Rule 3.14.6: the ring chandeliers.
-        private const float RingX = 6.7056f;
-        private const float RingZ = 3.048f;
+        private const float DiningRingX = -7.0f;
+        private const float WestRingZ = -0.6f;
+        private const float EastRingX = 6.6f;
+        private const float EastRingSouthZ = -5.0f;
+        private const float EastRingNorthZ = 1.6f;
         private const float RingDrop = 2.4f;
-        private const float RingDiameter = 1.2f;
+        private const float RingDiameter = 3.6f;
         private const float RingBar = 0.04f;
         private const float CableThickness = 0.01f;
         private const int CableCount = 3;
-        private const int BulbCount = 12;
+        private const int BulbCount = 24;
         private const float BulbDiameter = 0.07f;
-        private const float LightRange = 8f;
-        private const float LightIntensity = 3f;
+        private const float LightRange = 10f;
+        private const float LightIntensity = 4f;
 
-        /// <summary>The segments that approximate each ring.</summary>
-        private const int RingSegments = 16;
+        /// <summary>The segments that approximate each entry chandelier tier.</summary>
+        private const int TierSegments = 16;
+
+        /// <summary>The segments that approximate each ring chandelier's 3.6 m ring, each about 0.24 m long.</summary>
+        private const int RingSegments = 48;
 
         // Rule 3.14.7: the fireplace tools' stand, 0.3 by 0.8 by 0.3 m.
-        private const float ToolsX = 2.25f;
-        private const float ToolsZ = 8.3f;
+        private const float ToolsX = 2.95f;
+        private const float ToolsZ = 4.6f;
         private const float StandWidth = 0.3f;
         private const float StandHeight = 0.8f;
         private const float PlateThickness = 0.02f;
@@ -81,7 +87,7 @@ namespace Golden.Editor
             }
 
             EntryChandelier(decor, frame);
-            var rings = new[] { new Vector2(-RingX, -RingZ), new Vector2(RingX, -RingZ), new Vector2(-RingX, RingZ), new Vector2(RingX, RingZ) };
+            var rings = new[] { new Vector2(DiningRingX, WestRingZ), new Vector2(0f, WestRingZ), new Vector2(EastRingX, EastRingSouthZ), new Vector2(EastRingX, EastRingNorthZ) };
             for (var i = 0; i < rings.Length; i++)
             {
                 RingChandelier(decor, $"RingChandelier{i + 1}", new Vector3(rings[i].x, Ceiling, rings[i].y), frame, emissive);
@@ -101,8 +107,8 @@ namespace Golden.Editor
 
             // The upper tier sits where the arms pass its radius.
             var upperY = ArmTop + ((-RodLength - ArmTop) * (upperRadius / lowerRadius));
-            Ring(root, "LowerTier", new Vector3(0f, -RodLength, 0f), lowerRadius, TierBar, frame);
-            Ring(root, "UpperTier", new Vector3(0f, upperY, 0f), upperRadius, TierBar, frame);
+            Ring(root, "LowerTier", new Vector3(0f, -RodLength, 0f), lowerRadius, TierBar, TierSegments, frame);
+            Ring(root, "UpperTier", new Vector3(0f, upperY, 0f), upperRadius, TierBar, TierSegments, frame);
             for (var i = 0; i < ArmCount; i++)
             {
                 var angle = 2f * Mathf.PI * i / ArmCount;
@@ -111,13 +117,13 @@ namespace Golden.Editor
             }
         }
 
-        /// <summary>Rule 3.14.6: a ring hung by three cables, twelve glowing bulbs under it and one point light at its center.</summary>
+        /// <summary>Rule 3.14.6: a ring hung by three cables, 24 glowing bulbs under it and one point light at its center.</summary>
         private static void RingChandelier(Transform decor, string name, Vector3 position, Material frame, Material emissive)
         {
             var root = Piece(decor, name, DecorKind.RING_CHANDELIER, HouseBuilder.GreatRoom, position, 0f).transform;
             var radius = RingDiameter / 2f;
             var center = new Vector3(0f, -RingDrop, 0f);
-            Ring(root, "Ring", center, radius, RingBar, frame);
+            Ring(root, "Ring", center, radius, RingBar, RingSegments, frame);
             for (var i = 0; i < CableCount; i++)
             {
                 var angle = (Mathf.PI / 2f) + (2f * Mathf.PI * i / CableCount);
@@ -198,13 +204,13 @@ namespace Golden.Editor
             return bar;
         }
 
-        /// <summary>A horizontal ring of <see cref="RingSegments"/> bars around <paramref name="center"/>, each lengthened by its thickness so the joints close.</summary>
-        private static void Ring(Transform parent, string name, Vector3 center, float radius, float thickness, Material material)
+        /// <summary>A horizontal ring of <paramref name="segments"/> bars around <paramref name="center"/>, each lengthened by its thickness so the joints close.</summary>
+        private static void Ring(Transform parent, string name, Vector3 center, float radius, float thickness, int segments, Material material)
         {
-            for (var i = 0; i < RingSegments; i++)
+            for (var i = 0; i < segments; i++)
             {
-                var a0 = 2f * Mathf.PI * i / RingSegments;
-                var a1 = 2f * Mathf.PI * (i + 1) / RingSegments;
+                var a0 = 2f * Mathf.PI * i / segments;
+                var a1 = 2f * Mathf.PI * (i + 1) / segments;
                 var from = center + new Vector3(radius * Mathf.Cos(a0), 0f, radius * Mathf.Sin(a0));
                 var to = center + new Vector3(radius * Mathf.Cos(a1), 0f, radius * Mathf.Sin(a1));
                 var segment = Bar(parent, $"{name}{i + 1:00}", from, to, thickness, material);

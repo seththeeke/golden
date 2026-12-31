@@ -11,15 +11,15 @@ using UnityEngine.TestTools;
 namespace Golden.Runtime.Tests.House
 {
     /// <summary>
-    /// docs/specs/23-house-graybox.md rules 3.7 and 3.10: the sun, the recessed lights of the Great Room and the entry, and the
-    /// house's bloom, fixed for the whole game.
+    /// docs/specs/23-house-graybox.md rules 3.7 and 3.10: the sun, the recessed lights of the Great Room and the entry, the chimney
+    /// wall lights, and the house's bloom, fixed for the whole game.
     /// </summary>
     public sealed class HouseLightTests
     {
         private const float Tolerance = 0.001f;
 
-        /// <summary>The sun, 50 downlights and the four ring chandeliers' point lights (rule 3.14).</summary>
-        private const int LightCount = 55;
+        /// <summary>The sun, 26 downlights, the two chimney wall lights and the four ring chandeliers' point lights (rule 3.14).</summary>
+        private const int LightCount = 33;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -33,9 +33,9 @@ namespace Golden.Runtime.Tests.House
         private static IEnumerable<(string Name, Vector3 Position)> Downlights()
         {
             var index = 1;
-            foreach (var z in new[] { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f })
+            foreach (var z in new[] { -6.858f, -3.5052f, -0.1524f, 3.2004f })
             {
-                foreach (var x in new[] { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f })
+                foreach (var x in new[] { -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f })
                 {
                     yield return ($"GreatRoomDownlight{index++:00}", new Vector3(x, 6.076f, z));
                 }
@@ -50,7 +50,8 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House");
             var expected = Downlights().ToList();
-            Assert.AreEqual(50, expected.Count);
+            Assert.AreEqual(26, expected.Count);
+            Assert.IsNull(GameObject.Find("/Lighting/GreatRoomDownlight25"), "the Great Room has only 24 downlights");
             Assert.IsNull(GameObject.Find("/Lighting/EntryDownlight"), "the single entry downlight is gone");
             foreach (var (name, position) in expected)
             {
@@ -73,6 +74,48 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(ShadowCastingMode.Off, renderer.shadowCastingMode, $"{name} trim casts a shadow");
                 Assert.AreEqual("HouseEmissive", renderer.sharedMaterial.name, $"{name} trim material");
                 Assert.IsTrue(renderer.sharedMaterial.IsKeywordEnabled("_EMISSION"), $"{name} trim does not glow");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheChimneyWallLightsHangBesideTheChimneyAndShineDown()
+        {
+            yield return _player.Load("House");
+            foreach (var (name, position) in new[]
+            {
+                ("ChimneyLightWest", new Vector3(-2.0f, 3.6576f, 5.3864f)),
+                ("ChimneyLightEast", new Vector3(2.0f, 3.6576f, 5.3864f)),
+            })
+            {
+                var fixture = GameObject.Find("/Lighting/" + name);
+                Assert.IsNotNull(fixture, $"the house has no Lighting/{name}");
+                Assert.Less(Vector3.Distance(position, fixture.transform.position), Tolerance, $"{name} at {fixture.transform.position}");
+
+                var body = fixture.transform.Find("Body");
+                Assert.IsNotNull(body, $"{name} has no Body");
+                Assert.AreEqual("Frame", body.GetComponent<Renderer>().sharedMaterial.name, $"{name} body material");
+                var bounds = body.GetComponent<Renderer>().bounds;
+                Assert.AreEqual(0.15f, bounds.size.x, 0.01f, $"{name} width");
+                Assert.AreEqual(0.3f, bounds.size.y, 0.01f, $"{name} height");
+                Assert.AreEqual(0.2f, bounds.size.z, 0.01f, $"{name} depth");
+                Assert.AreEqual(5.4864f, bounds.max.z, 0.01f, $"{name} does not sit against the north wall");
+
+                var disc = fixture.transform.Find("Disc");
+                Assert.IsNotNull(disc, $"{name} has no Disc");
+                var discRenderer = disc.GetComponent<Renderer>();
+                Assert.AreEqual("HouseEmissive", discRenderer.sharedMaterial.name, $"{name} disc material");
+                Assert.IsTrue(discRenderer.sharedMaterial.IsKeywordEnabled("_EMISSION"), $"{name} disc does not glow");
+                Assert.Less(discRenderer.bounds.max.y, bounds.min.y + 0.005f, $"{name} disc is not on the underside");
+
+                var light = fixture.GetComponentInChildren<Light>();
+                Assert.IsNotNull(light, $"{name} has no Light");
+                Assert.AreEqual(LightType.Spot, light.type, name);
+                Assert.Less(Vector3.Angle(Vector3.down, light.transform.forward), 0.1f, $"{name} does not point straight down");
+                Assert.AreEqual(80f, light.spotAngle, Tolerance, $"{name} spot angle");
+                Assert.AreEqual(50f, light.innerSpotAngle, Tolerance, $"{name} inner angle");
+                Assert.AreEqual(6f, light.range, Tolerance, $"{name} range");
+                Assert.AreEqual(5f, light.intensity, Tolerance, $"{name} intensity");
+                Assert.AreEqual(LightShadows.None, light.shadows, $"{name} shadows");
             }
         }
 
@@ -128,7 +171,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House");
             var lights = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Light>(true)).ToArray();
-            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 50 downlights and 4 ring chandelier lights");
+            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 26 downlights, 2 chimney wall lights and 4 ring chandelier lights");
             var before = lights.Select(l => (l.enabled, l.intensity, l.color)).ToList();
 
             yield return PlayerTestSupport.Hold(3f, _ => { });

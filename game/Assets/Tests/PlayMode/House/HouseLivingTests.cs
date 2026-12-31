@@ -17,40 +17,44 @@ namespace Golden.Runtime.Tests.House
         private const float Tolerance = 0.001f;
         private const float AngleTolerance = 0.1f;
 
-        /// <summary>The stools' south faces: z -1.75 less half of 0.35 (rule 3.13.5).</summary>
-        private const float StoolSouth = -1.925f;
+        /// <summary>The stools' south faces: z -4.3 less half of 0.5 (rule 3.13.5).</summary>
+        private const float StoolSouth = -4.3f - 0.25f;
+
+        /// <summary>Half the gap between <c>Stool2</c> and <c>Stool3</c> on x 0: x 0.4 less half of 0.5.</summary>
+        private const float StoolHalfGap = 0.15f;
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
 
         /// <summary>
         /// Every piece of rule 3.13: its name, kind, position, yaw, collider size and part names. Every prefab's front faces local -z,
-        /// so the couches facing north, east and west have yaws 180, -90 and 90.
+        /// so the couches (<c>LivingCouch</c>) facing north, east and west have yaws 180, -90 and 90.
         /// </summary>
         private static (string Name, FurnitureKind Kind, Vector3 Position, float Yaw, Vector3 Size, string[] Parts)[] Pieces()
         {
-            var couch = new Vector3(2.2f, 0.9f, 0.9f);
+            var couch = new Vector3(3.3f, 0.9f, 1.35f);
             var couchParts = new[] { "Seat", "Back", "ArmLeft", "ArmRight" };
-            var endTable = new Vector3(0.6f, 0.55f, 0.6f);
-            var lamp = new Vector3(0.3f, 0.65f, 0.3f);
+            var endTable = new Vector3(0.9f, 0.55f, 0.9f);
+            var lamp = new Vector3(0.45f, 0.975f, 0.45f);
             var lampParts = new[] { "Base", "Stem", "Shade" };
-            var stool = new Vector3(0.35f, 0.6604f, 0.35f);
+            var stool = new Vector3(0.5f, 0.6604f, 0.5f);
             var stoolParts = new[] { "Seat", "Leg", "Leg", "Leg", "Leg" };
             var tableParts = new[] { "Top", "Leg", "Leg", "Leg", "Leg" };
             return new[]
             {
-                ("CouchSouth", FurnitureKind.COUCH, new Vector3(0f, 0f, -0.6f), 180f, couch, couchParts),
-                ("CouchWest", FurnitureKind.COUCH, new Vector3(-1.55f, 0f, 0.95f), -90f, couch, couchParts),
-                ("CouchEast", FurnitureKind.COUCH, new Vector3(1.55f, 0f, 0.95f), 90f, couch, couchParts),
-                ("EndTableWest", FurnitureKind.END_TABLE, new Vector3(-1.55f, 0f, -0.6f), 0f, endTable, tableParts),
-                ("EndTableEast", FurnitureKind.END_TABLE, new Vector3(1.55f, 0f, -0.6f), 0f, endTable, tableParts),
-                ("LampWest", FurnitureKind.LAMP, new Vector3(-1.55f, 0.55f, -0.6f), 0f, lamp, lampParts),
-                ("LampEast", FurnitureKind.LAMP, new Vector3(1.55f, 0.55f, -0.6f), 0f, lamp, lampParts),
-                ("CoffeeTable", FurnitureKind.COFFEE_TABLE, new Vector3(0f, 0f, 0.95f), 0f, new Vector3(1.0668f, 0.425f, 1.0668f), tableParts),
-                ("LongTable", FurnitureKind.LONG_TABLE, new Vector3(0f, 0f, -1.3f), 0f, new Vector3(2.2f, 0.9144f, 0.4f), tableParts),
-                ("Stool1", FurnitureKind.STOOL, new Vector3(-0.7f, 0f, -1.75f), 0f, stool, stoolParts),
-                ("Stool2", FurnitureKind.STOOL, new Vector3(0f, 0f, -1.75f), 0f, stool, stoolParts),
-                ("Stool3", FurnitureKind.STOOL, new Vector3(0.7f, 0f, -1.75f), 0f, stool, stoolParts),
+                ("CouchSouth", FurnitureKind.COUCH, new Vector3(0f, 0f, -2.4f), 180f, couch, couchParts),
+                ("CouchWest", FurnitureKind.COUCH, new Vector3(-2.7f, 0f, 0.2f), -90f, couch, couchParts),
+                ("CouchEast", FurnitureKind.COUCH, new Vector3(2.7f, 0f, 0.2f), 90f, couch, couchParts),
+                ("EndTableWest", FurnitureKind.END_TABLE, new Vector3(-2.7f, 0f, -2.4f), 0f, endTable, tableParts),
+                ("EndTableEast", FurnitureKind.END_TABLE, new Vector3(2.7f, 0f, -2.4f), 0f, endTable, tableParts),
+                ("LampWest", FurnitureKind.LAMP, new Vector3(-2.7f, 0.55f, -2.4f), 0f, lamp, lampParts),
+                ("LampEast", FurnitureKind.LAMP, new Vector3(2.7f, 0.55f, -2.4f), 0f, lamp, lampParts),
+                ("CoffeeTable", FurnitureKind.COFFEE_TABLE, new Vector3(0f, 0f, 0.2f), 0f, new Vector3(1.6f, 0.425f, 1.6f), tableParts),
+                ("LongTable", FurnitureKind.LONG_TABLE, new Vector3(0f, 0f, -3.675f), 0f, new Vector3(3.3f, 0.9144f, 0.6f), tableParts),
+                ("Stool1", FurnitureKind.STOOL, new Vector3(-1.2f, 0f, -4.3f), 0f, stool, stoolParts),
+                ("Stool2", FurnitureKind.STOOL, new Vector3(-0.4f, 0f, -4.3f), 0f, stool, stoolParts),
+                ("Stool3", FurnitureKind.STOOL, new Vector3(0.4f, 0f, -4.3f), 0f, stool, stoolParts),
+                ("Stool4", FurnitureKind.STOOL, new Vector3(1.2f, 0f, -4.3f), 0f, stool, stoolParts),
             };
         }
 
@@ -156,7 +160,10 @@ namespace Golden.Runtime.Tests.House
 
             var position = _player.Motor.transform.position;
             var radius = _player.Motor.GetComponent<CharacterController>().radius;
-            Assert.Less(position.z, StoolSouth - (radius * 0.9f), $"the player went into the stools: {position}");
+
+            // On x 0 the capsule meets the corners of Stool2 and Stool3 either side of their gap, so it stops short of a full radius.
+            var cornerReach = Mathf.Sqrt((radius * radius) - (StoolHalfGap * StoolHalfGap));
+            Assert.Less(position.z, StoolSouth - (cornerReach * 0.9f), $"the player went into the stools: {position}");
             Assert.Greater(position.z, StoolSouth - radius - 0.1f, $"the player did not reach the stools: {position}");
             Assert.Less(position.y, 0.1f, $"the player climbed a stool: {position}");
         }

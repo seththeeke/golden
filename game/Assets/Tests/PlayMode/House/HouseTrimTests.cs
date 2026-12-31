@@ -25,8 +25,9 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.2.
         private const float Ceiling = 6.096f;
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
         private const float EntryHalfX = 1.9812f;
         private const float EntryNorthZ = -9.144f;
         private const float EntrySouthZ = -12.4968f;
@@ -35,15 +36,15 @@ namespace Golden.Runtime.Tests.House
         private const float FrontHalfWidth = 1.2192f;
 
         // Rule 3.4.5: the fireplace base's and the chimney's half widths.
-        private const float FireplaceBaseHalfWidth = 1.8288f;
-        private const float ChimneyHalfWidth = 0.9144f;
+        private const float FireplaceBaseHalfWidth = 2.3774f;
+        private const float ChimneyHalfWidth = 1.1887f;
 
         // Rule 3.11: each door's casing reaches 0.4572 + 0.08 m from its center along the wall.
         private const float CasingHalfWidth = 0.5372f;
-        private const float KitchenZ = -0.8f;
-        private const float WestHallZ = 5.5f;
-        private const float MasterBedroomZ = -2.6f;
-        private const float EastHallZ = 6.1f;
+        private const float KitchenZ = -2.47f;
+        private const float WestHallZ = 2.57f;
+        private const float MasterBedroomZ = -3.91f;
+        private const float EastHallZ = 3.05f;
 
         /// <summary>
         /// Every run of rules 3.9.4 and 3.11.3: along x (a wall at fixed z) or along z (a wall at fixed x), the wall face, the inward sign
@@ -53,22 +54,22 @@ namespace Golden.Runtime.Tests.House
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, TrimKind Kind, string Room, bool AlongX, float Face, float Inward, float From, float To)[] Runs =
         {
-            ("GreatRoomBaseboardWest1", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, -GreatHalfZ, KitchenZ - CasingHalfWidth),
+            ("GreatRoomBaseboardWest1", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, GreatSouthZ, KitchenZ - CasingHalfWidth),
             ("GreatRoomBaseboardWest2", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, KitchenZ + CasingHalfWidth, WestHallZ - CasingHalfWidth),
-            ("GreatRoomBaseboardWest3", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, WestHallZ + CasingHalfWidth, GreatHalfZ),
-            ("GreatRoomCrownWest", TrimKind.CROWN, GreatRoom, false, -GreatHalfX, 1f, -GreatHalfZ, GreatHalfZ),
-            ("GreatRoomBaseboardEast1", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, -GreatHalfZ, MasterBedroomZ - CasingHalfWidth),
+            ("GreatRoomBaseboardWest3", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, WestHallZ + CasingHalfWidth, GreatNorthZ),
+            ("GreatRoomCrownWest", TrimKind.CROWN, GreatRoom, false, -GreatHalfX, 1f, GreatSouthZ, GreatNorthZ),
+            ("GreatRoomBaseboardEast1", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, GreatSouthZ, MasterBedroomZ - CasingHalfWidth),
             ("GreatRoomBaseboardEast2", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, MasterBedroomZ + CasingHalfWidth, EastHallZ - CasingHalfWidth),
-            ("GreatRoomBaseboardEast3", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, EastHallZ + CasingHalfWidth, GreatHalfZ),
-            ("GreatRoomCrownEast", TrimKind.CROWN, GreatRoom, false, GreatHalfX, -1f, -GreatHalfZ, GreatHalfZ),
-            ("GreatRoomBaseboardNorth1", TrimKind.BASEBOARD, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, -FireplaceBaseHalfWidth),
-            ("GreatRoomBaseboardNorth2", TrimKind.BASEBOARD, GreatRoom, true, GreatHalfZ, -1f, FireplaceBaseHalfWidth, GreatHalfX),
-            ("GreatRoomCrownNorth1", TrimKind.CROWN, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, -ChimneyHalfWidth),
-            ("GreatRoomCrownNorth2", TrimKind.CROWN, GreatRoom, true, GreatHalfZ, -1f, ChimneyHalfWidth, GreatHalfX),
-            ("GreatRoomBaseboardSouth1", TrimKind.BASEBOARD, GreatRoom, true, -GreatHalfZ, 1f, -GreatHalfX, -EntryHalfX),
-            ("GreatRoomCrownSouth1", TrimKind.CROWN, GreatRoom, true, -GreatHalfZ, 1f, -GreatHalfX, -EntryHalfX),
-            ("GreatRoomBaseboardSouth2", TrimKind.BASEBOARD, GreatRoom, true, -GreatHalfZ, 1f, EntryHalfX, GreatHalfX),
-            ("GreatRoomCrownSouth2", TrimKind.CROWN, GreatRoom, true, -GreatHalfZ, 1f, EntryHalfX, GreatHalfX),
+            ("GreatRoomBaseboardEast3", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, EastHallZ + CasingHalfWidth, GreatNorthZ),
+            ("GreatRoomCrownEast", TrimKind.CROWN, GreatRoom, false, GreatHalfX, -1f, GreatSouthZ, GreatNorthZ),
+            ("GreatRoomBaseboardNorth1", TrimKind.BASEBOARD, GreatRoom, true, GreatNorthZ, -1f, -GreatHalfX, -FireplaceBaseHalfWidth),
+            ("GreatRoomBaseboardNorth2", TrimKind.BASEBOARD, GreatRoom, true, GreatNorthZ, -1f, FireplaceBaseHalfWidth, GreatHalfX),
+            ("GreatRoomCrownNorth1", TrimKind.CROWN, GreatRoom, true, GreatNorthZ, -1f, -GreatHalfX, -ChimneyHalfWidth),
+            ("GreatRoomCrownNorth2", TrimKind.CROWN, GreatRoom, true, GreatNorthZ, -1f, ChimneyHalfWidth, GreatHalfX),
+            ("GreatRoomBaseboardSouth1", TrimKind.BASEBOARD, GreatRoom, true, GreatSouthZ, 1f, -GreatHalfX, -EntryHalfX),
+            ("GreatRoomCrownSouth1", TrimKind.CROWN, GreatRoom, true, GreatSouthZ, 1f, -GreatHalfX, -EntryHalfX),
+            ("GreatRoomBaseboardSouth2", TrimKind.BASEBOARD, GreatRoom, true, GreatSouthZ, 1f, EntryHalfX, GreatHalfX),
+            ("GreatRoomCrownSouth2", TrimKind.CROWN, GreatRoom, true, GreatSouthZ, 1f, EntryHalfX, GreatHalfX),
             ("EntryBaseboardWest", TrimKind.BASEBOARD, Entry, false, -EntryHalfX, 1f, EntrySouthZ, EntryNorthZ),
             ("EntryCrownWest", TrimKind.CROWN, Entry, false, -EntryHalfX, 1f, EntrySouthZ, EntryNorthZ),
             ("EntryBaseboardEast", TrimKind.BASEBOARD, Entry, false, EntryHalfX, -1f, EntrySouthZ, EntryNorthZ),
@@ -77,6 +78,11 @@ namespace Golden.Runtime.Tests.House
             ("EntryBaseboardFront2", TrimKind.BASEBOARD, Entry, true, EntrySouthZ, 1f, FrontHalfWidth, EntryHalfX),
             ("EntryCrownFront", TrimKind.CROWN, Entry, true, EntrySouthZ, 1f, -EntryHalfX, EntryHalfX),
         };
+
+        // The walking comparison's lanes: open floor, and 0.368 m from the west wall's face (the player's radius is 0.35 m).
+        private const float OpenLaneX = 7.5f;
+        private const float WallLaneX = -10.3f;
+        private const float LaneStartZ = -8f;
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -158,26 +164,28 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingAlongTheWestWallIsNotSlowedByTheBaseboard()
         {
+            // Both lanes are clear of furniture: x 7.5 is open floor, and the dining chairs stop at x -8.13, west of which only the
+            // baseboard lies along the wall.
             yield return _player.Load(Scene);
             var open = 0f;
-            yield return WalkNorth(new Vector3(9f, 0f, -6f), d => open = d);
+            yield return WalkNorth(new Vector3(OpenLaneX, 0f, LaneStartZ), d => open = d);
             var alongWall = 0f;
-            yield return WalkNorth(new Vector3(-13f, 0f, -6f), d => alongWall = d);
+            yield return WalkNorth(new Vector3(WallLaneX, 0f, LaneStartZ), d => alongWall = d);
 
-            Assert.Greater(open, 10f, $"the open-floor walk covered only {open} m");
+            Assert.Greater(open, 9f, $"the open-floor walk covered only {open} m");
             Assert.AreEqual(open, alongWall, open * 0.02f, "walking along the west wall is slower than on open floor");
-            Assert.AreEqual(-13f, _player.Motor.transform.position.x, 0.05f, "the player drifted off the wall");
+            Assert.AreEqual(WallLaneX, _player.Motor.transform.position.x, 0.05f, "the player drifted off the wall");
         }
 
         /// <summary>Settles at <paramref name="start"/>, holds W facing north for 3 s and reports the distance travelled north.</summary>
         private IEnumerator WalkNorth(Vector3 start, System.Action<float> distance)
         {
             yield return _player.Settle(start);
-            _player.Look.LookAt(new Vector3(start.x, EyeHeight, GreatHalfZ));
+            _player.Look.LookAt(new Vector3(start.x, EyeHeight, GreatNorthZ));
             yield return null;
             var from = _player.Motor.transform.position.z;
             Press(_keyboard.wKey);
-            yield return PlayerTestSupport.Hold(3f, _ => { });
+            yield return PlayerTestSupport.Hold(2.5f, _ => { });
             Release(_keyboard.wKey);
             distance(_player.Motor.transform.position.z - from);
         }

@@ -22,17 +22,18 @@ namespace Golden.Runtime.Tests.House
         // Rule 3.2 and rule 3.14.6.
         private const float Ceiling = 6.096f;
         private const float RingDrop = 2.4f;
-        private const int BulbCount = 12;
+        private const float RingRadius = 1.8f;
+        private const int BulbCount = 24;
 
         /// <summary>Every piece of rules 3.14.5 to 3.14.8: its name, kind, room, root position and whether it stands on the floor.</summary>
         private static (string Name, DecorKind Kind, string Room, Vector3 Position, bool Standing)[] Pieces() => new[]
         {
             ("EntryChandelier", DecorKind.CHANDELIER, Entry, new Vector3(0f, Ceiling, -10.8204f), false),
-            ("RingChandelier1", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-6.7056f, Ceiling, -3.048f), false),
-            ("RingChandelier2", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.7056f, Ceiling, -3.048f), false),
-            ("RingChandelier3", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-6.7056f, Ceiling, 3.048f), false),
-            ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.7056f, Ceiling, 3.048f), false),
-            ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.25f, 0f, 8.3f), true),
+            ("RingChandelier1", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.0f, Ceiling, -0.6f), false),
+            ("RingChandelier2", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(0f, Ceiling, -0.6f), false),
+            ("RingChandelier3", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.6f, Ceiling, -5.0f), false),
+            ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.6f, Ceiling, 1.6f), false),
+            ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.95f, 0f, 4.6f), true),
             ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-2.8f, 0f, -8.2f), true),
         };
 
@@ -141,8 +142,8 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(1, lights.Length, $"{name} holds {lights.Length} lights");
                 var light = lights[0];
                 Assert.AreEqual(LightType.Point, light.type, name);
-                Assert.AreEqual(8f, light.range, Tolerance, name);
-                Assert.AreEqual(3f, light.intensity, Tolerance, name);
+                Assert.AreEqual(10f, light.range, Tolerance, name);
+                Assert.AreEqual(4f, light.intensity, Tolerance, name);
                 Assert.AreEqual(LightShadows.None, light.shadows, name);
                 var center = piece.transform.position + (Vector3.down * RingDrop);
                 Assert.AreEqual(0f, Vector3.Distance(center, light.transform.position), Tolerance, $"{name}'s light at {light.transform.position}");
@@ -158,14 +159,23 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             foreach (var name in Rings)
             {
-                var bulbs = Piece(name).GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Bulb")).ToArray();
+                var piece = Piece(name);
+                var bulbs = piece.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Bulb")).ToArray();
                 Assert.AreEqual(BulbCount, bulbs.Length, $"{name}'s bulbs");
                 foreach (var bulb in bulbs)
                 {
                     Assert.IsTrue(bulb.sharedMaterial.IsKeywordEnabled("_EMISSION"), $"{name}'s {bulb.name} does not glow");
                     Assert.AreEqual(ShadowCastingMode.Off, bulb.shadowCastingMode, $"{name}'s {bulb.name} casts a shadow");
                     Assert.AreEqual(Ceiling - RingDrop, bulb.bounds.center.y, 0.1f, $"{name}'s {bulb.name} is not on the ring");
+                    var offset = bulb.bounds.center - piece.transform.position;
+                    Assert.AreEqual(RingRadius, new Vector2(offset.x, offset.z).magnitude, 0.01f, $"{name}'s {bulb.name} is not on a 3.6 m ring");
                 }
+
+                // The ring's bars reach out to the 1.8 m radius.
+                var segments = piece.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Ring")).ToArray();
+                Assert.Greater(segments.Length, 0, $"{name} has no ring");
+                var reach = segments.Max(r => Mathf.Max(Mathf.Abs(r.bounds.max.x - piece.transform.position.x), Mathf.Abs(r.bounds.min.x - piece.transform.position.x)));
+                Assert.AreEqual(RingRadius, reach, 0.05f, $"{name}'s ring reaches {reach} m from its center");
             }
 
             var entry = Piece("EntryChandelier");

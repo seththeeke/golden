@@ -33,9 +33,10 @@ namespace Golden.Editor
         private const float Wall = 0.2f;
         private const float Height = 6.096f;
 
-        // Rule 3.2: the Great Room, 88 by 60 ft, centered on the origin; the entry, 13 by 11 ft, south of it; both 20 ft high.
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        // Rule 3.2: the Great Room, 70 by 48 ft, centered on x 0 from z -9.144 to 5.4864; the entry, 13 by 11 ft, south of it; both 20 ft high.
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
         private const float EntryHalfX = 1.9812f;
         private const float EntrySouthZ = -12.4968f;
 
@@ -75,6 +76,7 @@ namespace Golden.Editor
             BuildEntry(house.transform, grid, wall);
             HouseFurniture.Build(scene);
             HouseLiving.Build(scene);
+            HouseDining.Build(scene);
             HouseTrim.Build(scene);
 
             var lighting = PlaygroundBuilder.BuildSun(scene);
@@ -100,14 +102,15 @@ namespace Golden.Editor
             var room = new GameObject("GreatRoom").transform;
             room.SetParent(house, false);
             var outerX = GreatHalfX + Wall;
-            var outerZ = GreatHalfZ + Wall;
-            Slab(room, "Floor", -outerX, outerX, -Wall, 0f, -outerZ, outerZ, grid, false);
-            Slab(room, "Ceiling", -outerX, outerX, Height, Height + Wall, -outerZ, outerZ, wall, true);
+            var outerSouth = GreatSouthZ - Wall;
+            var outerNorth = GreatNorthZ + Wall;
+            Slab(room, "Floor", -outerX, outerX, -Wall, 0f, outerSouth, outerNorth, grid, false);
+            Slab(room, "Ceiling", -outerX, outerX, Height, Height + Wall, outerSouth, outerNorth, wall, true);
             HouseSideWalls.Build(room, wall);
 
             // Rule 3.2.2: the south wall is open over the entry's width from floor to ceiling.
-            Slab(room, "WallSouthWest", -outerX, -EntryHalfX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
-            Slab(room, "WallSouthEast", EntryHalfX, outerX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
+            Slab(room, "WallSouthWest", -outerX, -EntryHalfX, 0f, Height, outerSouth, GreatSouthZ, wall, true);
+            Slab(room, "WallSouthEast", EntryHalfX, outerX, 0f, Height, outerSouth, GreatSouthZ, wall, true);
 
             HouseNorthWall.Build(room, wall);
         }
@@ -119,7 +122,7 @@ namespace Golden.Editor
             entry.SetParent(house, false);
             var outerX = EntryHalfX + Wall;
             var outerSouth = EntrySouthZ - Wall;
-            var north = -GreatHalfZ - Wall;
+            var north = GreatSouthZ - Wall;
             Slab(entry, "Floor", -outerX, outerX, -Wall, 0f, outerSouth, north, grid, false);
             Slab(entry, "Ceiling", -outerX, outerX, Height, Height + Wall, outerSouth, north, wall, true);
             Slab(entry, "WallWest", -outerX, -EntryHalfX, 0f, Height, outerSouth, north, wall, true);

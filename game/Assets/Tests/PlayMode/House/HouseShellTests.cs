@@ -20,8 +20,9 @@ namespace Golden.Runtime.Tests.House
         private const float RayLength = 100f;
 
         // Rule 3.2.
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
         private const float Height = 6.096f;
         private const float EntryHalfX = 1.9812f;
         private const float EntrySouthZ = -12.4968f;
@@ -33,6 +34,9 @@ namespace Golden.Runtime.Tests.House
         private const float FrontDoorFace = -12.5568f;
 
         private static readonly Vector3 EntryCenter = new Vector3(0f, EyeHeight, -10.8204f);
+
+        /// <summary>A point in the Great Room's south half, clear of the living room, the dining set, the stations and the doors.</summary>
+        private static readonly Vector3 GreatRoomProbe = new Vector3(0f, EyeHeight, -5.5f);
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -80,12 +84,12 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator EachRoomsWallsAndCeilingSitAtItsInteriorBounds()
         {
             yield return _player.Load(Scene);
-            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.right, GreatHalfX, p => p.x, "Great Room east wall");
-            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.left, -GreatHalfX, p => p.x, "Great Room west wall");
-            AssertHit(new Vector3(3.5f, EyeHeight, 0f), Vector3.forward, GreatHalfZ, p => p.z, "Great Room north wall beside the fireplace");
-            AssertHit(new Vector3(3f, EyeHeight, 0f), Vector3.back, -GreatHalfZ, p => p.z, "Great Room south wall");
-            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.up, Height, p => p.y, "Great Room ceiling");
-            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.down, 0f, p => p.y, "Great Room floor");
+            AssertHit(GreatRoomProbe, Vector3.right, GreatHalfX, p => p.x, "Great Room east wall");
+            AssertHit(GreatRoomProbe, Vector3.left, -GreatHalfX, p => p.x, "Great Room west wall");
+            AssertHit(new Vector3(3.1f, EyeHeight, 0f), Vector3.forward, GreatNorthZ, p => p.z, "Great Room north wall beside the fireplace");
+            AssertHit(new Vector3(4f, EyeHeight, -5.5f), Vector3.back, GreatSouthZ, p => p.z, "Great Room south wall");
+            AssertHit(GreatRoomProbe, Vector3.up, Height, p => p.y, "Great Room ceiling");
+            AssertHit(GreatRoomProbe, Vector3.down, 0f, p => p.y, "Great Room floor");
 
             AssertHit(EntryCenter, Vector3.right, EntryHalfX, p => p.x, "entry east wall");
             AssertHit(EntryCenter, Vector3.left, -EntryHalfX, p => p.x, "entry west wall");
@@ -98,11 +102,12 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator TheEntryOpensIntoTheGreatRoomWithNothingBetween()
         {
             yield return _player.Load(Scene);
-            var origin = new Vector3(1f, 4f, -10.8204f);
+            // x 1.5 passes east of the chimney (x -1.1887 to 1.1887) and meets the north wall's solid center.
+            var origin = new Vector3(1.5f, 4f, -10.8204f);
             var hits = Physics.RaycastAll(origin, Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
-                Assert.GreaterOrEqual(hit.point.z, GreatHalfZ - Tolerance, $"the ray north from the entry hit {hit.collider.name} at {hit.point}");
+                Assert.GreaterOrEqual(hit.point.z, GreatNorthZ - Tolerance, $"the ray north from the entry hit {hit.collider.name} at {hit.point}");
             }
         }
 
@@ -112,8 +117,8 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             yield return Walk(_keyboard.wKey, 3f);
             var position = _player.Motor.transform.position;
-            Assert.Greater(position.z, -GreatHalfZ, $"the player did not reach the Great Room: {position}");
-            Assert.Less(position.z, GreatHalfZ, $"the player left the Great Room: {position}");
+            Assert.Greater(position.z, GreatSouthZ, $"the player did not reach the Great Room: {position}");
+            Assert.Less(position.z, GreatNorthZ, $"the player left the Great Room: {position}");
         }
 
         [UnityTest]
@@ -132,10 +137,10 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             var cases = new[]
             {
-                (Start: new Vector3(10f, 0f, 0f), Toward: new Vector3(GreatHalfX, EyeHeight, 0f)),
-                (Start: new Vector3(-10f, 0f, 0f), Toward: new Vector3(-GreatHalfX, EyeHeight, 0f)),
-                (Start: new Vector3(0f, 0f, 6f), Toward: new Vector3(0f, EyeHeight, GreatHalfZ)),
-                (Start: new Vector3(5f, 0f, -6f), Toward: new Vector3(5f, EyeHeight, -GreatHalfZ)),
+                (Start: new Vector3(8f, 0f, -5.5f), Toward: new Vector3(GreatHalfX, EyeHeight, -5.5f)),
+                (Start: new Vector3(-8f, 0f, -5.5f), Toward: new Vector3(-GreatHalfX, EyeHeight, -5.5f)),
+                (Start: new Vector3(-3f, 0f, 3f), Toward: new Vector3(-3f, EyeHeight, GreatNorthZ)),
+                (Start: new Vector3(5f, 0f, -6f), Toward: new Vector3(5f, EyeHeight, GreatSouthZ)),
             };
 
             foreach (var (start, toward) in cases)
@@ -146,7 +151,8 @@ namespace Golden.Runtime.Tests.House
                 yield return Walk(_keyboard.wKey, 2f);
                 var position = _player.Motor.transform.position;
                 Assert.Less(Mathf.Abs(position.x), GreatHalfX, $"walking toward {toward} left the room: {position}");
-                Assert.Less(Mathf.Abs(position.z), GreatHalfZ, $"walking toward {toward} left the room: {position}");
+                Assert.Greater(position.z, GreatSouthZ, $"walking toward {toward} left the room: {position}");
+                Assert.Less(position.z, GreatNorthZ, $"walking toward {toward} left the room: {position}");
             }
         }
 

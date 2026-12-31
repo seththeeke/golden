@@ -16,11 +16,11 @@ namespace Golden.Editor
 
         /// <summary>Rule 3.12.1: the bin, the floor plan's diamond.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly Vector3 BinPosition = new Vector3(-8.03f, 0f, -7.62f);
+        private static readonly Vector3 BinPosition = new Vector3(-6.42f, 0f, -7.93f);
 
         /// <summary>Rule 3.12.1: the pantry, the floor plan's ellipse.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly Vector3 PantryPosition = new Vector3(-10.18f, 0f, -7.66f);
+        private static readonly Vector3 PantryPosition = new Vector3(-8.14f, 0f, -7.96f);
 
         /// <summary>
         /// Replaces <c>Stations</c> and <c>PantryPanel</c> in <paramref name="scene"/>. Both prefabs face their local +z (the pantry's door

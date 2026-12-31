@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Golden.Editor
 {
     /// <summary>
-    /// The house's daylight, recessed lights and bloom (docs/specs/23-house-graybox.md rules 3.7 and 3.10), applied under the
+    /// The house's daylight, recessed lights and bloom (docs/specs/23-house-graybox.md rules 3.7 and 3.10, with the chimney wall lights of rule 3.10.6), applied under the
     /// <c>Lighting</c> root that <c>PlaygroundBuilder.BuildSun</c> returns. Nothing here changes a playground asset.
     /// </summary>
     internal static class HouseLighting
@@ -30,15 +30,30 @@ namespace Golden.Editor
         private const float BloomThreshold = 1.4f;
         private const float BloomIntensity = 0.15f;
 
+        // Rule 3.10.6: the chimney wall lights.
+        private const string FramePath = PlaygroundBuilder.ArtFolder + "/Frame.mat";
+        private const float WallLightX = 2.0f;
+        private const float WallLightY = 3.6576f;
+        private const float WallLightZ = 5.3864f;
+        private const float WallLightWidth = 0.15f;
+        private const float WallLightHeight = 0.3f;
+        private const float WallLightDepth = 0.2f;
+        private const float WallLightDisc = 0.12f;
+        private const float WallLightDiscThickness = 0.01f;
+        private const float WallLightSpotAngle = 80f;
+        private const float WallLightInnerSpotAngle = 50f;
+        private const float WallLightRange = 6f;
+        private const float WallLightIntensity = 5f;
+
         /// <summary>Rule 3.7.1: the Great Room's rows, south first.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] Rows = { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f };
+        private static readonly float[] Rows = { -6.858f, -3.5052f, -0.1524f, 3.2004f };
 
         /// <summary>Rule 3.7.1: the Great Room's columns, west first.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] Columns = { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f };
+        private static readonly float[] Columns = { -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f };
 
-        /// <summary>Sets the sun, adds the 50 downlights and points the volume at <c>HouseVolume.asset</c>.</summary>
+        /// <summary>Sets the sun, adds the 26 downlights and the two chimney wall lights, and points the volume at <c>HouseVolume.asset</c>.</summary>
         internal static void Build(Transform lighting)
         {
             var sun = lighting.Find("Sun");
@@ -70,6 +85,16 @@ namespace Golden.Editor
             Downlight(lighting, "EntryDownlightWest", new Vector3(-1.1f, y, -10.8204f), trim);
             Downlight(lighting, "EntryDownlightEast", new Vector3(1.1f, y, -10.8204f), trim);
 
+            // Rule 3.10.6: the wall lights on each side of the chimney.
+            var frame = AssetDatabase.LoadAssetAtPath<Material>(FramePath);
+            if (frame == null)
+            {
+                throw new System.InvalidOperationException($"{FramePath} is missing; rebuild the playground and the house's materials first.");
+            }
+
+            WallLight(lighting, "ChimneyLightWest", new Vector3(-WallLightX, WallLightY, WallLightZ), frame, trim);
+            WallLight(lighting, "ChimneyLightEast", new Vector3(WallLightX, WallLightY, WallLightZ), frame, trim);
+
             var volume = lighting.Find("Volume");
             if (volume == null)
             {
@@ -88,6 +113,29 @@ namespace Golden.Editor
             spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             spot.spotAngle = SpotAngle;
             spot.innerSpotAngle = InnerSpotAngle;
+        }
+
+        /// <summary>
+        /// A chimney wall light (rule 3.10.6): a <c>Frame.mat</c> box against the north wall, a glowing disc on its underside and a spot light
+        /// below the disc pointing straight down.
+        /// </summary>
+        private static void WallLight(Transform lighting, string name, Vector3 position, Material frame, Material disc)
+        {
+            var fixture = PlaygroundBuilder.Fixture(lighting, name, position);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "Body", fixture, Vector3.zero, new Vector3(WallLightWidth, WallLightHeight, WallLightDepth), frame);
+            var underside = -WallLightHeight / 2f;
+            // A cylinder primitive is 2 units tall, so half the thickness is its y scale.
+            PlaygroundBuilder.Glow(PlaygroundBuilder.Part(
+                PrimitiveType.Cylinder,
+                "Disc",
+                fixture,
+                new Vector3(0f, underside - (WallLightDiscThickness / 2f), 0f),
+                new Vector3(WallLightDisc, WallLightDiscThickness / 2f, WallLightDisc),
+                disc));
+            var spot = PlaygroundBuilder.AddLight(fixture, new Vector3(0f, underside - WallLightDiscThickness, 0f), LightType.Spot, WallLightRange, WallLightIntensity, LightShadows.None);
+            spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            spot.spotAngle = WallLightSpotAngle;
+            spot.innerSpotAngle = WallLightInnerSpotAngle;
         }
 
         /// <summary>

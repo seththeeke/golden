@@ -10,23 +10,23 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8: the carpet, the fireplace painting, the entry mirror and the pictures of rule 3.14.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8: the carpet, the dining rug, the fireplace painting and the pictures of rule 3.14.</summary>
     public sealed class HouseDecorTests : InputTestFixture
     {
         private const string Scene = "House";
         private const float Tolerance = 0.002f;
         private const string GreatRoom = "house-great-room";
-        private const string Entry = "house-entry";
 
         // Rule 3.2.
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
         private const float EntryHalfX = 1.9812f;
 
-        // Rule 3.4.5: the mantel's top and the chimney's face and half width.
+        // Rule 3.4.6: the mantel's top and the chimney's face and half width.
         private const float MantelTop = 2.4384f + 0.0762f;
-        private const float ChimneyFace = 8.7376f;
-        private const float ChimneyHalfWidth = 0.9144f;
+        private const float ChimneyFace = 5.08f;
+        private const float ChimneyHalfWidth = 1.1887f;
 
         // Rule 3.11.2: each door opening's half width and its casing bar.
         private const float DoorHalfWidth = 0.4572f;
@@ -34,24 +34,31 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.14.9.
         private const float Clearance = 0.3f;
-        private const float PictureDepth = 0.03f;
-        private const float PictureCenterY = 1.6f;
+        private const float PictureDepth = 0.04f;
+        private const float PictureCenterY = 1.9f;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
-        /// <summary>Rule 3.14.2 to 3.14.4: each piece's name, kind, room and origin.</summary>
+        /// <summary>Rule 3.14.2 and 3.14.3: each piece's name, kind, room and origin.</summary>
         private static (string Name, DecorKind Kind, string Room, Vector3 Position)[] Pieces() => new[]
         {
-            ("Carpet", DecorKind.CARPET, GreatRoom, new Vector3(0f, 0f, 0.5f)),
+            ("Carpet", DecorKind.CARPET, GreatRoom, new Vector3(0f, 0f, -1.2f)),
+            ("DiningRug", DecorKind.CARPET, GreatRoom, new Vector3(-7.0f, 0f, -0.6f)),
             ("FireplacePainting", DecorKind.PAINTING, GreatRoom, new Vector3(0f, 4.2672f, ChimneyFace)),
-            ("EntryMirror", DecorKind.MIRROR, Entry, new Vector3(EntryHalfX, 0.15f + (1.6764f / 2f), -10.8204f)),
+        };
+
+        /// <summary>Rule 3.14.2: each rug's name, center x and z, and size along x and z.</summary>
+        private static (string Name, float X, float Z, float Width, float Length)[] Rugs() => new[]
+        {
+            ("Carpet", 0f, -1.2f, 7.3152f, 7.3152f),
+            ("DiningRug", -7.0f, -0.6f, 3.6576f, 5.1816f),
         };
 
         /// <summary>Rule 3.11.1: the door centers along z on a Great Room wall.</summary>
         private static float[] DoorsOn(string wall) => wall switch
         {
-            "West" => new[] { -0.8f, 5.5f },
-            "East" => new[] { -2.6f, 6.1f },
+            "West" => new[] { -2.47f, 2.57f },
+            "East" => new[] { -3.91f, 3.05f },
             _ => System.Array.Empty<float>(),
         };
 
@@ -103,16 +110,19 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheCarpetLiesOnTheFloorUnderTheLivingRoom()
+        public IEnumerator EachRugLiesOnTheFloorAtItsSize()
         {
             yield return _player.Load(Scene);
-            var bounds = Bounds(Piece("Carpet"));
-            Assert.AreEqual(0f, bounds.min.y, Tolerance, "carpet bottom");
-            Assert.AreEqual(0.015f, bounds.size.y, Tolerance, "carpet thickness");
-            Assert.AreEqual(6.096f, bounds.size.x, Tolerance, "carpet width");
-            Assert.AreEqual(4.8768f, bounds.size.z, Tolerance, "carpet length");
-            Assert.AreEqual(0f, bounds.center.x, Tolerance, "carpet center x");
-            Assert.AreEqual(0.5f, bounds.center.z, Tolerance, "carpet center z");
+            foreach (var (name, x, z, width, length) in Rugs())
+            {
+                var bounds = Bounds(Piece(name));
+                Assert.AreEqual(0f, bounds.min.y, Tolerance, $"{name} bottom");
+                Assert.AreEqual(0.015f, bounds.size.y, Tolerance, $"{name} thickness");
+                Assert.AreEqual(width, bounds.size.x, Tolerance, $"{name} width");
+                Assert.AreEqual(length, bounds.size.z, Tolerance, $"{name} length");
+                Assert.AreEqual(x, bounds.center.x, Tolerance, $"{name} center x");
+                Assert.AreEqual(z, bounds.center.z, Tolerance, $"{name} center z");
+            }
         }
 
         [UnityTest]
@@ -123,28 +133,13 @@ namespace Golden.Runtime.Tests.House
             var bounds = Bounds(piece);
             Assert.AreEqual(ChimneyFace, bounds.max.z, Tolerance, $"the painting's back is not on the chimney's face: {bounds}");
             Assert.AreEqual(0.05f, bounds.size.z, Tolerance, "painting depth");
-            Assert.AreEqual(1.3716f, bounds.size.x, Tolerance, "painting width");
-            Assert.AreEqual(1.0668f, bounds.size.y, Tolerance, "painting height");
+            Assert.AreEqual(1.8288f, bounds.size.x, Tolerance, "painting width");
+            Assert.AreEqual(1.3716f, bounds.size.y, Tolerance, "painting height");
             Assert.AreEqual(4.2672f, bounds.center.y, Tolerance, "painting center height");
             Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(-ChimneyHalfWidth), "the painting overhangs the chimney's west edge");
             Assert.That(bounds.max.x, Is.LessThanOrEqualTo(ChimneyHalfWidth), "the painting overhangs the chimney's east edge");
             Assert.That(bounds.min.y, Is.GreaterThan(MantelTop), "the painting does not clear the mantel");
             Assert.That(Vector3.Dot(piece.transform.forward, Vector3.back), Is.GreaterThan(0.999f), "the painting does not face south into the room");
-        }
-
-        [UnityTest]
-        public IEnumerator TheMirrorHangsOnTheEntryEastWallOppositeTheBench()
-        {
-            yield return _player.Load(Scene);
-            var piece = Piece("EntryMirror");
-            var bounds = Bounds(piece);
-            Assert.AreEqual(EntryHalfX, bounds.max.x, Tolerance, $"the mirror's back is not on the entry's east wall: {bounds}");
-            Assert.AreEqual(0.04f, bounds.size.x, Tolerance, "mirror depth");
-            Assert.AreEqual(0.6096f, bounds.size.z, Tolerance, "mirror width");
-            Assert.AreEqual(1.6764f, bounds.size.y, Tolerance, "mirror height");
-            Assert.AreEqual(0.15f, bounds.min.y, Tolerance, "mirror bottom");
-            Assert.AreEqual(-10.8204f, bounds.center.z, Tolerance, "mirror center z");
-            Assert.That(Vector3.Dot(piece.transform.forward, Vector3.left), Is.GreaterThan(0.999f), "the mirror does not face west");
         }
 
         [UnityTest]
@@ -169,17 +164,18 @@ namespace Golden.Runtime.Tests.House
                 {
                     "West" => (-GreatHalfX, bounds.min.x, bounds.size.x, Vector3.right),
                     "East" => (GreatHalfX, bounds.max.x, bounds.size.x, Vector3.left),
-                    _ => (-GreatHalfZ, bounds.min.z, bounds.size.z, Vector3.forward),
+                    _ => (GreatSouthZ, bounds.min.z, bounds.size.z, Vector3.forward),
                 };
                 Assert.AreEqual(face, back, Tolerance, $"{name} is not flush on its wall: {bounds}");
                 Assert.AreEqual(PictureDepth, depth, Tolerance, $"{name} depth");
                 Assert.That(Vector3.Dot(picture.transform.forward, inward), Is.GreaterThan(0.999f), $"{name} does not face into the room");
                 Assert.AreEqual(PictureCenterY, bounds.center.y, Tolerance, $"{name} center height");
+                Assert.That(bounds.size.y, Is.InRange(1.2f - Tolerance, 1.8f + Tolerance), $"{name} height");
 
                 var (from, to) = alongZ ? (bounds.min.z, bounds.max.z) : (bounds.min.x, bounds.max.x);
-                Assert.That(to - from, Is.InRange(0.6f - Tolerance, 1.5f + Tolerance), $"{name} width");
-                var end = alongZ ? GreatHalfZ : GreatHalfX;
-                Assert.That(from, Is.GreaterThanOrEqualTo(-end + Clearance - Tolerance), $"{name} is too close to its wall's end");
+                Assert.That(to - from, Is.InRange(1.8f - Tolerance, 3.0f + Tolerance), $"{name} width");
+                var (start, end) = alongZ ? (GreatSouthZ, GreatNorthZ) : (-GreatHalfX, GreatHalfX);
+                Assert.That(from, Is.GreaterThanOrEqualTo(start + Clearance - Tolerance), $"{name} is too close to its wall's end");
                 Assert.That(to, Is.LessThanOrEqualTo(end - Clearance + Tolerance), $"{name} is too close to its wall's end");
 
                 if (!alongZ)

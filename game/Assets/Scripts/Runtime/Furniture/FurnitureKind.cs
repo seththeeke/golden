@@ -35,5 +35,11 @@ namespace Golden.Runtime.Furniture
 
         /// <summary>A counter-height stool (docs/specs/23-house-graybox.md rule 3.13).</summary>
         STOOL,
+
+        /// <summary>A dining table, its length along local z (docs/specs/23-house-graybox.md rule 3.15).</summary>
+        DINING_TABLE,
+
+        /// <summary>A dining chair with a back (docs/specs/23-house-graybox.md rule 3.15).</summary>
+        DINING_CHAIR,
     }
 }

@@ -17,9 +17,10 @@ namespace Golden.Editor
         private const float Wall = 0.2f;
         private const float Height = 6.096f;
 
-        // Rule 3.2: the Great Room's interior half sizes.
-        private const float GreatHalfX = 13.4112f;
-        private const float GreatHalfZ = 9.144f;
+        // Rule 3.2: the Great Room's interior bounds, x -10.668 to 10.668 and z -9.144 to 5.4864.
+        private const float GreatHalfX = 10.668f;
+        private const float GreatSouthZ = -9.144f;
+        private const float GreatNorthZ = 5.4864f;
 
         // Rule 3.11.2: a 3 by 8 ft opening, a 0.05 m leaf, and 0.08 m casing bars 0.02 m proud of the room face.
         internal const float OpeningHalfWidth = 0.4572f;
@@ -41,10 +42,10 @@ namespace Golden.Editor
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static readonly (string Name, float Side, float Z)[] Doors =
         {
-            ("DoorKitchen", -1f, -0.8f),
-            ("DoorWestHall", -1f, 5.5f),
-            ("DoorMasterBedroom", 1f, -2.6f),
-            ("DoorEastHall", 1f, 6.1f),
+            ("DoorKitchen", -1f, -2.47f),
+            ("DoorWestHall", -1f, 2.57f),
+            ("DoorMasterBedroom", 1f, -3.91f),
+            ("DoorEastHall", 1f, 3.05f),
         };
 
         /// <summary>Builds <c>WallWest1..</c>, <c>WallEast1..</c>, their headers and the four doors under <paramref name="greatRoom"/>.</summary>
@@ -60,9 +61,8 @@ namespace Golden.Editor
         private static void BuildWall(Transform room, string name, float side, Material wall, Material door, Material frame)
         {
             var (x0, x1) = side < 0f ? (-GreatHalfX - Wall, -GreatHalfX) : (GreatHalfX, GreatHalfX + Wall);
-            var outerZ = GreatHalfZ + Wall;
             var doors = Doors.Where(d => d.Side * side > 0f).OrderBy(d => d.Z).ToArray();
-            var from = -outerZ;
+            var from = GreatSouthZ - Wall;
             for (var i = 0; i < doors.Length; i++)
             {
                 var z = doors[i].Z;
@@ -71,7 +71,7 @@ namespace Golden.Editor
                 from = z + OpeningHalfWidth;
             }
 
-            Slab(room, $"{name}{doors.Length + 1}", x0, x1, 0f, Height, from, outerZ, wall);
+            Slab(room, $"{name}{doors.Length + 1}", x0, x1, 0f, Height, from, GreatNorthZ + Wall, wall);
             foreach (var (doorName, _, z) in doors)
             {
                 BuildDoor(room, doorName, new Vector3((x0 + x1) / 2f, 0f, z), -side, door, frame);
