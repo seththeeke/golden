@@ -10,10 +10,14 @@ namespace Golden.Editor
 {
     /// <summary>
     /// Builds the house's baseboards and crown molding under the root <c>Trim</c> in every room, and each room shell's
-    /// <see cref="RoomAuthoring"/> (docs/specs/23-house-graybox.md rules 3.9, 3.11.3 and 3.22). Every run is straight, lies on the room
-    /// side of its wall, casts shadows and has no collider; each crown's top sits at its room's ceiling.
+    /// <see cref="RoomAuthoring"/> (docs/specs/23-house-graybox.md rules 3.9, 3.11.3, 3.22 and 3.23.4), the indoor rooms of
+    /// <see cref="HouseRooms.All"/> included. Every run is straight, lies on the room side of its wall, casts shadows and has no collider;
+    /// each crown's top sits at its room's ceiling.
     /// </summary>
-    /// <remarks>Runs after every room's shell is built: <see cref="HouseKitchen.Build"/>, <see cref="HouseMasterSuite.Build"/> and <see cref="HouseMasterBathCloset.Build"/>.</remarks>
+    /// <remarks>
+    /// Runs after every room's shell is built: <see cref="HouseKitchen.Build"/>, <see cref="HouseMasterSuite.Build"/>,
+    /// <see cref="HouseMasterBathCloset.Build"/> and the builders of every plan in <see cref="HouseRooms.All"/>.
+    /// </remarks>
     internal static class HouseTrim
     {
         private const string RootName = "Trim";
@@ -61,6 +65,13 @@ namespace Golden.Editor
 
         // Rule 3.3.1: the front doorway's half width.
         private const float FrontHalfWidth = 1.2192f;
+
+        /// <summary>The shortest run built from a plan; a piece left shorter between a door and a corner is dropped.</summary>
+        private const float MinimumRun = 0.01f;
+
+        /// <summary>The four walls of a plan, in the order their runs are built.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly WallSide[] Sides = { WallSide.SOUTH, WallSide.NORTH, WallSide.WEST, WallSide.EAST };
 
         /// <summary>
         /// Rule 3.22.2: each room's shell under <c>House</c> (also the prefix of its runs' names), id, interior bounds from the floor
@@ -178,7 +189,89 @@ namespace Golden.Editor
             yield return new Span(room, roomId, wall, x, south, x, north, inward, ceiling, TrimKind.CROWN);
         }
 
-        /// <summary>Gives each room shell of <see cref="Rooms"/> its <see cref="RoomAuthoring"/> and replaces the scene's root <c>Trim</c> with every run of <see cref="Spans"/>.</summary>
+        /// <summary>
+        /// Rule 3.23.4: the runs of one indoor plan's four walls, named <c>&lt;Root&gt;Baseboard&lt;Wall&gt;&lt;n&gt;</c> and
+        /// <c>&lt;Root&gt;Crown&lt;Wall&gt;&lt;n&gt;</c> and numbered along the wall from its least coordinate. Both trims skip the plan's open
+        /// spans; the baseboard also breaks at each door gap; the crown sits at the plan's ceiling.
+        /// </summary>
+        private static IEnumerable<Span> PlanSpans(RoomPlan plan)
+        {
+            foreach (var side in Sides)
+            {
+                var alongX = side == WallSide.SOUTH || side == WallSide.NORTH;
+                var start = alongX ? plan.MinX : plan.MinZ;
+                var end = alongX ? plan.MaxX : plan.MaxZ;
+                var face = side switch
+                {
+                    WallSide.SOUTH => plan.MinZ,
+                    WallSide.NORTH => plan.MaxZ,
+                    WallSide.WEST => plan.MinX,
+                    _ => plan.MaxX,
+                };
+                var inward = side switch
+                {
+                    WallSide.SOUTH => Vector3.forward,
+                    WallSide.NORTH => Vector3.back,
+                    WallSide.WEST => Vector3.right,
+                    _ => Vector3.left,
+                };
+                var wall = side switch
+                {
+                    WallSide.SOUTH => "South",
+                    WallSide.NORTH => "North",
+                    WallSide.WEST => "West",
+                    _ => "East",
+                };
+                var open = plan.Open.Where(o => o.Side == side).Select(o => (From: Mathf.Min(o.From, o.To), To: Mathf.Max(o.From, o.To))).ToArray();
+                var doors = plan.Doors.Where(d => d.Side == side).Select(d => (From: d.Center - d.HalfWidth, To: d.Center + d.HalfWidth));
+                var pieces = new[]
+                {
+                    (Kind: TrimKind.BASEBOARD, Pieces: Subtract(start, end, open.Concat(doors))),
+                    (Kind: TrimKind.CROWN, Pieces: Subtract(start, end, open)),
+                };
+                foreach (var (kind, runs) in pieces)
+                {
+                    for (var i = 0; i < runs.Count; i++)
+                    {
+                        var (from, to) = runs[i];
+                        yield return alongX
+                            ? new Span(plan.Root, plan.RoomId, $"{wall}{i + 1}", from, face, to, face, inward, plan.Ceiling, kind)
+                            : new Span(plan.Root, plan.RoomId, $"{wall}{i + 1}", face, from, face, to, inward, plan.Ceiling, kind);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The pieces of <paramref name="start"/> to <paramref name="end"/> left by removing every cut, in order, each at least <see cref="MinimumRun"/> long.</summary>
+        private static List<(float From, float To)> Subtract(float start, float end, IEnumerable<(float From, float To)> cuts)
+        {
+            var pieces = new List<(float From, float To)>();
+            var from = start;
+            foreach (var (cutFrom, cutTo) in cuts.OrderBy(cut => cut.From))
+            {
+                if (Mathf.Min(cutFrom, end) - from >= MinimumRun)
+                {
+                    pieces.Add((from, Mathf.Min(cutFrom, end)));
+                }
+
+                from = Mathf.Max(from, cutTo);
+            }
+
+            if (end - from >= MinimumRun)
+            {
+                pieces.Add((from, end));
+            }
+
+            return pieces;
+        }
+
+        /// <summary>The runs of every indoor plan of <see cref="HouseRooms.All"/>.</summary>
+        private static IEnumerable<Span> AllPlanSpans() => HouseRooms.All.Where(plan => !plan.Outdoors).SelectMany(plan => PlanSpans(plan));
+
+        /// <summary>
+        /// Gives each room shell of <see cref="Rooms"/> and of every indoor plan its <see cref="RoomAuthoring"/> and replaces the scene's
+        /// root <c>Trim</c> with every run of <see cref="Spans"/> and of the plans.
+        /// </summary>
         internal static void Build(Scene scene)
         {
             ConfigureRooms(scene);
@@ -196,7 +289,7 @@ namespace Golden.Editor
             }
 
             var crown = SaveCrown(CrownMesh());
-            foreach (var span in Spans)
+            foreach (var span in Spans.Concat(AllPlanSpans()))
             {
                 foreach (var kind in span.Kinds)
                 {
@@ -213,7 +306,10 @@ namespace Golden.Editor
             }
         }
 
-        /// <summary>Rule 3.22.2: adds or updates the <see cref="RoomAuthoring"/> on each shell of <see cref="Rooms"/> under the root <c>House</c>.</summary>
+        /// <summary>
+        /// Rules 3.22.2 and 3.23.4: adds or updates the <see cref="RoomAuthoring"/> on each shell of <see cref="Rooms"/> and of every indoor
+        /// plan of <see cref="HouseRooms.All"/> under the root <c>House</c>; a plan's open length is the sum of its open spans.
+        /// </summary>
         private static void ConfigureRooms(Scene scene)
         {
             var house = scene.GetRootGameObjects().FirstOrDefault(go => go.name == HouseName);
@@ -224,25 +320,37 @@ namespace Golden.Editor
 
             foreach (var (shellName, roomId, min, max, open) in Rooms)
             {
-                var shell = house.transform.Find(shellName);
-                if (shell == null)
-                {
-                    throw new System.InvalidOperationException($"The house has no {HouseName}/{shellName}; build every room before HouseTrim.");
-                }
-
-                var room = shell.GetComponent<RoomAuthoring>();
-                if (room == null)
-                {
-                    room = shell.gameObject.AddComponent<RoomAuthoring>();
-                }
-
-                var authoring = new SerializedObject(room);
-                authoring.FindProperty("roomId").stringValue = roomId;
-                authoring.FindProperty("interiorMin").vector3Value = min;
-                authoring.FindProperty("interiorMax").vector3Value = max;
-                authoring.FindProperty("openLength").floatValue = open;
-                authoring.ApplyModifiedPropertiesWithoutUndo();
+                ConfigureRoom(house.transform, shellName, roomId, min, max, open);
             }
+
+            foreach (var plan in HouseRooms.All.Where(p => !p.Outdoors))
+            {
+                var open = plan.Open.Sum(span => Mathf.Abs(span.To - span.From));
+                ConfigureRoom(house.transform, plan.Root, plan.RoomId, new Vector3(plan.MinX, 0f, plan.MinZ), new Vector3(plan.MaxX, plan.Ceiling, plan.MaxZ), open);
+            }
+        }
+
+        /// <summary>Adds or updates the <see cref="RoomAuthoring"/> on <c>House/<paramref name="shellName"/></c>, throwing when the shell is missing.</summary>
+        private static void ConfigureRoom(Transform house, string shellName, string roomId, Vector3 min, Vector3 max, float open)
+        {
+            var shell = house.Find(shellName);
+            if (shell == null)
+            {
+                throw new System.InvalidOperationException($"The house has no {HouseName}/{shellName}; build every room before HouseTrim.");
+            }
+
+            var room = shell.GetComponent<RoomAuthoring>();
+            if (room == null)
+            {
+                room = shell.gameObject.AddComponent<RoomAuthoring>();
+            }
+
+            var authoring = new SerializedObject(room);
+            authoring.FindProperty("roomId").stringValue = roomId;
+            authoring.FindProperty("interiorMin").vector3Value = min;
+            authoring.FindProperty("interiorMax").vector3Value = max;
+            authoring.FindProperty("openLength").floatValue = open;
+            authoring.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>A collider-less box against the wall, its bottom on the floor.</summary>

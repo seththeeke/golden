@@ -84,8 +84,15 @@ namespace Golden.Editor
             HouseDecor.Build(scene);
             HouseMasterSuite.Build(scene);
             HouseMasterBathCloset.Build(scene);
+            HouseGarage.Build(scene);
+            HousePool.Build(scene);
+            HouseGameRoom.Build(scene);
+            HouseGym.Build(scene);
+            HouseKids.Build(scene);
+            HouseHalls.Build(scene);
             HouseTrim.Build(scene);
             HouseExterior.Build(scene);
+            HouseGarden.Build(scene);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
             HouseStations.Build(scene);
@@ -227,7 +234,7 @@ namespace Golden.Editor
             so.FindProperty("balanceProfile").objectReferenceValue = balance;
             so.FindProperty("startingCoins").floatValue = 0f;
             var rooms = so.FindProperty("rooms");
-            var entries = new[] { (EntryRoom, "Entry"), (GreatRoom, "Great Room"), (HouseKitchen.Room, "Kitchen"), (HouseMasterSuite.BedroomRoom, "Master Bedroom"), (HouseMasterBathCloset.BathRoom, "Master Bathroom"), (HouseMasterBathCloset.ClosetRoom, "Master Closet") };
+            var entries = new[] { (EntryRoom, "Entry"), (GreatRoom, "Great Room"), (HouseKitchen.Room, "Kitchen"), (HouseMasterSuite.BedroomRoom, "Master Bedroom"), (HouseMasterBathCloset.BathRoom, "Master Bathroom"), (HouseMasterBathCloset.ClosetRoom, "Master Closet") }.Concat(HouseRooms.LevelEntries()).ToArray();
             rooms.arraySize = entries.Length;
             for (var i = 0; i < entries.Length; i++)
             {

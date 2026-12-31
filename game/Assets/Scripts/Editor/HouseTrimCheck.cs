@@ -7,8 +7,10 @@ using UnityEngine.SceneManagement;
 namespace Golden.Editor
 {
     /// <summary>
-    /// The build gate of docs/specs/23-house-graybox.md rule 3.22.3: every room of the level has one <see cref="RoomAuthoring"/>, crown
-    /// molding along 90 % or more of its perimeter and baseboards along 60 % or more, so a room added without trim fails the rebuild.
+    /// The build gate of docs/specs/23-house-graybox.md rule 3.22.3: every indoor room of the level has one <see cref="RoomAuthoring"/>,
+    /// crown molding along 90 % or more of its perimeter and baseboards along 60 % or more, so a room added without trim fails the
+    /// rebuild. A room whose plan in <see cref="HouseRooms.All"/> lies outdoors (rule 3.23.2) has no trim and needs no
+    /// <see cref="RoomAuthoring"/>.
     /// </summary>
     internal static class HouseTrimCheck
     {
@@ -18,14 +20,14 @@ namespace Golden.Editor
         /// <summary>Rule 3.22.3: the least share of a room's perimeter its baseboards cover.</summary>
         internal const float BaseboardMinimum = 0.6f;
 
-        /// <summary>Throws <see cref="System.InvalidOperationException"/> listing every room of <paramref name="level"/> that fails the gate in <paramref name="scene"/>.</summary>
+        /// <summary>Throws <see cref="System.InvalidOperationException"/> listing every indoor room of <paramref name="level"/> that fails the gate in <paramref name="scene"/>.</summary>
         internal static void Validate(Scene scene, LevelConfig level)
         {
             var roots = scene.GetRootGameObjects();
             var rooms = roots.SelectMany(go => go.GetComponentsInChildren<RoomAuthoring>(true)).ToArray();
             var runs = roots.SelectMany(go => go.GetComponentsInChildren<TrimAuthoring>(true)).ToArray();
             var failures = new List<string>();
-            foreach (var entry in level.Rooms)
+            foreach (var entry in level.Rooms.Where(candidate => !HouseRooms.IsOutdoors(candidate.RoomId)))
             {
                 var matches = rooms.Where(room => room.RoomId == entry.RoomId).ToArray();
                 if (matches.Length != 1)

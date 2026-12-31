@@ -49,8 +49,7 @@ namespace Golden.Runtime.Tests.House
         {
             ("NorthWindowWest", -6.7818f, 4.4196f),
             ("NorthWindowEast", 6.7818f, 4.4196f),
-            ("NorthLowWindowWest", -6.7818f, 1.524f),
-            ("NorthLowWindowEast", 6.7818f, 1.524f),
+            // The two low north windows face the game room's south wall (rule 3.23.2), so no sunlight reaches them.
         };
 
         private PlayerTestSupport _player = new PlayerTestSupport();

@@ -99,6 +99,13 @@ namespace Golden.Runtime.Tests.House
         private const float GarageZ = -6.0f;
         private const float KitchenDoorZ = -5.5f;
 
+        // Rules 3.11.2 and 3.23.5: the garage opening, 3 by 8 ft in the 0.2 m west wall, with 0.08 m casings 0.02 m proud of both faces.
+        private const float WallThickness = 0.2f;
+        private const float OpeningHalfWidth = 0.4572f;
+        private const float OpeningHeight = 2.4384f;
+        private const float CasingWidth = 0.08f;
+        private const float CasingDepth = 0.02f;
+
         /// <summary>Rule 3.18.5: the downlights' height and their least distance from every wall.</summary>
         private const float DownlightY = 3.6376f;
         private const float WallClearance = 0.6f;
@@ -233,6 +240,31 @@ namespace Golden.Runtime.Tests.House
             Assert.LessOrEqual(bounds.max.y, Height + Tolerance, $"{name} reaches over the ceiling: {bounds}");
         }
 
+        /// <summary>Three collider-less <c>Frame.mat</c> bars named <paramref name="prefix"/><c>Casing*</c> on the wall face at <paramref name="face"/>, proud toward <paramref name="outward"/>.</summary>
+        private static void AssertGarageCasing(Transform door, string prefix, float face, float outward)
+        {
+            var proud = face + (outward * CasingDepth);
+            foreach (var bar in new[] { "CasingSouth", "CasingNorth", "CasingHead" })
+            {
+                var part = door.Find(prefix + bar);
+                Assert.IsNotNull(part, $"DoorGarage has no {prefix}{bar}");
+                Assert.AreEqual("Frame", part.GetComponent<Renderer>().sharedMaterial.name, $"DoorGarage/{prefix}{bar} material");
+                var bounds = part.GetComponent<Renderer>().bounds;
+                Assert.AreEqual(Mathf.Min(face, proud), bounds.min.x, Tolerance, $"DoorGarage/{prefix}{bar} is not 0.02 m proud of the wall: {bounds}");
+                Assert.AreEqual(Mathf.Max(face, proud), bounds.max.x, Tolerance, $"DoorGarage/{prefix}{bar} is not 0.02 m proud of the wall: {bounds}");
+            }
+
+            var south = door.Find(prefix + "CasingSouth").GetComponent<Renderer>().bounds;
+            var north = door.Find(prefix + "CasingNorth").GetComponent<Renderer>().bounds;
+            var head = door.Find(prefix + "CasingHead").GetComponent<Renderer>().bounds;
+            Assert.AreEqual(GarageZ - OpeningHalfWidth - CasingWidth, south.min.z, Tolerance, $"DoorGarage's {prefix}south casing");
+            Assert.AreEqual(GarageZ - OpeningHalfWidth, south.max.z, Tolerance, $"DoorGarage's {prefix}south casing");
+            Assert.AreEqual(GarageZ + OpeningHalfWidth, north.min.z, Tolerance, $"DoorGarage's {prefix}north casing");
+            Assert.AreEqual(GarageZ + OpeningHalfWidth + CasingWidth, north.max.z, Tolerance, $"DoorGarage's {prefix}north casing");
+            Assert.AreEqual(OpeningHeight, head.min.y, Tolerance, $"DoorGarage's {prefix}head casing bottom");
+            Assert.AreEqual(OpeningHeight + CasingWidth, head.max.y, Tolerance, $"DoorGarage's {prefix}head casing top");
+        }
+
         private static void AssertSize(Vector3 expected, Bounds bounds, string name)
         {
             Assert.AreEqual(expected.x, bounds.size.x, SizeTolerance, $"{name}'s width: {bounds}");
@@ -258,16 +290,27 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheGarageDoorIsAFixedLeafInTheWestWall()
+        public IEnumerator TheGarageOpeningIsEmptyWithACasingOnBothFaces()
         {
             yield return _player.Load(Scene, false);
             var door = Find($"{ShellPath}/DoorGarage");
-            var leaf = door.transform.Find("Leaf");
-            Assert.IsNotNull(leaf, "DoorGarage has no Leaf");
-            Assert.IsNotNull(leaf.GetComponent<Collider>(), "the garage door's leaf has no collider");
-            Assert.AreEqual(GarageZ, door.transform.position.z, Tolerance, "the garage door's center");
-            var hit = Nearest(new Vector3(West + 2f, 1.2f, GarageZ), Vector3.left);
-            Assert.AreSame(leaf.GetComponent<Collider>(), hit.collider, $"a ray west at the garage door meets {hit.collider.name}");
+            Assert.AreEqual(West - (WallThickness / 2f), door.transform.position.x, Tolerance, "the garage opening's wall plane");
+            Assert.AreEqual(GarageZ, door.transform.position.z, Tolerance, "the garage opening's center");
+            Assert.IsNull(door.transform.Find("Leaf"), "DoorGarage still has a leaf");
+            Assert.IsNull(door.transform.Find("Pull"), "DoorGarage still has a pull");
+            Assert.AreEqual(0, door.GetComponentsInChildren<Collider>().Length, "DoorGarage holds a collider");
+            AssertGarageCasing(door.transform, string.Empty, West, 1f);
+            AssertGarageCasing(door.transform, "Far", West - WallThickness, -1f);
+
+            // Nothing of the house's shell fills the opening; the working door's panel lives under Doors.
+            var house = Find("/House").transform;
+            var center = new Vector3(West - (WallThickness / 2f), OpeningHeight / 2f, GarageZ);
+            var extents = new Vector3(WallThickness / 2f, (OpeningHeight / 2f) - 0.05f, OpeningHalfWidth - 0.05f);
+            var blockers = Physics.OverlapBox(center, extents, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                .Where(c => c.transform.IsChildOf(house))
+                .Select(c => c.name)
+                .ToArray();
+            Assert.IsEmpty(blockers, $"the garage opening is blocked by {string.Join(", ", blockers)}");
         }
 
         [UnityTest]

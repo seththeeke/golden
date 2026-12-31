@@ -857,7 +857,7 @@ namespace Golden.Editor
             new HairPileModel(500f, Model("HairDrift")),
         };
 
-        private static Material TransparentMaterial(string name, Color color)
+        internal static Material TransparentMaterial(string name, Color color)
         {
             var material = LitMaterial(name, color);
             material.SetFloat("_Surface", 1f);

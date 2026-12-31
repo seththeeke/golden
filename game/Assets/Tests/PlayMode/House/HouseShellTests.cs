@@ -56,7 +56,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheHouseStartsItsOwnLevelWithSixRooms()
+        public IEnumerator TheHouseStartsItsOwnLevelWithEveryRoom()
         {
             yield return _player.Load(Scene, false);
             var level = _player.Session.Definition.Level;
@@ -64,7 +64,12 @@ namespace Golden.Runtime.Tests.House
             Assert.AreEqual("House", level.DisplayName);
 
             // Rule 3.6.1.
-            var rooms = new[] { "house-entry", "house-great-room", "house-kitchen", "house-master-bedroom", "house-master-bath", "house-master-closet" };
+            var rooms = new[]
+            {
+                "house-entry", "house-great-room", "house-kitchen", "house-master-bedroom", "house-master-bath", "house-master-closet",
+                "house-hall-west", "house-hall-pool", "house-garage", "house-garden", "house-pool", "house-game-room", "house-gym",
+                "house-hall-east", "house-hall-kids", "house-hall-north", "house-kid-boy", "house-kid-girl", "house-kids-bath",
+            };
             Assert.AreEqual(rooms.Length, level.Rooms.Count, "rooms");
             foreach (var room in rooms)
             {
@@ -73,7 +78,7 @@ namespace Golden.Runtime.Tests.House
 
             // Rule 3.9 of docs/specs/04-hair-world.md: with hair off the session has no zones; rule 3.20's four doors stay.
             Assert.AreEqual(0, level.Zones.Count, "the house has hair zones with hair off");
-            Assert.AreEqual(4, level.Doors.Count, "doors");
+            Assert.AreEqual(17, level.Doors.Count, "doors");
             Assert.AreEqual(1.0, _player.Session.Hair.OverallCleanliness, 1e-9);
         }
 

@@ -86,5 +86,69 @@ namespace Golden.Runtime.Architecture
 
         /// <summary>The kitchen's linear crystal chandelier over the island, with three point lights (rule 3.18.4.7).</summary>
         KITCHEN_CHANDELIER,
+
+
+        /// <summary>The game room's wall-mounted TV with a glowing screen (docs/specs/23-house-graybox.md rule 3.28).</summary>
+        GAME_TV,
+
+        /// <summary>A wall rack holding pool cues (rule 3.28).</summary>
+        GAME_CUE_RACK,
+
+        /// <summary>The game room kitchenette's open wall shelves of glasses, bottles and snacks (rule 3.28).</summary>
+        GAME_SHELVES,
+
+
+        /// <summary>A clipped garden hedge, the garden's border or a maze hedge, with its collider (rule 3.25).</summary>
+        GARDEN_HEDGE,
+
+        /// <summary>The garden's tiered fountain: a basin with still water, two tiers and a finial (rule 3.25.2).</summary>
+        GARDEN_FOUNTAIN,
+
+        /// <summary>A large topiary shrub on a trunk in a planter, clipped to balls or a cone (rule 3.25.2).</summary>
+        GARDEN_TOPIARY,
+
+
+        /// <summary>A tray of pillar candles on a hall console (docs/specs/23-house-graybox.md rule 3.27).</summary>
+        HALL_CANDLE,
+
+        /// <summary>A vase of leafy stems on a hall console (rule 3.27).</summary>
+        HALL_VASE,
+
+        /// <summary>A small keepsake on a hall console: stacked books, an orb and a box (rule 3.27).</summary>
+        HALL_TRINKET,
+
+
+        /// <summary>A hero prop in the boy's bedroom: the shield, the hammer, a helmet, the gauntlet or the mask (rule 3.30.2).</summary>
+        KID_HERO_PROP,
+
+        /// <summary>A wall-hung shelf in a kid's bedroom (rule 3.30.2).</summary>
+        KID_WALL_SHELF,
+
+        /// <summary>Art supplies on a table in the girl's studio corner: paper, jars, pencils, scissors and glue (rule 3.30.3).</summary>
+        KID_ART_SUPPLY,
+
+        /// <summary>A basket of yarn balls in the girl's studio corner (rule 3.30.3).</summary>
+        KID_YARN_BASKET,
+
+        /// <summary>The garage's sports car placeholder (docs/specs/23-house-graybox.md rule 3.24).</summary>
+        GARAGE_CAR,
+
+        /// <summary>A garage shelving unit with bins (rule 3.24).</summary>
+        GARAGE_SHELVING,
+
+        /// <summary>A tall garage storage cabinet (rule 3.24).</summary>
+        GARAGE_CABINET,
+
+        /// <summary>A stack of garage storage bins (rule 3.24).</summary>
+        GARAGE_BINS,
+
+        /// <summary>The garage workbench (rule 3.24).</summary>
+        GARAGE_WORKBENCH,
+
+        /// <summary>The pegboard with tools over the workbench (rule 3.24).</summary>
+        GARAGE_PEGBOARD,
+
+        /// <summary>A bike hung on the garage wall (rule 3.24).</summary>
+        GARAGE_BIKE,
     }
 }

@@ -11,9 +11,10 @@ using UnityEngine.TestTools;
 namespace Golden.Runtime.Tests.House
 {
     /// <summary>
-    /// docs/specs/23-house-graybox.md rule 3.22: every room of the session's level has one <see cref="RoomAuthoring"/>, crown molding
-    /// along 90 % or more of its perimeter and baseboards along 60 % or more, each crown at its room's ceiling and every run inside its
-    /// room. The rooms come from the level, so a room added to the level without trim fails here.
+    /// docs/specs/23-house-graybox.md rule 3.22: every indoor room of the session's level has one <see cref="RoomAuthoring"/>, crown
+    /// molding along 90 % or more of its perimeter and baseboards along 60 % or more, each crown at its room's ceiling and every run
+    /// inside its room. The rooms come from the level, so a room added to the level without trim fails here. The outdoor rooms of rule
+    /// 3.23.2 have no trim and no <see cref="RoomAuthoring"/>.
     /// </summary>
     public sealed class HouseTrimCoverageTests : InputTestFixture
     {
@@ -24,6 +25,10 @@ namespace Golden.Runtime.Tests.House
         private const float BaseboardMinimum = 0.6f;
 
         private const float CeilingTolerance = 0.01f;
+
+        /// <summary>Rule 3.23.2: the rooms of the level that lie outdoors.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly string[] OutdoorRooms = { "house-garden" };
         private const float BoundsMargin = 0.05f;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -43,12 +48,12 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator EveryRoomOfTheLevelHasOneRoomAuthoring()
+        public IEnumerator EveryIndoorRoomOfTheLevelHasOneRoomAuthoring()
         {
             yield return _player.Load(Scene, false);
             var rooms = Rooms();
             var ids = LevelRoomIds();
-            Assert.Greater(ids.Length, 0, "the level has no rooms");
+            Assert.Greater(ids.Length, 0, "the level has no indoor rooms");
             foreach (var id in ids)
             {
                 Assert.AreEqual(1, rooms.Count(room => room.RoomId == id), $"RoomAuthoring components of {id}");
@@ -105,7 +110,9 @@ namespace Golden.Runtime.Tests.House
             }
         }
 
-        private string[] LevelRoomIds() => _player.Session.Definition.Level.Rooms.Items.Select(room => room.Id.Value).ToArray();
+        /// <summary>The ids of the level's indoor rooms, every room but <see cref="OutdoorRooms"/>.</summary>
+        private string[] LevelRoomIds() =>
+            _player.Session.Definition.Level.Rooms.Items.Select(room => room.Id.Value).Where(id => !OutdoorRooms.Contains(id)).ToArray();
 
         private static RoomAuthoring[] Rooms() =>
             SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<RoomAuthoring>(true)).ToArray();

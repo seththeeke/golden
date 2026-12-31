@@ -11,7 +11,7 @@ namespace Golden.Editor
 {
     /// <summary>
     /// Builds the kitchen west of the Great Room (docs/specs/23-house-graybox.md rule 3.18): its shell under <c>House/Kitchen</c> with
-    /// the three floor-to-ceiling front windows and the garage door placeholder, its furniture, dressing, chandelier and pictures under
+    /// the three floor-to-ceiling front windows and the empty opening to the garage, its furniture, dressing, chandelier and pictures under
     /// the root <c>KitchenFurniture</c> from prefabs in <c>Assets/Prefabs/House</c>, and its recessed lights under <c>Lighting/Kitchen</c>.
     /// </summary>
     /// <remarks>Runs after the house shell, the Great Room's furniture and <see cref="HouseLighting.Build"/>.</remarks>
@@ -51,14 +51,9 @@ namespace Golden.Editor
         private const float FrameDepth = 0.1f;
         private const float GlassThickness = 0.02f;
 
-        // Rule 3.18.3: the garage door placeholder, built like the Great Room's fixed doors (rule 3.11.2).
+        // Rules 3.18.3 and 3.23.5: the opening of the working door house-door-garage, with casings 0.02 m proud of both faces (rule 3.11.2).
         private const float GarageZ = -6.0f;
-        private const float LeafThickness = 0.05f;
         private const float CasingDepth = 0.02f;
-        private const float DoorPullThickness = 0.03f;
-        private const float DoorPullLength = 0.45f;
-        private const float DoorPullHeight = 1.1f;
-        private const float DoorPullInset = 0.12f;
 
         // Rule 3.18.4.1: the base run, 38 in high with a 0.05 m stone counter, 28 in deep with a 0.05 m overhang.
         private const float BaseHeight = 0.9652f;
@@ -316,7 +311,7 @@ namespace Golden.Editor
             BuildLights(lighting.transform);
         }
 
-        /// <summary>Rules 3.18.1 to 3.18.3: the floor, the ceiling, the north wall, the west wall around the garage door and the south wall around the windows.</summary>
+        /// <summary>Rules 3.18.1 to 3.18.3: the floor, the ceiling, the north wall, the west wall around the garage opening and the south wall around the windows.</summary>
         private static void BuildShell(Transform house)
         {
             var room = new GameObject(ShellName).transform;
@@ -337,7 +332,7 @@ namespace Golden.Editor
             Slab(room, "WallWest1", outerWest, West, 0f, Height, South, doorSouth, wall, true);
             Slab(room, "WallWestHeader", outerWest, West, HouseSideWalls.OpeningHeight, Height, doorSouth, doorNorth, wall, true);
             Slab(room, "WallWest2", outerWest, West, 0f, Height, doorNorth, North, wall, true);
-            BuildGarageDoor(room, new Vector3(West - (Wall / 2f), 0f, GarageZ), Placeholder("Door"), Placeholder("Frame"));
+            BuildGarageOpening(room, new Vector3(West - (Wall / 2f), 0f, GarageZ), Placeholder("Frame"));
 
             Slab(room, "WallSouthBase", outerWest, East, 0f, WindowSill, outerSouth, South, wall, true);
             Slab(room, "WallSouthTop", outerWest, East, WindowHead, Height, outerSouth, South, wall, true);
@@ -357,31 +352,33 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// Rule 3.18.3: <c>DoorGarage</c> at the west wall's center plane, built like rule 3.11.2's placeholders: <c>Leaf</c> with a
-        /// collider, <c>Pull</c> on the kitchen side 0.12 m from the leaf's north edge, and the three casing bars on the kitchen face.
+        /// Rules 3.18.3 and 3.23.5: <c>DoorGarage</c> at the west wall's center plane, the empty opening of the working door
+        /// <c>house-door-garage</c>: no leaf and no pull, and the three casing bars on both faces, <c>CasingSouth</c>, <c>CasingNorth</c> and
+        /// <c>CasingHead</c> on the kitchen face and <c>FarCasingSouth</c>, <c>FarCasingNorth</c> and <c>FarCasingHead</c> on the garage face.
         /// </summary>
-        private static void BuildGarageDoor(Transform room, Vector3 position, Material door, Material frame)
+        private static void BuildGarageOpening(Transform room, Vector3 position, Material frame)
         {
             var root = new GameObject("DoorGarage") { layer = PlaygroundBuilder.EnvironmentLayer };
             root.transform.SetParent(room, false);
             root.transform.localPosition = position;
+
+            // The kitchen lies toward +x, the garage toward -x.
+            BuildCasing(root.transform, string.Empty, 1f, frame);
+            BuildCasing(root.transform, "Far", -1f, frame);
+        }
+
+        /// <summary>Three collider-less casing bars, <c>{prefix}CasingSouth</c>, <c>North</c> and <c>Head</c>, 0.02 m proud of the wall face toward <paramref name="facing"/>.</summary>
+        private static void BuildCasing(Transform root, string prefix, float facing, Material frame)
+        {
             var halfWidth = HouseSideWalls.OpeningHalfWidth;
             var height = HouseSideWalls.OpeningHeight;
             var casing = HouseSideWalls.CasingWidth;
-
-            var leaf = PlaygroundBuilder.Box(root.transform, "Leaf", new Vector3(0f, height / 2f, 0f), new Vector3(LeafThickness, height, halfWidth * 2f), door);
-            PlaygroundBuilder.Shell(leaf);
-
-            // The kitchen lies toward +x.
-            var pullX = (LeafThickness / 2f) + (DoorPullThickness / 2f);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "Pull", root.transform, new Vector3(pullX, DoorPullHeight, halfWidth - DoorPullInset), new Vector3(DoorPullThickness, DoorPullLength, DoorPullThickness), frame);
-
-            var casingX = (Wall / 2f) + (CasingDepth / 2f);
+            var casingX = facing * ((Wall / 2f) + (CasingDepth / 2f));
             var sideZ = halfWidth + (casing / 2f);
             var sideSize = new Vector3(CasingDepth, height, casing);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingSouth", root.transform, new Vector3(casingX, height / 2f, -sideZ), sideSize, frame);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingNorth", root.transform, new Vector3(casingX, height / 2f, sideZ), sideSize, frame);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingHead", root.transform, new Vector3(casingX, height + (casing / 2f), 0f), new Vector3(CasingDepth, casing, HouseSideWalls.CasingHalfWidth * 2f), frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingSouth", root, new Vector3(casingX, height / 2f, -sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingNorth", root, new Vector3(casingX, height / 2f, sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingHead", root, new Vector3(casingX, height + (casing / 2f), 0f), new Vector3(CasingDepth, casing, HouseSideWalls.CasingHalfWidth * 2f), frame);
         }
 
         /// <summary>Rule 3.18.4: writes every kitchen prefab and places the pieces under the root <c>KitchenFurniture</c>.</summary>

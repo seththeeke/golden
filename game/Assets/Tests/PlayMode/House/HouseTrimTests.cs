@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Golden.Runtime.Architecture;
 using Golden.Runtime.Tests.Player;
 using NUnit.Framework;
@@ -173,7 +174,8 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene, false);
             var root = GameObject.Find("/Trim");
             Assert.IsNotNull(root, "the house has no Trim");
-            Assert.AreEqual(Runs.Length, root.transform.childCount, "runs under Trim");
+            var original = new[] { GreatRoom, Entry, Kitchen, Bedroom, Bath, Closet };
+            Assert.AreEqual(Runs.Length, root.GetComponentsInChildren<TrimAuthoring>(true).Count(t => original.Contains(t.RoomId)), "runs under Trim for rules 3.9 and 3.22's first six rooms");
 
             foreach (var run in Runs)
             {
