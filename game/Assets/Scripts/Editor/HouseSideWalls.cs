@@ -5,9 +5,11 @@ using UnityEngine;
 namespace Golden.Editor
 {
     /// <summary>
-    /// Builds the Great Room's west and east walls around the four closed door placeholders (docs/specs/23-house-graybox.md rule 3.11).
-    /// Each wall is full-height slabs between the openings and a header above each one; each door is a fixed leaf centered in the wall
-    /// with a collider, a collider-less pull on the room side, and a collider-less three-bar casing proud of the wall's room face.
+    /// Builds the Great Room's west and east walls around their four openings (docs/specs/23-house-graybox.md rules 3.11 and 3.20).
+    /// Each wall is full-height slabs between the openings and a header above each one. The two closed placeholders hold a fixed leaf
+    /// centered in the wall with a collider, a collider-less pull on the room side, and a collider-less three-bar casing proud of the
+    /// wall's room face. The kitchen and master bedroom openings hold no leaf and no pull (their working doors are built by
+    /// <see cref="HouseDoors"/>) and carry the casing on both faces of the wall.
     /// </summary>
     internal static class HouseSideWalls
     {
@@ -38,17 +40,20 @@ namespace Golden.Editor
         /// <summary>Half the width along the wall from a door's center to its casing's outer edge.</summary>
         internal const float CasingHalfWidth = OpeningHalfWidth + CasingWidth;
 
-        /// <summary>Rule 3.11.1: each door's name, its wall (-1 west, +1 east) and its center along z.</summary>
+        /// <summary>
+        /// Rule 3.11.1: each opening's name, its wall (-1 west, +1 east), its center along z, and whether it holds a fixed leaf. The two
+        /// working-door openings (rule 3.20) are not named <c>Door*</c>, so the skins that replace placeholder leaves pass them by.
+        /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        internal static readonly (string Name, float Side, float Z)[] Doors =
+        internal static readonly (string Name, float Side, float Z, bool Leaf)[] Doors =
         {
-            ("DoorKitchen", -1f, -5.5f),
-            ("DoorWestHall", -1f, 2.57f),
-            ("DoorMasterBedroom", 1f, -3.91f),
-            ("DoorEastHall", 1f, 3.05f),
+            ("OpeningKitchen", -1f, -5.5f, false),
+            ("DoorWestHall", -1f, 2.57f, true),
+            ("OpeningMasterBedroom", 1f, -3.91f, false),
+            ("DoorEastHall", 1f, 3.05f, true),
         };
 
-        /// <summary>Builds <c>WallWest1..</c>, <c>WallEast1..</c>, their headers and the four doors under <paramref name="greatRoom"/>.</summary>
+        /// <summary>Builds <c>WallWest1..</c>, <c>WallEast1..</c>, their headers and the four openings under <paramref name="greatRoom"/>.</summary>
         internal static void Build(Transform greatRoom, Material wall)
         {
             var door = Load(DoorPath);
@@ -72,36 +77,48 @@ namespace Golden.Editor
             }
 
             Slab(room, $"{name}{doors.Length + 1}", x0, x1, 0f, Height, from, GreatNorthZ + Wall, wall);
-            foreach (var (doorName, _, z) in doors)
+            foreach (var (doorName, _, z, leaf) in doors)
             {
-                BuildDoor(room, doorName, new Vector3((x0 + x1) / 2f, 0f, z), -side, door, frame);
+                BuildDoor(room, doorName, new Vector3((x0 + x1) / 2f, 0f, z), -side, leaf, door, frame);
             }
         }
 
         /// <summary>
-        /// A door placeholder at the wall's center plane: <c>Leaf</c> with a collider, <c>Pull</c> on the room side 0.12 m from the leaf's
-        /// north edge, and <c>CasingSouth</c>, <c>CasingNorth</c> and <c>CasingHead</c> around the opening on the room face.
-        /// <paramref name="inward"/> is +1 when the room lies toward +x.
+        /// An opening at the wall's center plane with <c>CasingSouth</c>, <c>CasingNorth</c> and <c>CasingHead</c> around it on the room
+        /// face. A closed placeholder (<paramref name="leaf"/>) adds <c>Leaf</c> with a collider and <c>Pull</c> on the room side 0.12 m
+        /// from the leaf's north edge; a working-door opening adds <c>FarCasingSouth</c>, <c>FarCasingNorth</c> and <c>FarCasingHead</c>
+        /// on the wall's far face instead. <paramref name="inward"/> is +1 when the room lies toward +x.
         /// </summary>
-        private static void BuildDoor(Transform room, string name, Vector3 position, float inward, Material door, Material frame)
+        private static void BuildDoor(Transform room, string name, Vector3 position, float inward, bool leaf, Material door, Material frame)
         {
             var root = new GameObject(name) { layer = PlaygroundBuilder.EnvironmentLayer };
             root.transform.SetParent(room, false);
             root.transform.localPosition = position;
 
-            var leaf = PlaygroundBuilder.Box(root.transform, "Leaf", new Vector3(0f, OpeningHeight / 2f, 0f), new Vector3(LeafThickness, OpeningHeight, OpeningHalfWidth * 2f), door);
-            PlaygroundBuilder.Shell(leaf);
+            BuildCasing(root.transform, string.Empty, inward, frame);
+            if (!leaf)
+            {
+                BuildCasing(root.transform, "Far", -inward, frame);
+                return;
+            }
+
+            var leafBox = PlaygroundBuilder.Box(root.transform, "Leaf", new Vector3(0f, OpeningHeight / 2f, 0f), new Vector3(LeafThickness, OpeningHeight, OpeningHalfWidth * 2f), door);
+            PlaygroundBuilder.Shell(leafBox);
 
             var pullX = inward * ((LeafThickness / 2f) + (PullThickness / 2f));
             var pullSize = new Vector3(PullThickness, PullLength, PullThickness);
             PlaygroundBuilder.Part(PrimitiveType.Cube, "Pull", root.transform, new Vector3(pullX, PullHeight, OpeningHalfWidth - PullInset), pullSize, frame);
+        }
 
-            var casingX = inward * ((Wall / 2f) + (CasingDepth / 2f));
+        /// <summary>Three collider-less casing bars, <c>{prefix}CasingSouth</c>, <c>North</c> and <c>Head</c>, 0.02 m proud of the face toward <paramref name="facing"/>.</summary>
+        private static void BuildCasing(Transform root, string prefix, float facing, Material frame)
+        {
+            var casingX = facing * ((Wall / 2f) + (CasingDepth / 2f));
             var sideZ = OpeningHalfWidth + (CasingWidth / 2f);
             var sideSize = new Vector3(CasingDepth, OpeningHeight, CasingWidth);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingSouth", root.transform, new Vector3(casingX, OpeningHeight / 2f, -sideZ), sideSize, frame);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingNorth", root.transform, new Vector3(casingX, OpeningHeight / 2f, sideZ), sideSize, frame);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingHead", root.transform, new Vector3(casingX, OpeningHeight + (CasingWidth / 2f), 0f), new Vector3(CasingDepth, CasingWidth, CasingHalfWidth * 2f), frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingSouth", root, new Vector3(casingX, OpeningHeight / 2f, -sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingNorth", root, new Vector3(casingX, OpeningHeight / 2f, sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingHead", root, new Vector3(casingX, OpeningHeight + (CasingWidth / 2f), 0f), new Vector3(CasingDepth, CasingWidth, CasingHalfWidth * 2f), frame);
         }
 
         private static Material Load(string path)

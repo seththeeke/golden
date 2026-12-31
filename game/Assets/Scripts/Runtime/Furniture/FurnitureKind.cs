@@ -41,5 +41,53 @@ namespace Golden.Runtime.Furniture
 
         /// <summary>A dining chair with a back (docs/specs/23-house-graybox.md rule 3.15).</summary>
         DINING_CHAIR,
+
+        /// <summary>A kitchen base cabinet run under a stone counter (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        BASE_CABINET,
+
+        /// <summary>A wall-hung kitchen upper cabinet (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        UPPER_CABINET,
+
+        /// <summary>A tall pantry-style cabinet column (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        TALL_CABINET,
+
+        /// <summary>A stacked pair of wall ovens in a tall column (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        WALL_OVEN,
+
+        /// <summary>A two-door refrigerator (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        FRIDGE,
+
+        /// <summary>A range with four burners, an oven door and a hood above it (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        RANGE,
+
+        /// <summary>A dishwasher in the base run (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        DISHWASHER,
+
+        /// <summary>A sink base with a basin in its counter and a gooseneck faucet (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        SINK,
+
+        /// <summary>A kitchen island with a counter overhang and a prep sink (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        ISLAND,
+
+        /// <summary>A round pedestal table (docs/specs/23-house-graybox.md rule 3.18.4).</summary>
+        ROUND_TABLE,
+
+        /// <summary>A king bed: a base, a mattress and a headboard (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        KING_BED,
+
+        /// <summary>A bedside table with a drawer (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        NIGHTSTAND,
+
+        /// <summary>A long, low chest of drawers against a wall (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        LONG_DRESSER,
+
+        /// <summary>A two-seat couch (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        LOVESEAT,
+
+        /// <summary>A one-seat upholstered chair with arms (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        ARMCHAIR,
+
+        /// <summary>A small round pedestal table (docs/specs/23-house-graybox.md rule 3.19.4).</summary>
+        SIDE_TABLE,
     }
 }

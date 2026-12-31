@@ -105,7 +105,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryWallHasItsRunsOnTheRoomSideStoppingOnlyAtOpenings()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var root = GameObject.Find("/Trim");
             Assert.IsNotNull(root, "the house has no Trim");
             Assert.AreEqual(Runs.Length, root.transform.childCount, "runs under Trim");
@@ -128,7 +128,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryRunHoldsItsKindAndRoomAndHasNoCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var run in Runs)
             {
                 var renderer = Run(run.Name);
@@ -144,7 +144,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator BaseboardsSitOnTheFloorAndCrownsTouchTheCeiling()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var run in Runs)
             {
                 var bounds = Run(run.Name).bounds;
@@ -167,7 +167,7 @@ namespace Golden.Runtime.Tests.House
         {
             // Both lanes are clear of furniture: x 7.5 is open floor, and the dining chairs stop at x -8.13, west of which only the
             // baseboard lies along the wall north of the pantry.
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var open = 0f;
             yield return WalkNorth(new Vector3(OpenLaneX, 0f, LaneStartZ), d => open = d);
             var alongWall = 0f;

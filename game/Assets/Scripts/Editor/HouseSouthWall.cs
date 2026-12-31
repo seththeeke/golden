@@ -75,6 +75,7 @@ namespace Golden.Editor
             var width = x1 - x0;
             var height = head - sill;
             var glass = PlaygroundBuilder.Part(PrimitiveType.Cube, "Glass", window.transform, Vector3.zero, new Vector3(width, height, GlassThickness), Placeholder("Glass"));
+            PlaygroundBuilder.WindowStop(window.transform, width, height);
             glass.shadowCastingMode = ShadowCastingMode.Off;
 
             var frame = Placeholder("Frame");

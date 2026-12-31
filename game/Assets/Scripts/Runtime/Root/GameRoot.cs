@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace Golden.Runtime.Root
 {
-    /// <summary>The composition root: builds the session from configuration and hands it to every consumer.</summary>
+    /// <summary>The composition root: builds the session from configuration and hands it to every consumer; with <see cref="HairSwitch.Enabled"/> off the level loads with no zones (docs/specs/04-hair-world.md rule 3.9.3).</summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class GameRoot : MonoBehaviour
     {
@@ -46,8 +46,14 @@ namespace Golden.Runtime.Root
             {
                 try
                 {
-                    var zones = zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
-                    var doors = doorRegistry != null ? doorRegistry.CollectDefinitions() : Array.Empty<DoorDefinition>();
+                    var hair = HairSwitch.Enabled;
+                    if (!hair && zoneRegistry != null)
+                    {
+                        zoneRegistry.HideZones();
+                    }
+
+                    var zones = hair && zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
+                    var doors = doorRegistry != null ? doorRegistry.CollectDefinitions(hair) : Array.Empty<DoorDefinition>();
                     definition = DefinitionBuilder.Build(level, zones, doors);
                     problems.AddRange(ConfigValidator.Validate(definition));
                 }

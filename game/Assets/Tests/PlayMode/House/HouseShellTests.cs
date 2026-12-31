@@ -56,24 +56,31 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheHouseStartsItsOwnLevelWithTwoRooms()
+        public IEnumerator TheHouseStartsItsOwnLevelWithSixRooms()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var level = _player.Session.Definition.Level;
             Assert.AreEqual(new LevelId("house"), level.Id);
             Assert.AreEqual("House", level.DisplayName);
-            Assert.AreEqual(2, level.Rooms.Count, "rooms");
-            Assert.IsTrue(level.Rooms.Contains(new RoomId("house-entry")), "no house-entry");
-            Assert.IsTrue(level.Rooms.Contains(new RoomId("house-great-room")), "no house-great-room");
-            Assert.AreEqual(0, level.Zones.Count, "the house has hair zones");
-            Assert.AreEqual(0, level.Doors.Count, "the house has doors");
+
+            // Rule 3.6.1.
+            var rooms = new[] { "house-entry", "house-great-room", "house-kitchen", "house-master-bedroom", "house-master-bath", "house-master-closet" };
+            Assert.AreEqual(rooms.Length, level.Rooms.Count, "rooms");
+            foreach (var room in rooms)
+            {
+                Assert.IsTrue(level.Rooms.Contains(new RoomId(room)), $"no {room}");
+            }
+
+            // Rule 3.9 of docs/specs/04-hair-world.md: with hair off the session has no zones; rule 3.20's four doors stay.
+            Assert.AreEqual(0, level.Zones.Count, "the house has hair zones with hair off");
+            Assert.AreEqual(4, level.Doors.Count, "doors");
             Assert.AreEqual(1.0, _player.Session.Hair.OverallCleanliness, 1e-9);
         }
 
         [UnityTest]
         public IEnumerator ThePlayerSpawnsInTheEntryFacingNorth()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var position = _player.Motor.transform.position;
             Assert.AreEqual(0f, position.x, 0.05f, $"spawn {position}");
             Assert.AreEqual(-11.7f, position.z, 0.05f, $"spawn {position}");
@@ -83,7 +90,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachRoomsWallsAndCeilingSitAtItsInteriorBounds()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             AssertHit(GreatRoomProbe, Vector3.right, GreatHalfX, p => p.x, "Great Room east wall");
             AssertHit(GreatRoomProbe, Vector3.left, -GreatHalfX, p => p.x, "Great Room west wall");
             AssertHit(new Vector3(3.1f, EyeHeight, 0f), Vector3.forward, GreatNorthZ, p => p.z, "Great Room north wall beside the fireplace");
@@ -102,7 +109,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheEntryOpensIntoTheGreatRoomWithNothingBetween()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             // x 1.5 passes east of the chimney (x -1.1887 to 1.1887) and meets the north wall's solid center.
             var origin = new Vector3(1.5f, 4f, -10.8204f);
             var hits = Physics.RaycastAll(origin, Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore);
@@ -115,7 +122,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingNorthFromTheSpawnEntersTheGreatRoom()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             yield return Walk(_keyboard.wKey, 3f);
             var position = _player.Motor.transform.position;
             Assert.Greater(position.z, GreatSouthZ, $"the player did not reach the Great Room: {position}");
@@ -125,7 +132,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheClosedFrontDoorsStopThePlayer()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             yield return Walk(_keyboard.sKey, 2f);
             var position = _player.Motor.transform.position;
             Assert.Less(position.z, -11.9f, $"the player did not walk toward the front doors: {position}");
@@ -135,7 +142,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingIntoEachGreatRoomWallLeavesThePlayerInside()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var cases = new[]
             {
                 (Start: new Vector3(8f, 0f, -5.5f), Toward: new Vector3(GreatHalfX, EyeHeight, -5.5f)),
@@ -160,7 +167,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheWindowAboveTheFrontDoorsLooksOutside()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var target = new Vector3(0.6f, 4.4196f, FrontWallZ);
             var origin = new Vector3(0.6f, 3f, -10.8204f);
             var direction = (target - origin).normalized;

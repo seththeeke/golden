@@ -46,7 +46,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheBinAndThePantryStandInTheSouthWestCornerFacingNorth()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var bin = Station("GarbageBin");
             Assert.IsNotNull(bin.GetComponent<GarbageBinStation>(), "the bin has no GarbageBinStation");
             Assert.AreEqual(0f, Vector3.Distance(BinPosition, bin.transform.position), Tolerance, $"the bin at {bin.transform.position}");
@@ -61,7 +61,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator ThePantryPanelExists()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var root = GameObject.Find("/PantryPanel");
             Assert.IsNotNull(root, "the house has no PantryPanel");
             Assert.IsNotNull(root.GetComponent<PantryPanel>(), "PantryPanel has no PantryPanel component");
@@ -70,7 +70,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator FocusingTheBinFromTheNorthShowsItsPrompt()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             yield return _player.Settle(BinPosition + new Vector3(0f, 0f, 1.5f));
             _player.Look.LookAt(BinPosition + new Vector3(0f, 0.6f, 0f));
             yield return null;

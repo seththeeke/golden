@@ -28,7 +28,7 @@ namespace Golden.Editor
 
         /// <summary>The roots whose consumers GameRoot binds, in binding order (rule 3.6.4).</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly string[] ConsumerRoots = { "Player", "Hud", "Stations", "PantryPanel", "PauseMenu", "Audio" };
+        private static readonly string[] ConsumerRoots = { "Player", "HairZoneRegistry", "Hud", "Stations", "Doors", "PantryPanel", "PauseMenu", "Audio" };
 
         private const float Wall = 0.2f;
         private const float Height = 6.096f;
@@ -81,11 +81,16 @@ namespace Golden.Editor
 
             var lighting = PlaygroundBuilder.BuildSun(scene);
             HouseLighting.Build(lighting.transform);
+            HouseKitchen.Build(scene);
             HouseDecor.Build(scene);
+            HouseMasterSuite.Build(scene);
+            HouseMasterBathCloset.Build(scene);
             HouseExterior.Build(scene);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
             HouseStations.Build(scene);
+            HouseHair.Build(scene);
+            HouseDoors.Build(scene);
             HouseSkins.Build(scene);
             PlaygroundBuilder.BuildHud(scene);
             PlaygroundBuilder.BuildPauseMenu(scene);
@@ -162,6 +167,7 @@ namespace Golden.Editor
             var width = x1 - x0;
             var height = head - sill;
             var glass = PlaygroundBuilder.Part(PrimitiveType.Cube, "Glass", window.transform, Vector3.zero, new Vector3(width, height, GlassThickness), Placeholder("Glass"));
+            PlaygroundBuilder.WindowStop(window.transform, width, height);
             glass.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var frame = Placeholder("Frame");
@@ -220,7 +226,7 @@ namespace Golden.Editor
             so.FindProperty("balanceProfile").objectReferenceValue = balance;
             so.FindProperty("startingCoins").floatValue = 0f;
             var rooms = so.FindProperty("rooms");
-            var entries = new[] { (EntryRoom, "Entry"), (GreatRoom, "Great Room") };
+            var entries = new[] { (EntryRoom, "Entry"), (GreatRoom, "Great Room"), (HouseKitchen.Room, "Kitchen"), (HouseMasterSuite.BedroomRoom, "Master Bedroom"), (HouseMasterBathCloset.BathRoom, "Master Bathroom"), (HouseMasterBathCloset.ClosetRoom, "Master Closet") };
             rooms.arraySize = entries.Length;
             for (var i = 0; i < entries.Length; i++)
             {

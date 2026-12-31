@@ -59,7 +59,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsWhereRule38PutsItWithOneColliderOfItsSize()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var entryPieces = GameObject.Find("Furniture").GetComponentsInChildren<FurnitureAuthoring>().Count(f => f.name.StartsWith("Entry", System.StringComparison.Ordinal));
             Assert.AreEqual(Pieces().Length, entryPieces, "entry pieces under Furniture");
             foreach (var (name, kind, position, size, _) in Pieces())
@@ -83,7 +83,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheBenchAndCoatRackFaceEastTheShoesPointEastAndSitUnderTheBench()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var name in new[] { "EntryBench", "EntryCoatRack" })
             {
                 Assert.Less(Vector3.Angle(Vector3.right, Piece(name).transform.forward), 0.1f, $"{name} does not face east");
@@ -109,7 +109,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceIsAnInstanceOfItsOwnPrefab()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, _, _, _, parts) in Pieces())
             {
                 var piece = Piece(name);
@@ -121,7 +121,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingWestIntoTheBenchStopsThePlayerAtItsFront()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var start = new Vector3(-0.3f, 0f, -10.8204f);
             yield return _player.Settle(start);
             _player.Look.LookAt(new Vector3(-1.9812f, 1.5f, -10.8204f));

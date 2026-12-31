@@ -30,7 +30,7 @@ namespace Golden.Runtime.Tests.House
 
         private IEnumerator Load()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
         }
 
         private static ModelSkin[] Skins()

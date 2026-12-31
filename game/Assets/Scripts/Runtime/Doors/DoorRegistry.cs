@@ -13,16 +13,21 @@ namespace Golden.Runtime.Doors
         /// <summary>The authored doors.</summary>
         public IReadOnlyList<DoorAuthoring> Doors => doors;
 
-        /// <summary>The definition of every authored door.</summary>
-        public IReadOnlyList<DoorDefinition> CollectDefinitions()
+        /// <summary>The definition of every authored door; with <paramref name="hair"/> false every <c>BlockedBy</c> is dropped (docs/specs/04-hair-world.md rule 3.9.3).</summary>
+        public IReadOnlyList<DoorDefinition> CollectDefinitions(bool hair)
         {
             var definitions = new List<DoorDefinition>(doors.Length);
             foreach (var door in doors)
             {
-                if (door != null)
+                if (door == null)
                 {
-                    definitions.Add(door.ToDefinition());
+                    continue;
                 }
+
+                var definition = door.ToDefinition();
+                definitions.Add(hair
+                    ? definition
+                    : new DoorDefinition(definition.Id, definition.DisplayName, definition.FromRoom, definition.ToRoom, null));
             }
 
             return definitions;

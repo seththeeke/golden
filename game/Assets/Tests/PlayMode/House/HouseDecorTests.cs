@@ -98,7 +98,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsAtItsPositionWithItsKindAndRoom()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, kind, room, position) in Pieces())
             {
                 var piece = Piece(name);
@@ -113,7 +113,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator NoPieceHoldsAColliderAndEveryPartCastsShadows()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var names = Pieces().Select(p => p.Name).Concat(PictureObjects().Select(p => p.name));
             foreach (var name in names)
             {
@@ -131,7 +131,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachRugLiesOnTheFloorAtItsSize()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, x, z, width, length) in Rugs())
             {
                 var bounds = Bounds(Piece(name));
@@ -147,7 +147,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator ThePaintingHangsOnTheChimneyFaceAboveTheMantel()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var piece = Piece("FireplacePainting");
             var bounds = Bounds(piece);
             Assert.AreEqual(ChimneyFace, bounds.max.z, Tolerance, $"the painting's back is not on the chimney's face: {bounds}");
@@ -164,7 +164,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryPictureHangsFlushOnABareGreatRoomWallClearOfDoors()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var pictures = PictureObjects();
             CollectionAssert.AreEquivalent(Pictures().Select(p => p.Name), pictures.Select(p => p.name), "pictures under Decor");
 

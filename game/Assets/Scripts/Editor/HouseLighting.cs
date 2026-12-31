@@ -104,8 +104,11 @@ namespace Golden.Editor
             volume.GetComponent<Volume>().sharedProfile = HouseVolume();
         }
 
-        /// <summary>The playground's downlight (rule 3.7.3): a glowing 0.2 m trim disc and a spot light pointing straight down.</summary>
-        private static void Downlight(Transform lighting, string name, Vector3 position, Material trim)
+        /// <summary>
+        /// The playground's downlight (rule 3.7.3): a glowing 0.2 m trim disc and a spot light pointing straight down, under
+        /// <paramref name="lighting"/> at the local <paramref name="position"/>. The kitchen's lights (rule 3.18.5) use it too.
+        /// </summary>
+        internal static void Downlight(Transform lighting, string name, Vector3 position, Material trim)
         {
             var fixture = PlaygroundBuilder.Fixture(lighting, name, position);
             PlaygroundBuilder.Glow(PlaygroundBuilder.Part(PrimitiveType.Cylinder, "Trim", fixture, new Vector3(0f, 0.01f, 0f), new Vector3(0.2f, 0.01f, 0.2f), trim));

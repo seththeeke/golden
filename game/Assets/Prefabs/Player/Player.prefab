@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5034929321718529856
+--- !u!1 &5088941989823896611
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4802923969037990896}
-  - component: {fileID: 1845514556135078137}
-  - component: {fileID: 229646234608586214}
+  - component: {fileID: 7051177564109226242}
+  - component: {fileID: 9125451650086744798}
+  - component: {fileID: 7315156349826698514}
   m_Layer: 0
   m_Name: HeldTool
   m_TagString: Untagged
@@ -18,13 +18,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4802923969037990896
+--- !u!4 &7051177564109226242
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5034929321718529856}
+  m_GameObject: {fileID: 5088941989823896611}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.28, y: -0.3, z: 0.5}
@@ -33,13 +33,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8514443148645381206}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1845514556135078137
+--- !u!114 &9125451650086744798
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5034929321718529856}
+  m_GameObject: {fileID: 5088941989823896611}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 886baae55e1ac498986aac8280d73384, type: 3}
@@ -50,19 +50,19 @@ MonoBehaviour:
   tweezersModel: {fileID: 919132149155446097, guid: 555f02f44db424bc8bf6fb0c79b87338, type: 3}
   toolMaterial: {fileID: 2100000, guid: b3534f76bba594c1a8b77233c2868f5b, type: 2}
   rollerMaterial: {fileID: 2100000, guid: 6b176e66bfa494d9fb747e5e9939a590, type: 2}
---- !u!114 &229646234608586214
+--- !u!114 &7315156349826698514
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5034929321718529856}
+  m_GameObject: {fileID: 5088941989823896611}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 18060fcfcbf3147438a252c1df9a3f5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.CollectionEffects
-  tool: {fileID: 1845514556135078137}
+  tool: {fileID: 9125451650086744798}
   hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
 --- !u!1 &7450532882143326154
 GameObject:
@@ -96,7 +96,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4802923969037990896}
+  - {fileID: 7051177564109226242}
   m_Father: {fileID: 4950587802275220189}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &7821424876460888408
