@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8: the entry and Great Room shell, the front doors and the arched window.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8: the entry and Great Room shell, the front doors and the windows.</summary>
     public sealed class HouseShellTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -20,19 +20,22 @@ namespace Golden.Runtime.Tests.House
         private const float RayLength = 100f;
 
         // Rule 3.2.
-        private const float GreatHalfX = 6.7056f;
-        private const float GreatHalfZ = 4.572f;
-        private const float GreatHeight = 6.096f;
+        private const float GreatHalfX = 13.4112f;
+        private const float GreatHalfZ = 9.144f;
+        private const float Height = 6.096f;
         private const float EntryHalfX = 1.9812f;
-        private const float EntryNorthZ = -4.772f;
-        private const float EntrySouthZ = -8.1248f;
-        private const float EntryHeight = 3.048f;
+        private const float EntrySouthZ = -12.4968f;
 
-        /// <summary>The window's plane, the north wall's center (rule 3.4).</summary>
-        private const float WindowZ = 4.672f;
+        /// <summary>The north windows' plane, the north wall's center (rule 3.4).</summary>
+        private const float WindowZ = 9.244f;
 
-        /// <summary>The inside face of the closed front doors (rule 3.3.3).</summary>
-        private const float FrontDoorFace = -8.1948f;
+        /// <summary>The front wall's center plane, where the doors and the front window sit (rule 3.3).</summary>
+        private const float FrontWallZ = -12.5968f;
+
+        /// <summary>The inside face of the closed front doors, 0.08 m thick (rule 3.3.2).</summary>
+        private const float FrontDoorFace = -12.5568f;
+
+        private static readonly Vector3 EntryCenter = new Vector3(0f, EyeHeight, -10.8204f);
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -74,7 +77,7 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             var position = _player.Motor.transform.position;
             Assert.AreEqual(0f, position.x, 0.05f, $"spawn {position}");
-            Assert.AreEqual(-7.4f, position.z, 0.05f, $"spawn {position}");
+            Assert.AreEqual(-11.7f, position.z, 0.05f, $"spawn {position}");
             Assert.Less(Vector3.Angle(Vector3.forward, _player.Motor.transform.forward), 1f, "the player does not face north");
         }
 
@@ -86,16 +89,26 @@ namespace Golden.Runtime.Tests.House
             AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.left, -GreatHalfX, p => p.x, "Great Room west wall");
             AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.forward, GreatHalfZ, p => p.z, "Great Room north wall");
             AssertHit(new Vector3(3f, EyeHeight, 0f), Vector3.back, -GreatHalfZ, p => p.z, "Great Room south wall");
-            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.up, GreatHeight, p => p.y, "Great Room ceiling");
+            AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.up, Height, p => p.y, "Great Room ceiling");
             AssertHit(new Vector3(0f, EyeHeight, 0f), Vector3.down, 0f, p => p.y, "Great Room floor");
 
-            var entry = new Vector3(0f, EyeHeight, -6.4484f);
-            AssertHit(entry, Vector3.right, EntryHalfX, p => p.x, "entry east wall");
-            AssertHit(entry, Vector3.left, -EntryHalfX, p => p.x, "entry west wall");
-            AssertHit(entry + new Vector3(1.5f, 0f, 0f), Vector3.back, EntrySouthZ, p => p.z, "entry front wall");
-            AssertHit(entry + new Vector3(1.5f, 0f, 0f), Vector3.forward, EntryNorthZ, p => p.z, "entry north wall");
-            AssertHit(entry, Vector3.back, FrontDoorFace, p => p.z, "front doors");
-            AssertHit(entry, Vector3.up, EntryHeight, p => p.y, "entry ceiling");
+            AssertHit(EntryCenter, Vector3.right, EntryHalfX, p => p.x, "entry east wall");
+            AssertHit(EntryCenter, Vector3.left, -EntryHalfX, p => p.x, "entry west wall");
+            AssertHit(EntryCenter + new Vector3(1.5f, 0f, 0f), Vector3.back, EntrySouthZ, p => p.z, "entry front wall");
+            AssertHit(EntryCenter, Vector3.back, FrontDoorFace, p => p.z, "front doors");
+            AssertHit(EntryCenter, Vector3.up, Height, p => p.y, "entry ceiling");
+        }
+
+        [UnityTest]
+        public IEnumerator TheEntryOpensIntoTheGreatRoomWithNothingBetween()
+        {
+            yield return _player.Load(Scene);
+            var origin = new Vector3(1f, 4f, -10.8204f);
+            var hits = Physics.RaycastAll(origin, Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            foreach (var hit in hits)
+            {
+                Assert.GreaterOrEqual(hit.point.z, GreatHalfZ - Tolerance, $"the ray north from the entry hit {hit.collider.name} at {hit.point}");
+            }
         }
 
         [UnityTest]
@@ -114,7 +127,7 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             yield return Walk(_keyboard.sKey, 2f);
             var position = _player.Motor.transform.position;
-            Assert.Less(position.z, -7.6f, $"the player did not walk toward the front doors: {position}");
+            Assert.Less(position.z, -11.9f, $"the player did not walk toward the front doors: {position}");
             Assert.Greater(position.z, FrontDoorFace, $"the player went through the front doors: {position}");
         }
 
@@ -124,10 +137,10 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene);
             var cases = new[]
             {
-                (Start: new Vector3(0f, 0f, 0f), Toward: new Vector3(GreatHalfX, EyeHeight, 0f)),
-                (Start: new Vector3(0f, 0f, 0f), Toward: new Vector3(-GreatHalfX, EyeHeight, 0f)),
-                (Start: new Vector3(0f, 0f, 0f), Toward: new Vector3(0f, EyeHeight, GreatHalfZ)),
-                (Start: new Vector3(3f, 0f, 0f), Toward: new Vector3(3f, EyeHeight, -GreatHalfZ)),
+                (Start: new Vector3(10f, 0f, 0f), Toward: new Vector3(GreatHalfX, EyeHeight, 0f)),
+                (Start: new Vector3(-10f, 0f, 0f), Toward: new Vector3(-GreatHalfX, EyeHeight, 0f)),
+                (Start: new Vector3(0f, 0f, 6f), Toward: new Vector3(0f, EyeHeight, GreatHalfZ)),
+                (Start: new Vector3(5f, 0f, -6f), Toward: new Vector3(5f, EyeHeight, -GreatHalfZ)),
             };
 
             foreach (var (start, toward) in cases)
@@ -143,24 +156,35 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator SunlightPassesTheArchAndStopsAtTheWallAroundIt()
+        public IEnumerator SunlightPassesEachNorthWindowAndStopsAtTheWallAroundIt()
         {
             yield return _player.Load(Scene);
             var sun = GameObject.Find("Lighting/Sun");
             Assert.IsNotNull(sun, "the house has no Lighting/Sun");
             var toSun = -sun.transform.forward;
-            foreach (var (x, y) in new[] { (0f, 3.5f), (0f, 5.5f) })
+            foreach (var x in new[] { -8.8392f, 0.5f, 8.8392f })
             {
-                var blocker = FirstShadowCaster(new Vector3(x, y, WindowZ) - toSun, toSun);
-                Assert.IsNull(blocker, $"sunlight through ({x}, {y}) is blocked by {(blocker == null ? string.Empty : blocker.name)}");
+                var blocker = FirstShadowCaster(new Vector3(x, 4.4196f, WindowZ) - toSun, toSun);
+                Assert.IsNull(blocker, $"sunlight through ({x}, 4.42) is blocked by {(blocker == null ? string.Empty : blocker.name)}");
             }
 
-            foreach (var (x, y, wall) in new[] { (1.6f, 5.6f, "SpandrelEast"), (3.0f, 3.5f, "WallNorthEast"), (0f, 2.0f, "WallNorthLower") })
+            foreach (var (x, y, wall) in new[] { (-4.4196f, 4.4196f, "WallNorthPier2"), (4.4196f, 4.4196f, "WallNorthPier3"), (0f, 2.0f, "WallNorthLower"), (0f, 5.95f, "WallNorthUpper") })
             {
                 var blocker = FirstShadowCaster(new Vector3(x, y, WindowZ) - toSun, toSun);
                 Assert.IsNotNull(blocker, $"sunlight through ({x}, {y}) reaches the room");
                 Assert.AreEqual(wall, blocker!.name, $"sunlight through ({x}, {y})");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheWindowAboveTheFrontDoorsLooksOutside()
+        {
+            yield return _player.Load(Scene);
+            var target = new Vector3(0.6f, 4.4196f, FrontWallZ);
+            var origin = new Vector3(0.6f, 3f, -10.8204f);
+            var direction = (target - origin).normalized;
+            var blocker = FirstShadowCaster(origin, direction);
+            Assert.IsNull(blocker, $"the view through the front window is blocked by {(blocker == null ? string.Empty : blocker.name)}");
         }
 
         private IEnumerator Walk(KeyControl key, float seconds)

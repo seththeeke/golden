@@ -27,15 +27,15 @@ namespace Golden.Runtime.Tests.House
         private static IEnumerable<(string Name, Vector3 Position, float Range, float Intensity)> Downlights()
         {
             var index = 1;
-            foreach (var z in new[] { -3.048f, 0f, 3.048f })
+            foreach (var z in new[] { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f })
             {
-                foreach (var x in new[] { -5.0292f, -1.6764f, 1.6764f, 5.0292f })
+                foreach (var x in new[] { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f })
                 {
                     yield return ($"GreatRoomDownlight{index++:00}", new Vector3(x, 6.076f, z), 9f, 10f);
                 }
             }
 
-            yield return ("EntryDownlight", new Vector3(0f, 3.028f, -6.4484f), 5f, 4f);
+            yield return ("EntryDownlight", new Vector3(0f, 6.076f, -10.8204f), 9f, 10f);
         }
 
         [UnityTest]
@@ -43,7 +43,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House");
             var expected = Downlights().ToList();
-            Assert.AreEqual(13, expected.Count);
+            Assert.AreEqual(49, expected.Count);
             foreach (var (name, position, range, intensity) in expected)
             {
                 var fixture = GameObject.Find("Lighting/" + name);
@@ -72,7 +72,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House");
             var lights = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Light>(true)).ToArray();
-            Assert.AreEqual(14, lights.Length, "expected the sun and thirteen downlights");
+            Assert.AreEqual(50, lights.Length, "expected the sun and 49 downlights");
             var before = lights.Select(l => (l.enabled, l.intensity, l.color)).ToList();
 
             yield return PlayerTestSupport.Hold(3f, _ => { });

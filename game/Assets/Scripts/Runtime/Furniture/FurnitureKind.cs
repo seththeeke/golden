@@ -14,5 +14,14 @@ namespace Golden.Runtime.Furniture
 
         /// <summary>A chest of drawers.</summary>
         DRESSER,
+
+        /// <summary>An entry bench (docs/specs/23-house-graybox.md rule 3.8).</summary>
+        BENCH,
+
+        /// <summary>A single shoe (docs/specs/23-house-graybox.md rule 3.8).</summary>
+        SHOE,
+
+        /// <summary>A wall-hung coat rack with hooks (docs/specs/23-house-graybox.md rule 3.8).</summary>
+        COAT_RACK,
     }
 }

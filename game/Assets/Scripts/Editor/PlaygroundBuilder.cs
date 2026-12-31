@@ -701,7 +701,7 @@ namespace Golden.Editor
             });
 
         /// <summary>Four legs of <paramref name="size"/> standing on the floor at (+-x, +-z).</summary>
-        private static void Legs(Transform root, float x, float z, Vector3 size, Material material)
+        internal static void Legs(Transform root, float x, float z, Vector3 size, Material material)
         {
             foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
             {
@@ -710,7 +710,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Writes <c>Assets/Prefabs/Furniture/&lt;name&gt;.prefab</c>: a static root on layer Environment with one BoxCollider from the floor up to <paramref name="colliderSize"/>, <c>FurnitureAuthoring</c>, and collider-less parts (rule 3.1).</summary>
-        private static GameObject FurniturePrefab(string name, FurnitureKind kind, Vector3 colliderSize, Vector3 topCenter, Vector2 topSize, System.Action<Transform> parts)
+        internal static GameObject FurniturePrefab(string name, FurnitureKind kind, Vector3 colliderSize, Vector3 topCenter, Vector2 topSize, System.Action<Transform> parts)
         {
             var root = new GameObject(name) { layer = EnvironmentLayer };
             try

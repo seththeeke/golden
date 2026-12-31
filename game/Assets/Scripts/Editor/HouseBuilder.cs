@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Golden.Config;
@@ -32,38 +31,38 @@ namespace Golden.Editor
         private static readonly string[] ConsumerRoots = { "Player", "Hud", "PauseMenu", "Audio" };
 
         private const float Wall = 0.2f;
+        private const float Height = 6.096f;
 
-        // Rule 3.2: the Great Room, 44 by 30 ft with a 20 ft ceiling, centered on the origin.
-        private const float GreatHalfX = 6.7056f;
-        private const float GreatHalfZ = 4.572f;
-        private const float GreatHeight = 6.096f;
-
-        // Rule 3.2: the entry, 13 by 11 ft with a 10 ft ceiling, south of the Great Room's south wall.
+        // Rule 3.2: the Great Room, 88 by 60 ft, centered on the origin; the entry, 13 by 11 ft, south of it; both 20 ft high.
+        private const float GreatHalfX = 13.4112f;
+        private const float GreatHalfZ = 9.144f;
         private const float EntryHalfX = 1.9812f;
-        private const float EntryNorthZ = -4.772f;
-        private const float EntrySouthZ = -8.1248f;
-        private const float EntryHeight = 3.048f;
+        private const float EntrySouthZ = -12.4968f;
 
-        // Rule 3.3: the 8 by 9 ft doorway and the 6 by 8 ft front doorway.
-        private const float DoorwayHalfWidth = 1.2192f;
-        private const float DoorwayHeight = 2.7432f;
-        private const float FrontHalfWidth = 0.9144f;
-        private const float FrontHeight = 2.4384f;
-        private const float DoorThickness = 0.06f;
+        // Rule 3.3: the 8 by 10 ft front doorway and the window above it, from 11 to 18 ft.
+        private const float FrontHalfWidth = 1.2192f;
+        private const float FrontHeight = 3.048f;
+        private const float DoorThickness = 0.08f;
+        private const float FrontWindowSill = 3.3528f;
+        private const float FrontWindowHead = 5.4864f;
 
-        // Rule 3.4: the arched window, 12 ft wide, sill 10 ft, spring line 13 ft, crown 19 ft.
-        private const float ArchRadius = 1.8288f;
-        private const float ArchSill = 3.048f;
-        private const float ArchSpring = 3.9624f;
-        private const float ArchCrown = 5.7912f;
-        private const int SpandrelSegments = 16;
-        private const int GlassSegments = 32;
+        // Rule 3.4: three 28 ft windows from 10 to 19 ft, 1 ft piers between them and 1 ft returns at the side walls.
+        private const float NorthSill = 3.048f;
+        private const float NorthHead = 5.7912f;
+
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (string Name, float X0, float X1)[] NorthWindows =
+        {
+            ("NorthWindowWest", -13.1064f, -4.572f),
+            ("NorthWindowCenter", -4.2672f, 4.2672f),
+            ("NorthWindowEast", 4.572f, 13.1064f),
+        };
+
         private const float FrameBar = 0.06f;
         private const float FrameDepth = 0.1f;
         private const float GlassThickness = 0.02f;
 
-        /// <summary>The player's spawn in the entry (rule 3.5.2).</summary>
-        public static readonly Vector3 Spawn = new Vector3(0f, 0f, -7.4f);
+        public static readonly Vector3 Spawn = new Vector3(0f, 0f, -11.7f);
 
         [MenuItem("Golden/Rebuild House")]
         public static void Rebuild()
@@ -86,6 +85,8 @@ namespace Golden.Editor
             var wall = Placeholder("Wall");
             BuildGreatRoom(house.transform, grid, wall);
             BuildEntry(house.transform, grid, wall);
+            HouseFurniture.Build(scene);
+            HouseTrim.Build(scene);
 
             var lighting = PlaygroundBuilder.BuildSun(scene);
             BuildLights(lighting.transform);
@@ -102,7 +103,7 @@ namespace Golden.Editor
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The Great Room's floor, ceiling, four walls, the doorway in its south wall and the arched window in its north wall.</summary>
+        /// <summary>The Great Room's floor, ceiling and walls: the south wall open to the entry and the north wall around three windows.</summary>
         private static void BuildGreatRoom(Transform house, Material grid, Material wall)
         {
             var room = new GameObject("GreatRoom").transform;
@@ -110,103 +111,86 @@ namespace Golden.Editor
             var outerX = GreatHalfX + Wall;
             var outerZ = GreatHalfZ + Wall;
             Slab(room, "Floor", -outerX, outerX, -Wall, 0f, -outerZ, outerZ, grid, false);
-            Slab(room, "Ceiling", -outerX, outerX, GreatHeight, GreatHeight + Wall, -outerZ, outerZ, wall, true);
-            Slab(room, "WallWest", -outerX, -GreatHalfX, 0f, GreatHeight, -outerZ, outerZ, wall, true);
-            Slab(room, "WallEast", GreatHalfX, outerX, 0f, GreatHeight, -outerZ, outerZ, wall, true);
+            Slab(room, "Ceiling", -outerX, outerX, Height, Height + Wall, -outerZ, outerZ, wall, true);
+            Slab(room, "WallWest", -outerX, -GreatHalfX, 0f, Height, -outerZ, outerZ, wall, true);
+            Slab(room, "WallEast", GreatHalfX, outerX, 0f, Height, -outerZ, outerZ, wall, true);
 
-            // Rule 3.3.1: the south wall around the 8 by 9 ft doorway to the entry.
-            Slab(room, "WallSouthWest", -outerX, -DoorwayHalfWidth, 0f, GreatHeight, -outerZ, -GreatHalfZ, wall, true);
-            Slab(room, "WallSouthEast", DoorwayHalfWidth, outerX, 0f, GreatHeight, -outerZ, -GreatHalfZ, wall, true);
-            Slab(room, "DoorwayLintel", -DoorwayHalfWidth, DoorwayHalfWidth, DoorwayHeight, GreatHeight, -outerZ, -GreatHalfZ, wall, true);
+            // Rule 3.2.2: the south wall is open over the entry's width from floor to ceiling.
+            Slab(room, "WallSouthWest", -outerX, -EntryHalfX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
+            Slab(room, "WallSouthEast", EntryHalfX, outerX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
 
-            // Rule 3.4.2: the north wall around the arched window.
-            Slab(room, "WallNorthLower", -outerX, outerX, 0f, ArchSill, GreatHalfZ, outerZ, wall, true);
-            Slab(room, "WallNorthWest", -outerX, -ArchRadius, ArchSill, GreatHeight, GreatHalfZ, outerZ, wall, true);
-            Slab(room, "WallNorthEast", ArchRadius, outerX, ArchSill, GreatHeight, GreatHalfZ, outerZ, wall, true);
-            Slab(room, "WallNorthTop", -ArchRadius, ArchRadius, ArchCrown, GreatHeight, GreatHalfZ, outerZ, wall, true);
-            BuildArchWindow(room, wall);
+            // Rule 3.4.2: below the sills, above the heads, and the returns and piers between the windows.
+            Slab(room, "WallNorthLower", -outerX, outerX, 0f, NorthSill, GreatHalfZ, outerZ, wall, true);
+            Slab(room, "WallNorthUpper", -outerX, outerX, NorthHead, Height, GreatHalfZ, outerZ, wall, true);
+            var edges = new[] { -outerX }.Concat(NorthWindows.SelectMany(w => new[] { w.X0, w.X1 })).Append(outerX).ToArray();
+            for (var i = 0; i < edges.Length; i += 2)
+            {
+                Slab(room, $"WallNorthPier{(i / 2) + 1}", edges[i], edges[i + 1], NorthSill, NorthHead, GreatHalfZ, outerZ, wall, true);
+            }
+
+            foreach (var (name, x0, x1) in NorthWindows)
+            {
+                Window(room, name, x0, x1, NorthSill, NorthHead, GreatHalfZ + (Wall / 2f), 3);
+            }
         }
 
-        /// <summary>The entry's floor, ceiling, side walls and front wall with the closed double doors (rules 3.2 and 3.3).</summary>
+        /// <summary>The entry's floor, ceiling, side walls, and front wall with the closed double doors and the window above them (rules 3.2 and 3.3).</summary>
         private static void BuildEntry(Transform house, Material grid, Material wall)
         {
             var entry = new GameObject("Entry").transform;
             entry.SetParent(house, false);
             var outerX = EntryHalfX + Wall;
             var outerSouth = EntrySouthZ - Wall;
-            Slab(entry, "Floor", -outerX, outerX, -Wall, 0f, outerSouth, EntryNorthZ, grid, false);
-            Slab(entry, "Ceiling", -outerX, outerX, EntryHeight, EntryHeight + Wall, outerSouth, EntryNorthZ, wall, true);
-            Slab(entry, "WallWest", -outerX, -EntryHalfX, 0f, EntryHeight, outerSouth, EntryNorthZ, wall, true);
-            Slab(entry, "WallEast", EntryHalfX, outerX, 0f, EntryHeight, outerSouth, EntryNorthZ, wall, true);
-            Slab(entry, "FrontWallWest", -outerX, -FrontHalfWidth, 0f, EntryHeight, outerSouth, EntrySouthZ, wall, true);
-            Slab(entry, "FrontWallEast", FrontHalfWidth, outerX, 0f, EntryHeight, outerSouth, EntrySouthZ, wall, true);
-            Slab(entry, "FrontLintel", -FrontHalfWidth, FrontHalfWidth, FrontHeight, EntryHeight, outerSouth, EntrySouthZ, wall, true);
+            var north = -GreatHalfZ - Wall;
+            Slab(entry, "Floor", -outerX, outerX, -Wall, 0f, outerSouth, north, grid, false);
+            Slab(entry, "Ceiling", -outerX, outerX, Height, Height + Wall, outerSouth, north, wall, true);
+            Slab(entry, "WallWest", -outerX, -EntryHalfX, 0f, Height, outerSouth, north, wall, true);
+            Slab(entry, "WallEast", EntryHalfX, outerX, 0f, Height, outerSouth, north, wall, true);
 
-            // Rule 3.3.3: two fixed leaves centered in the wall, each with a handle on the inside face 0.1 m from the meeting edge.
+            // Rule 3.3.5: beside the door and window, between the door head and the window sill, and above the window.
+            Slab(entry, "FrontWallWest", -outerX, -FrontHalfWidth, 0f, Height, outerSouth, EntrySouthZ, wall, true);
+            Slab(entry, "FrontWallEast", FrontHalfWidth, outerX, 0f, Height, outerSouth, EntrySouthZ, wall, true);
+            Slab(entry, "FrontWallMiddle", -FrontHalfWidth, FrontHalfWidth, FrontHeight, FrontWindowSill, outerSouth, EntrySouthZ, wall, true);
+            Slab(entry, "FrontWallTop", -FrontHalfWidth, FrontHalfWidth, FrontWindowHead, Height, outerSouth, EntrySouthZ, wall, true);
+            var wallCenter = EntrySouthZ - (Wall / 2f);
+            Window(entry, "FrontWindow", -FrontHalfWidth, FrontHalfWidth, FrontWindowSill, FrontWindowHead, wallCenter, 1);
+
+            // Rule 3.3.2: two fixed leaves centered in the wall, each with a vertical pull on the inside face 0.12 m from the meeting edge.
             var door = Placeholder("Door");
             var frame = Placeholder("Frame");
-            var doorZ = EntrySouthZ - (Wall / 2f);
-            var handleZ = doorZ + (DoorThickness / 2f) + 0.015f;
+            var pullZ = wallCenter + (DoorThickness / 2f) + 0.015f;
             foreach (var (name, side) in new[] { ("FrontDoorWest", -1f), ("FrontDoorEast", 1f) })
             {
-                var leaf = PlaygroundBuilder.Box(entry, name, new Vector3(side * FrontHalfWidth / 2f, FrontHeight / 2f, doorZ), new Vector3(FrontHalfWidth, FrontHeight, DoorThickness), door);
+                var leaf = PlaygroundBuilder.Box(entry, name, new Vector3(side * FrontHalfWidth / 2f, FrontHeight / 2f, wallCenter), new Vector3(FrontHalfWidth, FrontHeight, DoorThickness), door);
                 PlaygroundBuilder.Shell(leaf);
-                PlaygroundBuilder.Part(PrimitiveType.Cube, name + "Handle", entry, new Vector3(side * 0.1f, 1.0f, handleZ), new Vector3(0.12f, 0.03f, 0.03f), frame);
+                PlaygroundBuilder.Part(PrimitiveType.Cube, name + "Pull", entry, new Vector3(side * 0.12f, 1.1f, pullZ), new Vector3(0.03f, 0.45f, 0.03f), frame);
             }
         }
 
         /// <summary>
-        /// <c>ArchWindow</c> on the north wall's center plane (rule 3.4): the two spandrels, the glass and the frame.
-        /// Its local x and y are world x and y; its local z is the wall's depth.
+        /// A window from <paramref name="x0"/> to <paramref name="x1"/> and <paramref name="sill"/> to <paramref name="head"/> on the wall
+        /// plane at <paramref name="z"/>: a glass pane with no collider or shadow, and a frame of sill, head, two jambs and
+        /// <paramref name="mullions"/> evenly spaced mullions that casts shadows and has no collider (rules 3.3.4 and 3.4.3).
         /// </summary>
-        private static void BuildArchWindow(Transform room, Material wall)
+        private static void Window(Transform parent, string name, float x0, float x1, float sill, float head, float z, int mullions)
         {
-            var window = new GameObject("ArchWindow");
-            window.layer = PlaygroundBuilder.EnvironmentLayer;
-            window.transform.SetParent(room, false);
-            window.transform.localPosition = new Vector3(0f, 0f, GreatHalfZ + (Wall / 2f));
+            var window = new GameObject(name) { layer = PlaygroundBuilder.EnvironmentLayer };
+            window.transform.SetParent(parent, false);
+            window.transform.localPosition = new Vector3((x0 + x1) / 2f, (sill + head) / 2f, z);
+            var width = x1 - x0;
+            var height = head - sill;
+            var glass = PlaygroundBuilder.Part(PrimitiveType.Cube, "Glass", window.transform, Vector3.zero, new Vector3(width, height, GlassThickness), Placeholder("Glass"));
+            glass.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            var spandrel = SaveMesh(SpandrelMesh(), "Spandrel");
-            foreach (var (name, side) in new[] { ("SpandrelWest", 1f), ("SpandrelEast", -1f) })
-            {
-                var piece = new GameObject(name) { layer = PlaygroundBuilder.EnvironmentLayer };
-                piece.transform.SetParent(window.transform, false);
-                piece.transform.localScale = new Vector3(side, 1f, 1f);
-                piece.AddComponent<MeshFilter>().sharedMesh = spandrel;
-                var renderer = piece.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = wall;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                piece.AddComponent<MeshCollider>().sharedMesh = spandrel;
-            }
-
-            var glass = Placeholder("Glass");
-            var lower = PlaygroundBuilder.Part(PrimitiveType.Cube, "GlassLower", window.transform, new Vector3(0f, (ArchSill + ArchSpring) / 2f, 0f), new Vector3(2f * ArchRadius, ArchSpring - ArchSill, GlassThickness), glass);
-            lower.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var arch = new GameObject("GlassArch") { layer = PlaygroundBuilder.EnvironmentLayer };
-            arch.transform.SetParent(window.transform, false);
-            arch.AddComponent<MeshFilter>().sharedMesh = SaveMesh(ArchGlassMesh(), "ArchGlass");
-            var archRenderer = arch.AddComponent<MeshRenderer>();
-            archRenderer.sharedMaterial = glass;
-            archRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            // Rule 3.4.4: sill, jambs, transom, center mullion and 16 straight bars along the half-circle.
             var frame = Placeholder("Frame");
             var half = FrameBar / 2f;
-            Bar(window.transform, "Sill", new Vector3(0f, ArchSill + half, 0f), new Vector3(2f * ArchRadius, FrameBar, FrameDepth), 0f, frame);
-            Bar(window.transform, "JambWest", new Vector3(-ArchRadius + half, (ArchSill + ArchSpring) / 2f, 0f), new Vector3(FrameBar, ArchSpring - ArchSill, FrameDepth), 0f, frame);
-            Bar(window.transform, "JambEast", new Vector3(ArchRadius - half, (ArchSill + ArchSpring) / 2f, 0f), new Vector3(FrameBar, ArchSpring - ArchSill, FrameDepth), 0f, frame);
-            Bar(window.transform, "Transom", new Vector3(0f, ArchSpring, 0f), new Vector3(2f * ArchRadius, FrameBar, FrameDepth), 0f, frame);
-            Bar(window.transform, "Mullion", new Vector3(0f, (ArchSill + ArchCrown) / 2f, 0f), new Vector3(FrameBar, ArchCrown - ArchSill, FrameDepth), 0f, frame);
-            var radius = ArchRadius - half;
-            for (var i = 0; i < SpandrelSegments; i++)
+            Bar(window.transform, "Sill", new Vector3(0f, (-height / 2f) + half, 0f), new Vector3(width, FrameBar, FrameDepth), frame);
+            Bar(window.transform, "Head", new Vector3(0f, (height / 2f) - half, 0f), new Vector3(width, FrameBar, FrameDepth), frame);
+            Bar(window.transform, "JambWest", new Vector3((-width / 2f) + half, 0f, 0f), new Vector3(FrameBar, height, FrameDepth), frame);
+            Bar(window.transform, "JambEast", new Vector3((width / 2f) - half, 0f, 0f), new Vector3(FrameBar, height, FrameDepth), frame);
+            for (var i = 1; i <= mullions; i++)
             {
-                var a = Mathf.PI * i / SpandrelSegments;
-                var b = Mathf.PI * (i + 1) / SpandrelSegments;
-                var start = new Vector2(Mathf.Cos(a) * radius, ArchSpring + (Mathf.Sin(a) * radius));
-                var end = new Vector2(Mathf.Cos(b) * radius, ArchSpring + (Mathf.Sin(b) * radius));
-                var middle = (start + end) / 2f;
-                var angle = Mathf.Atan2(end.y - start.y, end.x - start.x) * Mathf.Rad2Deg;
-                Bar(window.transform, $"Arch{i + 1:00}", new Vector3(middle.x, middle.y, 0f), new Vector3(Vector2.Distance(start, end) + FrameBar, FrameBar, FrameDepth), angle, frame);
+                Bar(window.transform, $"Mullion{i}", new Vector3((-width / 2f) + (width * i / (mullions + 1)), 0f, 0f), new Vector3(FrameBar, height, FrameDepth), frame);
             }
         }
 
@@ -227,21 +211,21 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// The recessed downlights of rule 3.7: twelve in the Great Room in rows of four, south row first and west first, and one in the
-        /// entry. Each is the playground's downlight: a glowing 0.2 m trim disc and a spot light pointing straight down.
+        /// The recessed downlights of rule 3.7: 48 in the Great Room in six rows of eight, south row first and west first, and one in
+        /// the entry. Each is the playground's downlight: a glowing 0.2 m trim disc and a spot light pointing straight down.
         /// </summary>
         private static void BuildLights(Transform lighting)
         {
             var index = 1;
-            foreach (var z in new[] { -3.048f, 0f, 3.048f })
+            foreach (var z in new[] { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f })
             {
-                foreach (var x in new[] { -5.0292f, -1.6764f, 1.6764f, 5.0292f })
+                foreach (var x in new[] { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f })
                 {
-                    Downlight(lighting, $"GreatRoomDownlight{index++:00}", new Vector3(x, GreatHeight - 0.02f, z), 9f, 10f);
+                    Downlight(lighting, $"GreatRoomDownlight{index++:00}", new Vector3(x, Height - 0.02f, z), 9f, 10f);
                 }
             }
 
-            Downlight(lighting, "EntryDownlight", new Vector3(0f, EntryHeight - 0.02f, -6.4484f), 5f, 4f);
+            Downlight(lighting, "EntryDownlight", new Vector3(0f, Height - 0.02f, -10.8204f), 9f, 10f);
         }
 
         private static void Downlight(Transform lighting, string name, Vector3 position, float range, float intensity)
@@ -254,125 +238,8 @@ namespace Golden.Editor
             spot.innerSpotAngle = 60f;
         }
 
-        private static void Bar(Transform parent, string name, Vector3 center, Vector3 size, float angle, Material material)
-        {
-            var bar = PlaygroundBuilder.Part(PrimitiveType.Cube, name, parent, center, size, material);
-            bar.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-
-        /// <summary>
-        /// The west spandrel (rule 3.4.2): the region of the rectangle x -R to 0, y spring to crown that lies outside the half-circle,
-        /// extruded through the wall. Its faces are a fan from the outer top corner (-R, crown) to 17 points on the quarter arc, the same
-        /// fan on the other face, and the curved reveal facing into the window.
-        /// </summary>
-        private static Mesh SpandrelMesh()
-        {
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var triangles = new List<int>();
-            var depth = Wall / 2f;
-            var corner = new Vector2(-ArchRadius, ArchCrown);
-            var arc = new Vector2[SpandrelSegments + 1];
-            for (var i = 0; i <= SpandrelSegments; i++)
-            {
-                var angle = (Mathf.PI / 2f) + (Mathf.PI / 2f * i / SpandrelSegments);
-                arc[i] = new Vector2(Mathf.Cos(angle) * ArchRadius, ArchSpring + (Mathf.Sin(angle) * ArchRadius));
-            }
-
-            foreach (var z in new[] { -depth, depth })
-            {
-                var normal = new Vector3(0f, 0f, Mathf.Sign(z));
-                for (var i = 0; i < SpandrelSegments; i++)
-                {
-                    Triangle(vertices, normals, triangles, new Vector3(corner.x, corner.y, z), new Vector3(arc[i].x, arc[i].y, z), new Vector3(arc[i + 1].x, arc[i + 1].y, z), normal);
-                }
-            }
-
-            var center = new Vector2(0f, ArchSpring);
-            for (var i = 0; i < SpandrelSegments; i++)
-            {
-                var middle = (arc[i] + arc[i + 1]) / 2f;
-                var inward = (center - middle).normalized;
-                var normal = new Vector3(inward.x, inward.y, 0f);
-                var a = new Vector3(arc[i].x, arc[i].y, -depth);
-                var b = new Vector3(arc[i + 1].x, arc[i + 1].y, -depth);
-                var c = new Vector3(arc[i + 1].x, arc[i + 1].y, depth);
-                var d = new Vector3(arc[i].x, arc[i].y, depth);
-                Triangle(vertices, normals, triangles, a, b, c, normal);
-                Triangle(vertices, normals, triangles, a, c, d, normal);
-            }
-
-            return Finish("Spandrel", vertices, normals, triangles);
-        }
-
-        /// <summary>The half-disc of glass above the spring line (rule 3.4.3): a 32-segment fan, both faces, 0.02 m thick.</summary>
-        private static Mesh ArchGlassMesh()
-        {
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var triangles = new List<int>();
-            var depth = GlassThickness / 2f;
-            foreach (var z in new[] { -depth, depth })
-            {
-                var normal = new Vector3(0f, 0f, Mathf.Sign(z));
-                var center = new Vector3(0f, ArchSpring, z);
-                for (var i = 0; i < GlassSegments; i++)
-                {
-                    var a = Mathf.PI * i / GlassSegments;
-                    var b = Mathf.PI * (i + 1) / GlassSegments;
-                    var p = new Vector3(Mathf.Cos(a) * ArchRadius, ArchSpring + (Mathf.Sin(a) * ArchRadius), z);
-                    var q = new Vector3(Mathf.Cos(b) * ArchRadius, ArchSpring + (Mathf.Sin(b) * ArchRadius), z);
-                    Triangle(vertices, normals, triangles, center, p, q, normal);
-                }
-            }
-
-            return Finish("ArchGlass", vertices, normals, triangles);
-        }
-
-        /// <summary>Adds one triangle facing <paramref name="normal"/>: Unity draws a triangle's front where Cross(b - a, c - a) points.</summary>
-        private static void Triangle(List<Vector3> vertices, List<Vector3> normals, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 normal)
-        {
-            if (Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f)
-            {
-                (b, c) = (c, b);
-            }
-
-            foreach (var vertex in new[] { a, b, c })
-            {
-                triangles.Add(vertices.Count);
-                vertices.Add(vertex);
-                normals.Add(normal);
-            }
-        }
-
-        private static Mesh Finish(string name, List<Vector3> vertices, List<Vector3> normals, List<int> triangles)
-        {
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        /// <summary>Writes <paramref name="mesh"/> to <c>Assets/Art/Generated/House/&lt;name&gt;.asset</c>, replacing its contents in place so references keep their GUID.</summary>
-        private static Mesh SaveMesh(Mesh mesh, string name)
-        {
-            Directory.CreateDirectory(GeneratedFolder);
-            var path = $"{GeneratedFolder}/{name}.asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing == null)
-            {
-                AssetDatabase.CreateAsset(mesh, path);
-                return mesh;
-            }
-
-            EditorUtility.CopySerialized(mesh, existing);
-            existing.name = name;
-            EditorUtility.SetDirty(existing);
-            Object.DestroyImmediate(mesh);
-            return existing;
-        }
+        private static void Bar(Transform parent, string name, Vector3 center, Vector3 size, Material material) =>
+            PlaygroundBuilder.Part(PrimitiveType.Cube, name, parent, center, size, material);
 
         /// <summary>A box spanning the given world bounds; walls and ceilings cast shadows.</summary>
         private static void Slab(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1, Material material, bool shell)

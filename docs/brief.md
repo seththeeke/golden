@@ -140,8 +140,9 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 ### House
 
 1. The production house follows `docs/level-design.excalidraw`, with the top of the drawing north. It is built room by room as primitive geometry that functions in play; Blender models are layered on afterwards.
-2. The house is entered through a small entry hall that leads north into the Great Room: 44 by 30 ft with a 20 ft ceiling, an arched window in the upper half of its north wall, and recessed lights.
-3. The house's front is a pair of double doors; the player starts just inside them.
+2. The house is entered through an entry with a 20 ft ceiling that opens, with no wall between, north into the Great Room: 88 by 60 ft with a 20 ft ceiling, three rectangular windows side by side across the upper half of its north wall, and recessed lights.
+3. The house's front is a pair of grand double doors with a window above them; the player starts just inside them.
+4. Interior pieces (furniture, shoes, a coat rack) and architectural trim (baseboards, crown molding) are low-fidelity shapes, each kind with its own identity, so Blender models replace them kind by kind.
 
 ### Playground
 
