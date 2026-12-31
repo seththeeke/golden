@@ -446,7 +446,7 @@ Each time, the run lost a compile cycle and had to find, restore and delete the 
 1. Before starting an agent, empty its staging folder (`rm -rf scratchpad/stage-<name>`), or give each run a fresh folder name.
 2. Before merging, list the folder's files and merge only the files the agent's report names.
 
-# 28. A relative GameObject.Find matches any parent with that name
+# 30. A relative GameObject.Find matches any parent with that name
 
 ## Problem Statement
 
@@ -461,7 +461,7 @@ A presentation-only change broke gameplay tests, and the cause showed only in th
 1. Never give a new object the same name as an existing root or group, even under another root; the skin groups are `SkinFurniture`, `SkinDecor` and so on.
 2. Run the full PlayMode suite after adding any object to a scene, not only the tests of the new feature.
 
-# 29. A baked reflection probe sees only static objects
+# 31. A baked reflection probe sees only static objects
 
 ## Problem Statement
 
