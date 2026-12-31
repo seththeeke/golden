@@ -612,12 +612,81 @@ namespace Golden.Editor
             visual.Configure(zone.name, HairVisuals());
         }
 
-        /// <summary>Adds the zone's fur layer over <paramref name="surface"/>'s top (docs/specs/14-furniture.md rule 3.3).</summary>
+        /// <summary>The folder the baked drape meshes are saved in (docs/specs/14-furniture.md rule 3.3.3).</summary>
+        private const string DrapeFolder = "Assets/Art/Placeholder/Drapes";
+
+        /// <summary>The pile fur material the drape tufts use.</summary>
+        private const string DrapeFurMaterialPath = "Assets/Art/Models/HairMound/Materials/HairFur.mat";
+
+        /// <summary>How far above the top the drape's obstacles are gathered, in meters.</summary>
+        private const float DrapeReachAbove = 0.5f;
+
+        /// <summary>Settles a cloth sheet over <paramref name="surface"/>, covers it in tufts, saves the mesh and adds the zone's drape (docs/specs/14-furniture.md rule 3.3).</summary>
         private static void AddDrapeVisual(GameObject zone, FurnitureAuthoring surface)
         {
             var top = surface.Top;
+            var obstacles = DrapeObstacles(zone.scene, top.Center, top.Size, top.Rotation);
+            var sheet = DrapeCloth.Settle(top.Center, top.Size, top.Rotation, obstacles, out var columns, out var rows, out var live);
+            var mesh = DrapeFur.Build(sheet, live, columns, rows, zone.name, out var tuftCount);
             var visual = zone.AddComponent<HairDrapeVisual>();
-            visual.Configure(zone.name, HairVisuals(), LitMaterial("Hair", Hex(0xD9A441)), top.Center, top.Size, top.Rotation);
+            visual.Configure(zone.name, HairVisuals(), SaveDrapeMesh(zone.name, mesh), tuftCount, AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath));
+        }
+
+        /// <summary>Every scene mesh whose bounds meet the sheet's reach, as an oriented box (docs/specs/14-furniture.md rule 3.3.1.2).</summary>
+        private static List<DrapeBox> DrapeObstacles(Scene scene, Vector3 center, Vector2 size, Quaternion rotation)
+        {
+            var corners = new Bounds(center, Vector3.zero);
+            var half = new Vector3((size.x / 2f) + DrapeCloth.Overhang, 0f, (size.y / 2f) + DrapeCloth.Overhang);
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                foreach (var sz in new[] { -1f, 1f })
+                {
+                    corners.Encapsulate(center + (rotation * new Vector3(sx * half.x, 0f, sz * half.z)));
+                }
+            }
+
+            var reach = new Bounds(corners.center, corners.size);
+            reach.SetMinMax(new Vector3(reach.min.x, 0f, reach.min.z), new Vector3(reach.max.x, center.y + DrapeReachAbove, reach.max.z));
+            var boxes = new List<DrapeBox>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+                {
+                    var renderer = filter.GetComponent<MeshRenderer>();
+                    if (filter.sharedMesh == null || renderer == null || !renderer.bounds.Intersects(reach))
+                    {
+                        continue;
+                    }
+
+                    var local = filter.sharedMesh.bounds;
+                    var transform = filter.transform;
+                    boxes.Add(new DrapeBox(transform.TransformPoint(local.center), Vector3.Scale(local.extents, transform.lossyScale), transform.rotation));
+                }
+            }
+
+            return boxes;
+        }
+
+        /// <summary>Writes <paramref name="mesh"/> to the drape folder, replacing any older bake, and returns the saved asset.</summary>
+        private static Mesh SaveDrapeMesh(string zoneId, Mesh mesh)
+        {
+            if (!AssetDatabase.IsValidFolder(DrapeFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/Art/Placeholder", "Drapes");
+            }
+
+            var path = $"{DrapeFolder}/{zoneId}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(mesh, path);
+                return mesh;
+            }
+
+            EditorUtility.CopySerialized(mesh, existing);
+            Object.DestroyImmediate(mesh);
+            EditorUtility.SetDirty(existing);
+            return existing;
         }
 
         /// <summary>The section 5 placement table: prefab, position and yaw.</summary>

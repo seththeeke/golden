@@ -153,26 +153,33 @@ namespace Golden.Runtime.Tests.Hair
         }
 
         [UnityTest]
-        public IEnumerator TheLayerThinsAndTheFringeShortensAsHairFalls()
+        public IEnumerator TheCouchDrapeLiesOnTheSeatAndOverTheBack()
+        {
+            yield return _player.Load();
+            var mesh = Visual(Couch.Value).transform.Find("Drape").GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var roots = Enumerable.Range(0, vertices.Length / DrapeFur.VerticesPerTuft).Select(n => vertices[n * DrapeFur.VerticesPerTuft]).ToArray();
+            Assert.IsTrue(roots.Any(p => p.y < 0.6f), "no tuft lies on the seat");
+            Assert.IsTrue(roots.Any(p => p.y > 0.85f), "no tuft lies over the back");
+        }
+
+        [UnityTest]
+        public IEnumerator TheDrapeThinsTuftByTuftAsHairFalls()
         {
             yield return _player.Load();
             var visual = Visual(Couch.Value);
-            Assert.AreEqual(0.06f, visual.LayerThickness, 0.001f);
-            Assert.AreEqual(0.25f, visual.FringeLength, 0.001f);
-            var layer = visual.transform.Find("Drape/Layer");
-            Assert.IsNotNull(layer, "the drape built no Layer");
-            Assert.AreEqual(1.8f + 0.06f, layer.localScale.x, 0.001f);
-            Assert.AreEqual(0.7f + 0.06f, layer.localScale.z, 0.001f);
-            Assert.AreEqual(4, visual.transform.Find("Drape").GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Fringe")));
-            Assert.AreEqual(HairDrapeVisual.TuftCount, visual.transform.Find("Drape").GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Tuft")));
+            Assert.Greater(visual.TuftCount, 0, "the couch drape has no tufts");
+            Assert.AreEqual(visual.TuftCount, visual.ShownTufts);
+            Assert.AreEqual(visual.TuftCount * DrapeFur.IndicesPerTuft, visual.DrawnIndices);
+            Assert.IsNotNull(visual.transform.Find("Drape"), "the drape built no Drape child");
 
-            _player.Session.Hair.Remove(Couch, 60);
+            _player.Session.Hair.Remove(Couch, 40);
             yield return Wait(1f);
 
-            Assert.AreEqual(0.25f, visual.DisplayedFraction, 0.01f);
-            Assert.AreEqual(0.06f * 0.5f, visual.LayerThickness, 0.002f);
-            Assert.AreEqual(0.25f * 0.25f, visual.FringeLength, 0.002f);
-            Assert.AreEqual(visual.LayerThickness, layer.localScale.y, 0.001f);
+            Assert.AreEqual(0.5f, visual.DisplayedFraction, 0.01f);
+            Assert.AreEqual(Mathf.CeilToInt(visual.TuftCount * visual.DisplayedFraction), visual.ShownTufts);
+            Assert.AreEqual(visual.TuftCount * 0.5f, visual.ShownTufts, visual.TuftCount * 0.01f);
+            Assert.AreEqual(visual.ShownTufts * DrapeFur.IndicesPerTuft, visual.DrawnIndices);
             Assert.IsTrue(visual.IsShown);
         }
 
@@ -211,11 +218,16 @@ namespace Golden.Runtime.Tests.Hair
 
             var config = ScriptableObject.CreateInstance<HairVisualConfig>();
             config.Configure(System.Array.Empty<HairPileModel>(), 8f, 0.03f);
-            visual.Configure("Not An Id", config, null, Vector3.zero, Vector2.one, Quaternion.identity);
+            visual.Configure("pg-drape-couch", config, null, 0, null);
+            LogAssert.Expect(LogType.Error, "[Hair] BadDrape.HairDrapeVisual.drapeMesh is not set");
+            visual.Bind(_player.Session);
+
+            var mesh = new Mesh();
+            visual.Configure("Not An Id", config, mesh, 0, null);
             LogAssert.Expect(LogType.Error, new Regex(@"^\[Hair\] BadDrape\.HairDrapeVisual\.zoneId: ZoneId 'Not An Id' is not a valid id"));
             visual.Bind(_player.Session);
 
-            visual.Configure("no-such-zone", config, null, Vector3.zero, Vector2.one, Quaternion.identity);
+            visual.Configure("no-such-zone", config, mesh, 0, null);
             LogAssert.Expect(LogType.Error, "[Hair] BadDrape.HairDrapeVisual.zoneId: no zone no-such-zone");
             visual.Bind(_player.Session);
             yield return null;
@@ -224,6 +236,7 @@ namespace Golden.Runtime.Tests.Hair
             Assert.AreEqual(0, host.GetComponentsInChildren<Renderer>(true).Length);
             Object.Destroy(host);
             Object.Destroy(config);
+            Object.Destroy(mesh);
         }
 
         [Test]

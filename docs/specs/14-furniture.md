@@ -2,7 +2,7 @@
 
 Status: Approved, 2026-12-30.
 
-Builds furniture: fixed objects that block the player and that hair can lie on. Four placeholder pieces, a couch, a chair, a coffee table and a dresser, are reusable prefabs labeled by name; the owner skins them later. Hair on furniture is a new zone shape, `DRAPE`, collected like a pile but shown as a fur layer that covers the piece's top and hangs over its edges, thinning as hair is collected. Draped hair never blocks movement, because the furniture under it already does.
+Builds furniture: fixed objects that block the player and that hair can lie on. Four placeholder pieces, a couch, a chair, a coffee table and a dresser, are reusable prefabs labeled by name; the owner skins them later. Hair on furniture is a new zone shape, `DRAPE`, collected like a pile but shown as a fur blanket that settles over the piece's shape and hangs over its edges, thinning as hair is collected. The blanket's shape is simulated once, as cloth, when the Editor builds the scene; nothing simulates while the game runs. Draped hair never blocks movement, because the furniture under it already does.
 
 ## 1. Dependencies
 
@@ -11,13 +11,16 @@ Builds furniture: fixed objects that block the player and that hair can lie on. 
 | `HAIR-1` | `HairZoneShape { PILE, CARPET }`, `HairWorld.IsBlocking(ZoneId)`, `HairZoneDefinition(ZoneId Id, RoomId RoomId, Vector3 Center, double RadiusMeters, double InitialHair, HairZoneShape Shape)` | Rule 3.2 |
 | `HAIR-2` | `HairZoneAuthoring`, `HairZoneRegistry` (collection colliders on layer `Hair`, blockers on layer `HairBlocker`), `PlaygroundBuilder` `Piles` table | Drape zones |
 | `HAIR-3` | `HairPileVisual`, `HairCarpetVisual`, `HairVisuals.asset`, `Hair.mat` | `HairDrapeVisual` |
+| `ART-4` | `Golden/CartoonFur`, `HairTuftCard.png`, the pile `HairFur.mat` (`docs/specs/25-art-pipeline.md` sections 4.4 and 4.5) | The drape's tufts |
+| `HAIR-1` | `StableHash.Fnv1a32(string)`, `SeededRandom(uint)` with `NextDouble()` | The tuft scatter |
 | `DOOR-2` | The north room, x from -10 to 10 and z from 10.5 to 24.5 | Placement |
 
 ## 2. Scope
 
 1. `FURN-1`: `FurnitureAuthoring`, `FurnitureKind`, the four prefabs, and the north room's furniture.
 2. `FURN-2`: `HairZoneShape.DRAPE`, `HairDrapeVisual`, drape zones on the couch, the coffee table and the dresser.
-3. Out of scope: moving furniture, final furniture art (`24-house-dressing.md`, Phase 3), lamps (`docs/specs/15-lighting.md`).
+3. `FURN-3`: the cloth drape of rule 3.3, replacing `FURN-2`'s slab, fringe and spheres.
+4. Out of scope: moving furniture, floor piles settling against furniture, final furniture art (`24-house-dressing.md`, Phase 3), lamps (`docs/specs/15-lighting.md`).
 
 ## 3. Rules
 
@@ -36,12 +39,23 @@ Builds furniture: fixed objects that block the player and that hair can lie on. 
 
 ### 3.3 Drape Visual
 
-1. `HairDrapeVisual` reads the surface's top rectangle (its `FurnitureAuthoring.Top`, in world space) and builds, under the zone, in `Hair.mat`:
-   1. `Layer`: a slab over the whole top, 0.03 m larger than the top on every side, of thickness `0.06 * sqrt(f)` m, where `f` is the zone's remaining fraction.
-   2. `Fringe`: four skirts, one per top edge, hanging down from the slab's edge by `0.25 * f` m, 0.015 m thick.
-   3. `Tufts`: 12 small flattened spheres scattered on the slab by a fixed seed of the zone id, scaled by `f`.
-2. The collection collider is a box over the slab from 0.01 m above the top to 0.05 m above the higher of the top and the furniture's collider, so the crosshair reaches it first: 0.05 m thick on the coffee table and the dresser, and from y 0.46 to 0.96 on the couch, whose back and arms rise above its seat.
-3. At `f` below the clean epsilon the visual hides; `ZonesRefilled` shows it again at full.
+1. The drape's shape is a cloth sheet that `DrapeCloth.Settle` simulates once, when `PlaygroundBuilder` builds the scene:
+   1. The sheet is a grid of particles over the surface's top rectangle grown by 0.25 m on every side, spaced 0.05 m or less (the count per side is `ceil(length / 0.05) + 1`), in the top's rotation.
+   2. Its obstacles are the scene's meshes whose renderer bounds meet the sheet's reach (the grown rectangle, from the floor to 0.5 m above the top), each an upright oriented box from its mesh bounds and transform, grown by 0.01 m, and the floor at y = 0.
+   3. A particle above an obstacle whose top rises more than 0.48 m above the surface's top is cut: it does not move, and links and tufts that touch it are dropped. Walls and the dresser's table lamp cut the sheet; the couch's back and arms carry it.
+   4. The sheet starts flat, 0.15 m above the highest grown obstacle top under a particle that is not cut, so no particle starts inside an obstacle.
+   5. Verlet integration: gravity 9.81 m/s², velocity damping 0.02 per step, 240 steps of 1/60 s. Each step runs 6 passes of distance constraints, structural (grid neighbors) and shear (diagonals) at full stiffness and bend (two apart) at 0.3, then pushes every particle out of every obstacle: up through the top when the particle was above the top at the start of the step, else through the nearest face.
+   6. A particle pushed up out of a top, or off the floor, rests: while it keeps touching, its x and z stay where they were at the start of the step (static friction). A particle that touched any obstacle in a step keeps no velocity into the next.
+   7. The same inputs give the same sheet.
+2. `DrapeFur.Build` covers the settled sheet with tufts and returns one mesh:
+   1. Tufts are scattered by area over the triangles of grid cells whose four corners are not cut, 1,100 per square meter of sheet, rounded down, from `SeededRandom(StableHash.Fnv1a32(zoneId))`.
+   2. Each tuft is two crossed strips, each two quads long (three rows of two vertices), 0.10 m long and 0.07 m wide at the root, narrowing to 0.3 of that at the tip. It leans along the sheet: its direction is `normalize(0.35 x normal + 0.65 x slope)`, where `slope` is gravity projected onto the sheet, or a seeded direction in the sheet where the sheet is level (slope shorter than 0.2). Its tip droops 0.03 m toward gravity.
+   3. Vertex colors follow `docs/specs/25-art-pipeline.md` section 4.4.5: R (occlusion) 0.6 at the root to 1.0 at the tip, G (thinness) `0.45 + 0.55 x v` along the tuft. UVs map the `HairTuftCard` texture, its root at the strip's root.
+   4. A tuft is 12 vertices and 24 indices, laid out in scatter order, so the first `n` tufts are the first `24 x n` indices.
+3. The builder saves the mesh as `Assets/Art/Placeholder/Drapes/<zoneId>.asset` and gives `HairDrapeVisual` the mesh, its tuft count and the pile `HairFur.mat` (`Assets/Art/Models/HairMound/Materials/HairFur.mat`).
+4. `HairDrapeVisual` draws, under the zone, a child `Drape` with a copy of the mesh, casting and receiving shadows. It shows `ceil(tuftCount x f)` tufts, where `f` is the displayed fraction eased as in `docs/specs/04-hair-world.md` rule 3.8.1, by setting the drawn index count to `24 x shown`; it changes the mesh only when that count changes. The mesh bounds stay those of the full drape.
+5. The collection collider is a box over the top from 0.01 m above the top to 0.05 m above the higher of the top and the furniture's collider, so the crosshair reaches it first: 0.05 m thick on the coffee table and the dresser, and from y 0.46 to 0.96 on the couch, whose back and arms rise above its seat.
+6. At `f` below the clean epsilon the drape hides; `ZonesRefilled` shows it again at full.
 
 ## 4. Types
 
@@ -62,7 +76,37 @@ public sealed class FurnitureAuthoring : MonoBehaviour
 }
 
 // Scripts/Presentation/Hair/HairDrapeVisual.cs, namespace Golden.Presentation.Hair: binds like HairPileVisual.
-public sealed class HairDrapeVisual : MonoBehaviour { }
+public sealed class HairDrapeVisual : MonoBehaviour, IGameRootConsumer
+{
+    [SerializeField] private string zoneId;
+    [SerializeField] private HairVisualConfig? config;
+    [SerializeField] private Mesh? drapeMesh;
+    [SerializeField] private int tuftCount;
+    [SerializeField] private Material? furMaterial;
+    public float DisplayedFraction { get; }
+    public int TuftCount { get; }
+    public int ShownTufts { get; }          // ceil(TuftCount x displayed), 0 when hidden
+    public bool IsShown { get; }
+    internal void Configure(string zoneId, HairVisualConfig config, Mesh? drapeMesh, int tuftCount, Material? furMaterial);
+}
+
+// Scripts/Presentation/Hair/DrapeCloth.cs
+public readonly struct DrapeBox { public DrapeBox(Vector3 center, Vector3 halfSize, Quaternion rotation); }
+internal static class DrapeCloth
+{
+    public const float Overhang = 0.25f, Spacing = 0.05f, DropHeight = 0.15f, MaxRise = 0.48f, Inflate = 0.01f;
+    public const int Steps = 240, Passes = 6;
+    // A grid of columns x rows world positions, row-major; live is false where the sheet is cut.
+    public static Vector3[] Settle(Vector3 topCenter, Vector2 topSize, Quaternion topRotation, IReadOnlyList<DrapeBox> obstacles, out int columns, out int rows, out bool[] live);
+}
+
+// Scripts/Presentation/Hair/DrapeFur.cs
+internal static class DrapeFur
+{
+    public const float Density = 1100f, TuftLength = 0.10f, TuftWidth = 0.07f;
+    public const int VerticesPerTuft = 12, IndicesPerTuft = 24;
+    public static Mesh Build(Vector3[] sheet, bool[] live, int columns, int rows, string zoneId, out int tuftCount);
+}
 ```
 
 `HairZoneShape` appends `DRAPE` after `CARPET`.
@@ -102,7 +146,8 @@ Total playground hair becomes 1,270.
 | Component | Assembly | File | Does |
 |---|---|---|---|
 | `FurnitureAuthoring` | `Golden.Runtime` | `Scripts/Runtime/Furniture/FurnitureAuthoring.cs` | Holds the kind, label and top surface |
-| `HairDrapeVisual` | `Golden.Presentation` | `Scripts/Presentation/Hair/HairDrapeVisual.cs` | Rule 3.3: reads the zone's remaining fraction and the surface's top, builds and resizes the fur layer |
+| `HairDrapeVisual` | `Golden.Presentation` | `Scripts/Presentation/Hair/HairDrapeVisual.cs` | Rule 3.3.4 and 3.3.6: reads the zone's remaining fraction, draws the baked drape and sets how many tufts show |
+| `DrapeCloth`, `DrapeFur` | `Golden.Presentation` | `Scripts/Presentation/Hair/DrapeCloth.cs`, `DrapeFur.cs` | Rules 3.3.1 and 3.3.2, called by `PlaygroundBuilder`; plain math with no scene |
 
 ## 7. Playground
 
@@ -114,7 +159,8 @@ Total playground hair becomes 1,270.
 |---|---|---|
 | Unit (EditMode) | `DrapeZoneTests` | A `DRAPE` zone never blocks at full or empty hair and publishes no `ZoneBlocked` or `ZoneUnblocked`; it is collected and counts toward cleanliness like a pile |
 | Functional (PlayMode) | `FurnitureTests` | The four pieces exist under `Furniture` named and labeled by kind, static, each with one `Environment` box collider; walking into each for 2 s leaves the player outside its collider; a ray down onto the coffee table stops at y 0.425 |
-| Functional (PlayMode) | `DrapeTests` | The three drape zones load in `north-room` with no blocker; the crosshair fills aimed at the couch drape; tweezer clicks take hair from it; the layer thins and the fringe shortens as `f` falls; clearing it hides the visual; a `DRAPE` zone without a surface is a config problem |
+| Functional (PlayMode) | `DrapeTests` | The three drape zones load in `north-room` with no blocker; the crosshair fills aimed at the couch drape; tweezer clicks take hair from it; a full drape shows every tuft, and after half its hair is removed it shows `ceil(0.5 x TuftCount)` within 1 s with the drawn index count `24 x ShownTufts`; clearing it hides the visual; a `DRAPE` zone without a surface is a config problem |
+| Functional (PlayMode) | `DrapeClothTests` | A sheet over a lone 1.2 by 0.6 m table top at y 0.425 settles with its middle within 0.02 m above the top and a particle on every side's edge hanging at least 0.15 m below it; no particle ends inside an obstacle; an obstacle rising 0.5 m cuts the sheet and one rising 0.4 m carries it, the sheet resting on its top; two settles give the same positions; the couch drape's tuft roots include some over the seat (y below 0.6) and some over the back (y above 0.85); `DrapeFur.Build` gives `floor(1100 x area)` tufts, 12 vertices and 24 indices each |
 | Functional (PlayMode) | `HairZoneLoadTests` changes | Twelve zones holding 1,270 hair |
 
 ## 9. Legs
@@ -135,6 +181,15 @@ Total playground hair becomes 1,270.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Hair lies over the couch, the coffee table and the dresser and hangs over their edges; pluck it and watch the layer thin until the furniture is bare.
 
+### FURN-3: Cloth drape
+
+1. Requires: FURN-2, ART-4.
+2. Build: `DrapeCloth` and `DrapeFur` following rules 3.3.1 and 3.3.2; `HairDrapeVisual` following rules 3.3.4 to 3.3.6, replacing the slab, fringe and spheres; `PlaygroundBuilder` bakes and saves the three drape meshes (rule 3.3.3).
+3. Tests: `DrapeClothTests`, the `DrapeTests` changes.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Fur lies over the couch seat, arms and back, the coffee table and the dresser, and hangs down their sides. Pluck it and watch it thin tuft by tuft until the furniture is bare.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, FURN-1, FURN-2: FURN-1: `FurnitureKind`, `FurnitureAuthoring`, the `Couch`, `Chair`, `CoffeeTable` and `Dresser` prefabs in `Assets/Prefabs/Furniture` (static, one `Environment` box collider each, parts without colliders), and the root `Furniture` in the north room. FURN-2: `HairZoneShape.DRAPE`, never blocking; `HairZoneAuthoring.surface`, a drape target collider and no blocker (`BlockerCollider` is null for a drape); the `a DRAPE zone needs a surface` problem from `HairZoneRegistry`; `HairDrapeVisual` with layer, fringe and tufts; `pg-drape-couch`, `pg-drape-table` and `pg-drape-dresser` (1,270 hair in all). Rule 3.3.2 now lifts the couch target above its back. `DrapeZoneTests`, `FurnitureTests`, `DrapeTests` and the zone and HUD test updates pass; EditMode 381 of 381, PlayMode 182 of 182 in the Editor.
+2. 2026-12-31, FURN-3: `DrapeCloth` settles each drape sheet once in `PlaygroundBuilder`, against every scene mesh in reach, as upright boxes. `DrapeFur` covers it in crossed-strip tufts drawn with the pile `HairFur.mat`. The three meshes are saved in `Assets/Art/Placeholder/Drapes`, and the whole playground rebuild, bakes included, takes about 6 s. While building, the leg added three rules: the sheet starts above the highest obstacle it can land on; a particle that starts a step above a box leaves it through its top; and a particle resting on a top keeps its place (static friction). Before those rules, the dresser's sheet slid off past the wall, and sheets slid off narrow tops. The cut limit is 0.48 m, measured on obstacles that are not grown, so the couch back (0.45 m) carries the sheet and the table lamp (0.5 m) cuts a hole. `HairDrapeVisual` no longer builds the slab, fringe and spheres; it changes the drawn index count only when the shown tuft count changes. `DrapeClothTests` (5) and the `DrapeTests` changes pass. The house scene is rebuilt after the playground (lesson 32). Batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 272 of 272 after rebasing on HART-5, build passes.
