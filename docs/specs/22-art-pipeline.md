@@ -58,7 +58,7 @@ Builds the Blender to Unity pipeline and its first models. Every model is an ind
 | One first-person hand with its forearm and sleeve | 21,000 or fewer | 3 |
 | One tool | 4,000 or fewer | 2 |
 | The garbage bin, all parts | 24,000 or fewer | 1 per part |
-| One hair pile | 24,000 or fewer | 3 |
+| One hair pile | 12,000 or fewer | 3 |
 
 1. First-person models cast no shadows.
 2. No textures in `ART-1`; surfaces are URP Lit colors.
@@ -118,18 +118,28 @@ Hierarchy of `GarbageBin.fbx`, in `GarbageBin` prefab coordinates (base center o
 
 Five models, each in its own folder, built by `common/golden_hair.py` with its own parameters:
 
-| Model | Shown for | Body height | Locks | Lock length, width | Strays |
-|---|---|---|---|---|---|
-| `HairTuft` | Up to 10 hair | No body | 7 | 0.55, 0.11 | 0 |
-| `HairClump` | 11 to 50 | 0.30 | 55 | 0.50, 0.10 | 3 |
-| `HairMound` | 51 to 100 | 0.45 | 115 | 0.48, 0.09 | 6 |
-| `HairHeap` | 101 to 250 | 0.55, three lobes | 185 | 0.46, 0.08 | 10 |
-| `HairDrift` | Above 250 | 0.62, three lobes | 250 | 0.44, 0.072 | 16 |
+| Model | Shown for | Height | Puffs | Tufts | Tuft length, width | Strays | Body triangles |
+|---|---|---|---|---|---|---|---|
+| `HairTuft` | Up to 10 hair | 0.12 | 4 | 30 | 0.42, 0.40 | 4 | 900 |
+| `HairClump` | 11 to 50 | 0.30 | 12 | 160 | 0.34, 0.30 | 6 | 1,500 |
+| `HairMound` | 51 to 100 | 0.45 | 20 | 280 | 0.31, 0.27 | 9 | 2,500 |
+| `HairHeap` | 101 to 250 | 0.55, three lobes | 30 | 420 | 0.29, 0.25 | 12 | 3,500 |
+| `HairDrift` | Above 250 | 0.62, three lobes | 42 | 560 | 0.27, 0.23 | 18 | 4,500 |
 
-1. A pile model is normalized: footprint radius 1, on y = 0, centered on the origin. Hierarchy: the root named after the model, holding one mesh `Pile`.
-2. A body is a soft dome 0.9 of the footprint in `HairShade`. A lock is a flat ribbon 7 rings long, narrow at its root, widest a third along and pointed at its tip, with a gentle curl; each ring is pulled back onto the body, so locks drape over it like combed fur. Without a body, locks lie on the floor.
-3. Locks are `HairBase`, with `HairLight` more often toward the top and `HairShade` more often toward the bottom.
-4. The look is cartoon: flat colors, no textures, chunky locks, no single strands.
+1. A pile model is normalized: footprint radius 1, on y = 0, centered on the origin. Hierarchy: the root named after the model, holding one mesh `Pile` with materials `HairBody`, `HairFur` and `HairFurLight`.
+2. The body is round puffs over the pile's rough shape; a pile at least 0.2 tall also has a core dome and a ring of puffs at the floor. A voxel remesh at 0.1 of the puff radius fuses them, eight smoothing passes soften them, the floor flattens them, and a decimation brings them to the body triangles above. It uses `HairBody`.
+3. Tufts are pairs of crossed strips, three rows long, scattered over the body's upward-facing surface by area, pointing out along the surface normal with jitter and drooping toward their tips. They use the `HairTuftCard` texture, `HairFurLight` more often toward the top and `HairFur` elsewhere. Strays are smaller tufts on the floor around the rim.
+4. Tuft normals point halfway between the surface normal and away from the pile's center, so light shades the pile as one soft volume.
+5. Vertex color R is baked occlusion: per vertex, 20 hemisphere rays of 0.35 against the pile and the floor; R is `1 - 0.9 x blocked fraction`. G is thinness: 0.15 on the body, `0.45 + 0.55 x v` along a tuft. The FBX carries them as linear colors.
+6. The look is cartoon: flat tinted colors, a strand texture, no single strands.
+
+### 4.5 Fur Shading
+
+1. `Assets/Art/Shaders/CartoonFur.shader` (`Golden/CartoonFur`) is a URP forward shader with `ForwardLit`, `ShadowCaster`, `DepthOnly` and `DepthNormals` passes, culling off, cut by `_BaseMap` alpha below `_Cutoff`.
+2. Each light adds a toon ramp over wrap lighting (`_Wrap`, `_RampSoftness`), from `_ShadeColor` in shadow to full color, and light passing through thin fur from behind: `pow(saturate(dot(view, -(light + normal x _TranslucencyDistortion))), _TranslucencyPower) x _Translucency x thinness`, tinted by `_TranslucencyColor`, kept at half strength in shadow. The main light, extra directional lights and every Forward+ clustered light count, so a spotlight through a window lights a pile from behind.
+3. Ambient light uses spherical harmonics times the baked occlusion (`_BakedOcclusion`) and the renderer's screen-space ambient occlusion, which the `DepthNormals` pass feeds. A soft rim (`_RimStrength`, `_RimPower`) brightens edges by thinness.
+4. Piles cast and receive shadows, cut by the tuft alpha.
+5. `art-source/hairtuftcard/build.py` writes `Assets/Art/Textures/HairTuftCard.png`, 512 by 512: 34 tapered, curving strands rising from a soft root at the bottom center, white to light gray, alpha cutting the tuft. `ArtModelImport.ConfigureTexture` imports textures under `Assets/Art/Textures` as sRGB, alpha as transparency, clamped, at most 512, with mipmaps that keep the coverage of `TuftAlphaCutoff` 0.4.
 
 ## 5. Configuration
 
@@ -142,9 +152,10 @@ Five models, each in its own folder, built by `common/golden_hair.py` with its o
 | `Assets/Art/Models/Tweezers/Materials/Grip.mat` | URP Lit base color, metallic, smoothness | Color, float | `#2F3A45`, 0.1, 0.35 |
 | `Assets/Art/Models/GarbageBin/Materials/BinBody.mat` | URP Lit base color, metallic, smoothness | Color, float | `#2E8B57`, 0, 0.35 |
 | `Assets/Art/Models/GarbageBin/Materials/BinLiner.mat` | URP Lit base color, metallic, smoothness | Color, float | `#1E1F24`, 0, 0.65 |
-| `Assets/Art/Models/<Pile>/Materials/HairBase.mat` | URP Lit base color, metallic, smoothness | Color, float | `#D9A441`, 0, 0.15 |
-| `Assets/Art/Models/<Pile>/Materials/HairShade.mat` (not in `HairTuft`) | URP Lit base color, metallic, smoothness | Color, float | `#C08A36`, 0, 0.1 |
-| `Assets/Art/Models/<Pile>/Materials/HairLight.mat` | URP Lit base color, metallic, smoothness | Color, float | `#F2C96A`, 0, 0.2 |
+| `Assets/Art/Models/<Pile>/Materials/HairBody.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | none, `#C9903A`, 0.4 |
+| `Assets/Art/Models/<Pile>/Materials/HairFur.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | `HairTuftCard`, `#D9A441`, 1.1 |
+| `Assets/Art/Models/<Pile>/Materials/HairFurLight.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | `HairTuftCard`, `#F2C96A`, 1.3 |
+| Every pile material | Shade color, translucency color, focus, cutoff; GPU instancing on | Color, float | `#B86A33`, `#FFD98F`, 6, 0.4; the other properties keep the shader defaults |
 | `Assets/Art/Placeholder/HairVisuals.asset` | `pileModels` (`maxHair`, `model`) | `HairPileModel[]` | `HairTuft` 10, `HairClump` 50, `HairMound` 100, `HairHeap` 250, `HairDrift` 500 |
 
 ## 6. Unity Components
@@ -152,7 +163,7 @@ Five models, each in its own folder, built by `common/golden_hair.py` with its o
 | Component | Assembly | File | Does |
 |---|---|---|---|
 | `HeldToolView` | `Golden.Presentation` | `Scripts/Presentation/Equipment/HeldToolView.cs` | Serialized `handsModel`, `tweezersModel` (`GameObject`) and `toolMaterial`. In `Awake` instantiates `handsModel` as child `Hands` and `tweezersModel` as `Model/Tweezers`, sets every instantiated object to its own layer and every renderer to cast no shadows, and finds `RightHand`, its `SkinnedMeshRenderer` and the `Pinch` shape, and `ArmLeft`, `ArmRight` and `ModelTip`. Each yaw it sets sets `Pinch` to `100 x InverseLerp(3, -2.1, yaw)`. The push of rule 3.6.4 moves `Model` and `RightHand` together. `PinchWeight` reads the weight, -1 without the shape. `Bind` logs `<name>.HeldToolView needs handsModel and tweezersModel` under `Equipment` when either is missing |
-| `ArtModelImport` | `Golden.Editor` | `Scripts/Editor/ArtModelImport.cs` | `ModelsFolder`, `Configure(string path)` and `ConfigureAll()` of section 3.3 |
+| `ArtModelImport` | `Golden.Editor` | `Scripts/Editor/ArtModelImport.cs` | `ModelsFolder`, `TexturesFolder`, `TuftAlphaCutoff`, `Configure(string path)`, `ConfigureTexture(string path)` and `ConfigureAll()` of sections 3.3 and 4.5. `Configure` reads a model's material names from its renderers, remaps each, and removes remaps for names the model no longer has |
 | `HairPileModel` | `Golden.Presentation` | `Scripts/Presentation/Hair/HairPileModel.cs` | Serializable `maxHair` (float) and `model` (`GameObject`), with getters |
 | `HairVisualConfig` | `Golden.Presentation` | `Scripts/Presentation/Hair/HairVisualConfig.cs` | `pileModels`, `easeRate`, `carpetHeight`; `Configure(HairPileModel[], float, float)` |
 | `HairPileVisual` | `Golden.Presentation` | `Scripts/Presentation/Hair/HairPileVisual.cs` | `docs/specs/04-hair-world.md` rules 3.8.1 to 3.8.3 and 3.8.5; `Configure(string zoneId, HairVisualConfig config)` |
@@ -168,7 +179,7 @@ The playground shows the hands, tweezers, garbage bin and hair pile models in pl
 |---|---|---|
 | Functional (PlayMode) | `CollectionEffectsTests` | `Hands` holds 2 renderers, both shown; `RightHand` and `LeftHand` exist and `RightHand` has a `SkinnedMeshRenderer`; `Model/Tweezers` holds `ArmLeft`, `ArmRight` and `ModelTip` at (0, 0.03, 0.18), which is `HeldToolView.ModelTip`; no held renderer casts shadows; `PinchWeight` starts at 0; after a tweezers use it reaches 100 and returns to 0 within 0.25 s, and `RightHand` moves with `Model` every frame, pushed forward and back to 0 |
 
-| Functional (PlayMode) | `HairVisualTests` | The pile cases of `docs/specs/04-hair-world.md` section 8 |
+| Functional (PlayMode) | `HairVisualTests` | The pile cases of `docs/specs/04-hair-world.md` section 8; every material of `pg-pile-04` uses `Golden/CartoonFur` |
 | Functional (PlayMode) | `GarbageBinTests`, `GarbageBinFeedbackTests` | Unchanged; they pass on the model |
 
 ## 9. Legs
@@ -197,9 +208,18 @@ The playground shows the hands, tweezers, garbage bin and hair pile models in pl
 4. Done when: `node scripts/unity.mjs verify` passes and `npm run check` passes.
 5. Playground check: the five piles show as cartoon hair, the 300-hair pile as a tall drift. Pluck one down: it shrinks smoothly and changes to the next smaller model at 250, 100, 50 and 10 hair.
 
+### ART-4: Fluffy hair and fur shading
+
+1. Requires: `ART-3`.
+2. Build: `art-source/hairtuftcard/build.py` and `HairTuftCard.png`, `CartoonFur.shader` (section 4.5); `common/golden_hair.py` and the five pile folders (section 4.4); `golden_blender.export_fbx` with `colors`; `ArtModelImport.ConfigureTexture` and the remap cleanup; the pile materials of section 5, replacing `HairBase`, `HairShade` and `HairLight`.
+3. Tests: section 8.
+4. Done when: `node scripts/unity.mjs verify` passes and `npm run check` passes.
+5. Playground check: the piles read as fluffy fur with soft, broken edges and darker hollows. Stand so a pile is between you and the light: its top and thin tufts glow gold.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, ART-1: `art-source/` with `common/golden_blender.py`, `tweezers/build.py` and `hands/build.py`; `Hands.fbx` (right hand 20,760 triangles, left hand 16,760, each with skin, nails and sleeve) and `Tweezers.fbx` (2,912 triangles); `ArtModelImport`; `HeldToolView` instantiating both models and driving `Pinch`; `Player.prefab` changed in place with its file IDs kept. A Blender point `(x, y, z)` imports in Unity at `(-x, z, -y)`, measured with a test FBX. A rig of `None` imports blend shapes on a `MeshRenderer`, so models import as `Generic` with no avatar. Gates: compile pass, 286 EditMode tests pass, coverage lowest 100%, 82 PlayMode tests pass, development build 30.6 s.
 2. 2026-12-30, ART-1 revision: the owner found the hands skeletal. Joint radii take `FLESH` 1.16, the palm, thenar and forearm grow, smoothing drops to six passes at 0.5, and nails use a finer grid 0.0009 m above the skin. Right hand 20,620 triangles, left 17,620.
 3. 2026-12-30, ART-2: `GarbageBin.fbx` (`Body` 9,600, `Liner` 8,960, `Lid` 3,584 triangles); `GarbageBin.prefab` changed in place with its file IDs kept; `Bin.mat` removed.
 4. 2026-12-30, ART-3: `HairTuft` 588, `HairClump` 5,990, `HairMound` 11,282, `HairHeap` 17,498 and `HairDrift` 23,462 triangles. The owner set the ranges (10, 50, 100, 250, above 250) and that a pile follows its remaining hair. `HairVisuals.asset` changes and `Playground.unity` does not, because the pile visuals read their models from the config. The FBX exporter drops an unused material slot, so `HairTuft` has no `HairShade`. Gates: compile pass, 286 EditMode tests pass, coverage lowest 100%, 83 PlayMode tests pass, development build pass.
+5. 2026-12-30, ART-4: the owner found the piles too solid and asked for occlusion and light through the fur. `HairTuft` 1,308, `HairClump` 3,492, `HairMound` 5,968, `HairHeap` 8,684 and `HairDrift` 11,436 triangles, with occlusion baked from 0.10 to 1.00. The PC renderer already runs screen-space ambient occlusion (intensity 0.4, radius 0.3, depth normals); the piles join it through their `DepthNormals` pass. A test spotlight behind `pg-pile-05` lights its top and tufts from behind. `ModelImporter.sourceMaterials` does not exist in Unity `6000.7.1f1`, so `Configure` reads material names from the model's renderers.

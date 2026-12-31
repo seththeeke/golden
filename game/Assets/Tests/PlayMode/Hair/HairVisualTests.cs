@@ -70,6 +70,13 @@ namespace Golden.Runtime.Tests.Hair
             }
 
             Assert.AreEqual(1, shown, "only the shown model draws");
+            foreach (var renderer in Zone("pg-pile-04").GetComponentsInChildren<Renderer>(true))
+            {
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    Assert.AreEqual("Golden/CartoonFur", material.shader.name, $"{renderer.name} {material.name}");
+                }
+            }
         }
 
         [UnityTest]

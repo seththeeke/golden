@@ -1,205 +1,271 @@
-"""Cartoon hair locks and piles for the hair pile models (docs/specs/22-art-pipeline.md section 4.4).
+"""Fluffy cartoon hair piles for the hair pile models (docs/specs/22-art-pipeline.md section 4.4).
 
-A pile model is normalized: its footprint radius is 1 and it sits on y = 0, centered on
-the origin. HairPileVisual scales it evenly to the zone it shows. A lock is a flattened,
-tapered tube that follows a curve and curls at its tip; a body is a soft dome under the
-locks, in a darker shade, so gaps between locks read as depth.
+A pile model is normalized: its footprint radius is 1 and it sits on y = 0, centered on the
+origin. HairPileVisual scales it evenly to the zone it shows. A pile is a puffy body (round
+puffs fused by a voxel remesh) with crossed tuft cards growing out of it. The cards use the
+`HairTuftCard` texture, whose alpha cuts the strands, so the silhouette is soft and light
+passes through. Each vertex carries color R = baked occlusion (1 open, 0 buried) and
+G = thinness (1 lets light through), read by the `Golden/CartoonFur` shader.
 """
 
 import math
+import os
 import random
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import golden_blender as g
 
-BASE = 0xD9A441
-SHADE = 0xC08A36
-LIGHT = 0xF2C96A
-LOCK_RINGS = 7
-LOCK_SIDES = 6
+BODY = 0xC9903A
+FUR = 0xD9A441
+FUR_LIGHT = 0xF2C96A
+AO_RAYS = 20
+AO_DISTANCE = 0.35
+TUFT_TEXTURE = os.path.join(g.REPO_ROOT, "game", "Assets", "Art", "Textures", "HairTuftCard.png")
 
 
 class PileSpec:
     """The parameters of one pile model."""
 
-    def __init__(self, name, seed, height, locks, lock_length, lock_width, body, lobes, strays, lie):
+    def __init__(self, name, seed, height, puffs, puff_radius, tufts, tuft_length, tuft_width, strays, droop, lobes, body_triangles):
         self.name = name
         self.seed = seed
         self.height = height
-        self.locks = locks
-        self.lock_length = lock_length
-        self.lock_width = lock_width
-        self.body = body
-        self.lobes = lobes
+        self.puffs = puffs
+        self.puff_radius = puff_radius
+        self.tufts = tufts
+        self.tuft_length = tuft_length
+        self.tuft_width = tuft_width
         self.strays = strays
-        self.lie = lie
+        self.droop = droop
+        self.lobes = lobes
+        self.body_triangles = body_triangles
 
 
 def surface(spec, r, theta):
-    """Height of the pile's body at polar (r, theta), for r from 0 to 1."""
+    """Height of the pile's rough shape at polar (r, theta), for r from 0 to 1."""
     if r >= 1.0:
         return 0.0
     lobes = 1.0
-    for k, (angle, offset, amount) in enumerate(spec.lobes):
+    for angle, offset, amount in spec.lobes:
         lobes += amount * math.exp(-((r - offset) / 0.35) ** 2) * (0.5 + 0.5 * math.cos(theta - angle))
     return spec.height * (1.0 - r * r) ** 0.85 * lobes
 
 
-def normal_at(spec, r, theta):
-    e = 0.01
-    p = point(spec, r, theta)
-    pr = point(spec, min(r + e, 0.999), theta)
-    pt = point(spec, r, theta + e)
-    n = (pt - p).cross(pr - p)
-    if n.y < 0:
-        n = -n
-    return n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
+def unity(v):
+    """The Unity point of a Blender point."""
+    return Vector((-v.x, v.z, -v.y))
 
 
-def point(spec, r, theta):
-    return Vector((r * math.cos(theta), surface(spec, r, theta), r * math.sin(theta)))
+def blender_dir(v):
+    """The Blender direction of a Unity direction."""
+    return Vector((-v.x, -v.z, v.y))
 
 
-def body_mesh(spec, mat):
-    """The dome under the locks, 0.9 of the footprint, closed at the floor."""
+def fur_material(name, rgb, textured):
+    """A material named for its Unity counterpart; previews show baked occlusion and the tuft alpha."""
+    mat = g.material(name, rgb, roughness=0.8)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    attr = nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Fur"
+    sep = nodes.new("ShaderNodeSeparateColor")
+    links.new(attr.outputs["Color"], sep.inputs["Color"])
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    mix.inputs[6].default_value = bsdf.inputs["Base Color"].default_value
+    links.new(sep.outputs["Red"], mix.inputs[7])
+    links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    if textured and os.path.exists(TUFT_TEXTURE):
+        tex = nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(TUFT_TEXTURE, check_existing=True)
+        links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        mat.surface_render_method = "DITHERED"
+    return mat
+
+
+def puff_body(spec, rng):
+    """Round puffs over the rough shape, fused, smoothed, flattened at the floor and decimated."""
     bm = bmesh.new()
-    rings, segments = 14, 40
-    top = bm.verts.new(g.to_blender(point(spec, 0.0, 0.0) * Vector((1, 0.97, 1))))
-    grid = []
-    for i in range(1, rings + 1):
-        r = 0.9 * i / rings
-        row = []
-        for j in range(segments):
-            theta = 2 * math.pi * j / segments
-            p = point(spec, r, theta)
-            p.y = max(0.0, p.y * 0.97 - (0.02 * spec.height if i == rings else 0.0))
-            row.append(bm.verts.new(g.to_blender(p)))
-        grid.append(row)
-    for j in range(segments):
-        j2 = (j + 1) % segments
-        bm.faces.new((top, grid[0][j2], grid[0][j]))
-        for i in range(rings - 1):
-            bm.faces.new((grid[i][j], grid[i][j2], grid[i + 1][j2], grid[i + 1][j]))
-    bm.faces.new([grid[-1][j] for j in range(segments)])
+    centers = []
+    for _ in range(spec.puffs):
+        r = 0.85 * math.sqrt(rng.random())
+        theta = rng.uniform(0, 2 * math.pi)
+        radius = spec.puff_radius * rng.uniform(0.75, 1.2) * (1.0 - 0.3 * r)
+        h = surface(spec, r, theta)
+        centers.append((Vector((r * math.cos(theta), max(radius * 0.3, h - radius * 0.6), r * math.sin(theta))), radius))
+    mounded = spec.height >= 0.2
+    ring = max(6, spec.puffs // 3) if mounded else 0
+    for k in range(ring):
+        theta = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / ring
+        radius = spec.puff_radius * rng.uniform(0.7, 1.0)
+        r = 1.0 - radius * 0.9
+        centers.append((Vector((r * math.cos(theta), radius * 0.45, r * math.sin(theta))), radius))
+    for c, radius in centers:
+        m = Matrix.Translation(g.to_blender(c)) @ Matrix.Diagonal((radius, radius, radius * 0.92, 1.0))
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0, matrix=m)
+    if mounded:
+        core = Matrix.Diagonal((0.86, 0.86, spec.height * 0.82, 1.0))
+        bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0, matrix=core)
     mesh = bpy.data.meshes.new("Body")
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new("Body", mesh)
     bpy.context.scene.collection.objects.link(obj)
-    obj.data.materials.append(mat)
+    remesh = obj.modifiers.new("Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = spec.puff_radius * 0.10
+    smooth = obj.modifiers.new("Smooth", "SMOOTH")
+    smooth.factor = 0.6
+    smooth.iterations = 8
+    g.apply_modifiers(obj)
+    for v in obj.data.vertices:
+        if v.co.z < 0.0:
+            v.co.z = 0.0
+    obj.data.update()
+    dec = obj.modifiers.new("Decimate", "DECIMATE")
+    dec.ratio = min(1.0, spec.body_triangles / max(1, g.triangle_count(obj)))
+    g.apply_modifiers(obj)
+    g.fix_normals(obj)
     return obj
 
 
-def lock(bm, rng, spec, start, direction, normal, length, width, material_index, mats_out):
-    """One lock: a flat ribbon, narrow at its root, widest a third along, pointed at its tip.
-
-    On a pile with a body, each ring is pulled back onto the body's surface, so locks drape
-    over it like combed fur; without a body they lie on the floor.
-    """
-    curl = rng.uniform(0.5, 1.3) * rng.choice((-1, 1))
-    rise = rng.uniform(0.0, 0.5)
-    clearance = width * 0.30
-    rings = []
+def tuft_card(bm, uv_layer, root, direction, normal, length, width, droop, roll, records):
+    """Two crossed strips from `root` along `direction`, drooping, with u across and v from root to tip."""
     d = direction.normalized()
-    p = start.copy()
-    n = normal.normalized()
-    step = length / (LOCK_RINGS - 1)
-    for i in range(LOCK_RINGS):
-        t = i / (LOCK_RINGS - 1)
-        w = width * max(0.05, math.sin(math.pi * (0.18 + 0.82 * t)) ** 0.9 * (1.0 - 0.35 * t))
-        thick = w * 0.34
-        s_axis = d.cross(n).normalized()
-        n_axis = s_axis.cross(d).normalized()
-        ring = []
-        for k in range(LOCK_SIDES):
-            a = 2 * math.pi * k / LOCK_SIDES
-            q = p + s_axis * (math.cos(a) * w) + n_axis * (math.sin(a) * thick)
-            ring.append(bm.verts.new(g.to_blender(q)))
-        rings.append(ring)
-        side = d.cross(n).normalized()
-        d = (d + side * (curl * t * 1.4 / (LOCK_RINGS - 1))).normalized()
-        p = p + d * step
-        r = math.hypot(p.x, p.z)
-        theta = math.atan2(p.z, p.x)
-        if spec.body and r < 0.99:
-            floor = surface(spec, r, theta)
-            n = normal_at(spec, r, theta)
-        else:
-            floor = 0.0
-            n = Vector((0, 1, 0))
-        p.y = floor + clearance + rise * width * math.sin(math.pi * t)
-        d = (d - d.project(n)).normalized() if (d - d.project(n)).length > 1e-6 else d
-    tip = bm.verts.new(g.to_blender(p))
-    root_center = bm.verts.new(g.to_blender(start - direction.normalized() * width * 0.1))
-    for i in range(LOCK_RINGS - 1):
-        for k in range(LOCK_SIDES):
-            k2 = (k + 1) % LOCK_SIDES
-            bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
-            mats_out.append(material_index)
-    for k in range(LOCK_SIDES):
-        k2 = (k + 1) % LOCK_SIDES
-        bm.faces.new((rings[-1][k], rings[-1][k2], tip))
-        mats_out.append(material_index)
-        bm.faces.new((rings[0][k2], rings[0][k], root_center))
-        mats_out.append(material_index)
+    helper = Vector((0, 1, 0)) if abs(d.y) < 0.9 else Vector((1, 0, 0))
+    side_a = d.cross(helper).normalized()
+    side_a = (side_a * math.cos(roll) + d.cross(side_a) * math.sin(roll)).normalized()
+    side_b = d.cross(side_a).normalized()
+    rows = 4
+    for side in (side_a, side_b):
+        verts = []
+        for i in range(rows):
+            t = i / (rows - 1)
+            p = root + d * (length * t) + Vector((0, -1, 0)) * (droop * length * t * t)
+            w = width * (0.55 + 0.45 * t)
+            for s in (-1, 1):
+                v = bm.verts.new(g.to_blender(p + side * (s * w * 0.5)))
+                verts.append((v, (0.5 + 0.5 * s, t), t))
+        for i in range(rows - 1):
+            a0, a1 = verts[2 * i], verts[2 * i + 1]
+            b0, b1 = verts[2 * i + 2], verts[2 * i + 3]
+            face = bm.faces.new((a0[0], a1[0], b1[0], b0[0]))
+            for loop, src in zip(face.loops, (a0, a1, b1, b0)):
+                loop[uv_layer].uv = src[1]
+            records["faces"].append(face)
+        for v, _, t in verts:
+            records["tip"][v] = t
+            records["normal"][v] = normal
+
+
+def bake_occlusion(bm, normals):
+    """Per vertex, the open fraction of a hemisphere of rays against the pile and the floor."""
+    occluder = BVHTree.FromBMesh(bm)
+    directions = []
+    for k in range(AO_RAYS):
+        z = (k + 0.5) / AO_RAYS
+        phi = k * 2.399963
+        rr = math.sqrt(1 - z * z)
+        directions.append((rr * math.cos(phi), rr * math.sin(phi), z))
+    result = {}
+    for v in bm.verts:
+        n = normals[v]
+        helper = Vector((0, 1, 0)) if abs(n.y) < 0.9 else Vector((1, 0, 0))
+        tx = n.cross(helper).normalized()
+        ty = n.cross(tx).normalized()
+        origin = unity(v.co) + n * 0.01
+        blocked = 0
+        for dx, dy, dz in directions:
+            ray = (tx * dx + ty * dy + n * dz).normalized()
+            if ray.y < -1e-4 and origin.y / -ray.y < AO_DISTANCE:
+                blocked += 1
+                continue
+            if occluder.ray_cast(g.to_blender(origin), blender_dir(ray), AO_DISTANCE)[0] is not None:
+                blocked += 1
+        result[v] = 1.0 - 0.9 * blocked / AO_RAYS
+    return result
 
 
 def build_pile(spec):
-    """Builds `spec` as one object named after it, under an empty root of the same name."""
+    """Builds `spec` as one mesh `Pile` under an empty root named after the model."""
     rng = random.Random(spec.seed)
-    base = g.material("HairBase", BASE, roughness=0.75)
-    shade = g.material("HairShade", SHADE, roughness=0.8)
-    light = g.material("HairLight", LIGHT, roughness=0.7)
+    body_mat = fur_material("HairBody", BODY, False)
+    fur_mat = fur_material("HairFur", FUR, True)
+    light_mat = fur_material("HairFurLight", FUR_LIGHT, True)
     root = g.empty(spec.name)
+    body = puff_body(spec, rng)
+
     bm = bmesh.new()
-    face_mats = []
-    for _ in range(spec.locks):
-        r = 0.95 * math.sqrt(rng.random()) * (0.78 if spec.body else 1.0)
-        theta = rng.uniform(0, 2 * math.pi)
-        start = point(spec, r, theta) if spec.body else Vector((r * math.cos(theta), 0.0, r * math.sin(theta)))
-        normal = normal_at(spec, r, theta) if spec.body else Vector((0, 1, 0))
-        outward = Vector((math.cos(theta), 0, math.sin(theta)))
-        swirl = Vector((-math.sin(theta), 0, math.cos(theta))) * rng.uniform(-1.2, 1.2)
-        tangent = (outward * (0.6 + spec.lie) + swirl)
-        tangent = (tangent - tangent.project(normal)).normalized()
-        start = start + normal * (spec.lock_width * 0.3)
-        height_fraction = start.y / max(spec.height, 1e-6) if spec.body else 0.5
-        roll = rng.random()
-        index = 2 if roll < 0.12 + 0.25 * height_fraction else (1 if roll > 0.9 - 0.1 * (1 - height_fraction) else 0)
-        length = spec.lock_length * rng.uniform(0.75, 1.25)
-        lock(bm, rng, spec, start, tangent, normal, length, spec.lock_width * rng.uniform(0.8, 1.2), index, face_mats)
+    bm.from_mesh(body.data)
+    bm.normal_update()
+    body_verts = set(bm.verts)
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        f.material_index = 0
+        for loop in f.loops:
+            loop[uv_layer].uv = (0.5, 0.5)
+    records = {"faces": [], "tip": {}, "normal": {}}
+    light_faces = set()
+
+    faces = [f for f in bm.faces if unity(f.normal).y > -0.25 and unity(f.calc_center_median()).y > 0.01]
+    areas = [f.calc_area() for f in faces]
+    for _ in range(spec.tufts):
+        f = rng.choices(faces, weights=areas)[0]
+        a, b, c = (unity(v.co) for v in f.verts[:3])
+        u1, u2 = rng.random(), rng.random()
+        if u1 + u2 > 1.0:
+            u1, u2 = 1.0 - u1, 1.0 - u2
+        p = a + (b - a) * u1 + (c - a) * u2
+        n = unity(f.normal).normalized()
+        theta = math.atan2(p.z, p.x)
+        outward = Vector((math.cos(theta), 0.0, math.sin(theta)))
+        jitter = Vector((rng.uniform(-1, 1), rng.uniform(-0.3, 1), rng.uniform(-1, 1))) * 0.35
+        d = (n + outward * 0.25 + Vector((0, 0.2, 0)) + jitter).normalized()
+        length = spec.tuft_length * rng.uniform(0.75, 1.25)
+        before = len(records["faces"])
+        radial = (p - Vector((0, spec.height * 0.35, 0))).normalized()
+        tuft_card(bm, uv_layer, p - d * (length * 0.18), d, (n + radial).normalized(), length,
+                  spec.tuft_width * rng.uniform(0.8, 1.2), spec.droop, rng.uniform(0, math.pi), records)
+        if rng.random() < 0.18 + 0.35 * p.y / max(spec.height, 1e-6):
+            light_faces.update(records["faces"][before:])
     for _ in range(spec.strays):
-        r = rng.uniform(0.85, 1.05)
+        r = rng.uniform(0.9, 1.08)
         theta = rng.uniform(0, 2 * math.pi)
-        start = Vector((r * math.cos(theta), spec.lock_width * 0.2, r * math.sin(theta)))
-        tangent = Vector((-math.sin(theta), 0, math.cos(theta))) * rng.choice((-1, 1)) + Vector((math.cos(theta), 0, math.sin(theta))) * 0.3
-        lock(bm, rng, spec, start, tangent.normalized(), Vector((0, 1, 0)), spec.lock_length * 0.7, spec.lock_width * 0.8, 0, face_mats)
-    mesh = bpy.data.meshes.new(spec.name + "Locks")
+        p = Vector((r * math.cos(theta), 0.004, r * math.sin(theta)))
+        d = (Vector((math.cos(theta), 0.0, math.sin(theta))) * 0.6
+             + Vector((-math.sin(theta), 0, math.cos(theta))) * rng.uniform(-0.6, 0.6) + Vector((0, 0.35, 0))).normalized()
+        tuft_card(bm, uv_layer, p, d, Vector((0, 1, 0)), spec.tuft_length * 0.7, spec.tuft_width * 0.8,
+                  spec.droop * 0.5, rng.uniform(0, math.pi), records)
+    for f in records["faces"]:
+        f.material_index = 2 if f in light_faces else 1
+
+    bm.normal_update()
+    normals = {v: records["normal"].get(v) or unity(v.normal).normalized() for v in bm.verts}
+    occlusion = bake_occlusion(bm, normals)
+    color_layer = bm.loops.layers.float_color.new("Fur")
+    for f in bm.faces:
+        for loop in f.loops:
+            v = loop.vert
+            thin = 0.15 if v in body_verts else 0.45 + 0.55 * records["tip"].get(v, 0.0)
+            loop[color_layer] = (occlusion[v], thin, 0.0, 1.0)
+
+    mesh = bpy.data.meshes.new(spec.name + "Pile")
     bm.to_mesh(mesh)
+    custom = [blender_dir(normals[v]).normalized() for v in bm.verts]
     bm.free()
-    for mat in (base, shade, light):
+    for mat in (body_mat, fur_mat, light_mat):
         mesh.materials.append(mat)
-    for poly, index in zip(mesh.polygons, face_mats):
-        poly.material_index = index
-    locks = bpy.data.objects.new("Pile", mesh)
-    bpy.context.scene.collection.objects.link(locks)
-    parts = [locks]
-    if spec.body:
-        body = body_mesh(spec, shade)
-        parts.append(body)
-    g.activate(parts[0])
-    for p in parts[1:]:
-        p.select_set(True)
-    if len(parts) > 1:
-        bpy.ops.object.join()
-    obj = bpy.context.object
-    obj.name = "Pile"
-    obj.data.name = spec.name + "Pile"
-    g.fix_normals(obj)
-    g.shade_smooth(obj, 180.0)
+    mesh.color_attributes.active_color = mesh.color_attributes["Fur"]
+    obj = bpy.data.objects.new("Pile", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh.normals_split_custom_set_from_vertices(custom)
+    bpy.data.objects.remove(body)
     obj.parent = root
     print("PILE", spec.name, "triangles", g.triangle_count(obj))
     return root

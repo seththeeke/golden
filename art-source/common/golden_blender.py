@@ -117,8 +117,11 @@ def triangle_count(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
-def export_fbx(model_name, root):
-    """Writes `game/Assets/Art/Models/<model_name>/<model_name>.fbx` from `root` and its children."""
+def export_fbx(model_name, root, colors="SRGB"):
+    """Writes `game/Assets/Art/Models/<model_name>/<model_name>.fbx` from `root` and its children.
+
+    `colors` is `LINEAR` for vertex colors that carry data, such as baked occlusion, so their values arrive unchanged.
+    """
     folder = os.path.join(MODELS_DIR, model_name)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, model_name + ".fbx")
@@ -141,6 +144,7 @@ def export_fbx(model_name, root):
         add_leaf_bones=False,
         bake_anim=False,
         path_mode="STRIP",
+        colors_type=colors,
     )
     return path
 

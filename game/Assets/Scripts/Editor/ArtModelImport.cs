@@ -9,18 +9,41 @@ namespace Golden.Editor
     public static class ArtModelImport
     {
         public const string ModelsFolder = "Assets/Art/Models";
+        public const string TexturesFolder = "Assets/Art/Textures";
+        public const float TuftAlphaCutoff = 0.4f;
 
         /// <summary>Menu Golden/Art/Configure Model Imports: configures every model under <see cref="ModelsFolder"/>.</summary>
         [MenuItem("Golden/Art/Configure Model Imports")]
         public static void ConfigureAll()
         {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexturesFolder }))
+            {
+                ConfigureTexture(AssetDatabase.GUIDToAssetPath(guid));
+            }
+
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelsFolder }))
             {
                 Configure(AssetDatabase.GUIDToAssetPath(guid));
             }
         }
 
-        /// <summary>Applies the model import settings to <paramref name="path"/> and remaps each of its materials by name to <c>Materials/&lt;name&gt;.mat</c> beside it, creating any that is missing from the imported one.</summary>
+        /// <summary>Applies the alpha-cut card settings to the texture at <paramref name="path"/>: alpha is transparency, clamped, and mipmaps keep the coverage of <see cref="TuftAlphaCutoff"/> so cards do not thin out with distance.</summary>
+        public static void ConfigureTexture(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = true;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.mipmapEnabled = true;
+            importer.mipMapsPreserveCoverage = true;
+            importer.alphaTestReferenceValue = TuftAlphaCutoff;
+            importer.maxTextureSize = 512;
+            importer.SaveAndReimport();
+        }
+
+        /// <summary>Applies the model import settings to <paramref name="path"/> and remaps each material the file holds by name to <c>Materials/&lt;name&gt;.mat</c> beside it, creating any that is missing and removing remaps for materials the file no longer holds.</summary>
         public static void Configure(string path)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -45,18 +68,32 @@ namespace Golden.Editor
 
             var folder = Path.Combine(Path.GetDirectoryName(path) ?? ModelsFolder, "Materials").Replace('\\', '/');
             Directory.CreateDirectory(folder);
-            var embedded = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToArray();
-            foreach (var source in embedded)
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var names = model.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(r => r.sharedMaterials)
+                .Where(m => m != null)
+                .Select(m => m.name)
+                .Distinct()
+                .ToArray();
+            foreach (var stale in importer.GetExternalObjectMap().Keys.Where(k => k.type == typeof(Material) && !names.Contains(k.name)).ToArray())
             {
-                var materialPath = $"{folder}/{source.name}.mat";
+                importer.RemoveRemap(stale);
+            }
+
+            var embedded = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().ToArray();
+            foreach (var name in names)
+            {
+                var materialPath = $"{folder}/{name}.mat";
                 var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
                 if (material == null)
                 {
-                    material = new Material(source) { name = source.name };
+                    var source = embedded.FirstOrDefault(m => m.name == name);
+                    material = source != null ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                    material.name = name;
                     AssetDatabase.CreateAsset(material, materialPath);
                 }
 
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), source.name), material);
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), material);
             }
 
             importer.SaveAndReimport();

@@ -279,3 +279,17 @@ The script stopped halfway through the asset setup and had to run again.
 ## What to do instead
 
 A material exists in Unity only when a face of the model uses it. Scripts that set model materials skip a material that a model does not have.
+
+# 19. ModelImporter has no sourceMaterials in Unity 6.7
+
+## Problem Statement
+
+`ArtModelImport.Configure` used `ModelImporter.sourceMaterials` to list a model's materials, and the Editor failed to compile with `CS1061`: the property does not exist in Unity `6000.7.1f1`.
+
+## Why it was bad
+
+A recompile cycle was lost on an API that general Unity knowledge says exists.
+
+## What to do instead
+
+List a model's material names from the renderers of the imported model (`AssetDatabase.LoadAssetAtPath<GameObject>(path)`), and check an importer API against the installed Editor with `script eval` reflection before writing code that depends on it.

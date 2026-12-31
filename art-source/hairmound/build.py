@@ -1,7 +1,8 @@
-"""Builds the HairMound hair pile model, shown for up to 100 hair: a rounded mound covered in locks (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairMound hair pile model, shown for up to 100 hair: a rounded fluffy mound (docs/specs/22-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairmound/build.py [-- --preview <png>]
 Writes art-source/hairmound/HairMound.blend and game/Assets/Art/Models/HairMound/HairMound.fbx.
+Build art-source/hairtuftcard first; the preview reads its texture.
 
 Hierarchy: HairMound (root at the pile center on the floor) > Pile (one mesh, footprint radius 1).
 """
@@ -17,13 +18,15 @@ SPEC = hair.PileSpec(
     name="HairMound",
     seed=37,
     height=0.45,
-    locks=115,
-    lock_length=0.48,
-    lock_width=0.09,
-    body=True,
+    puffs=20,
+    puff_radius=0.24,
+    tufts=280,
+    tuft_length=0.31,
+    tuft_width=0.27,
+    strays=9,
+    droop=0.3,
     lobes=[(2.2, 0.35, 0.2), (4.6, 0.4, 0.15)],
-    strays=6,
-    lie=0.5,
+    body_triangles=2500,
 )
 
 
@@ -32,10 +35,11 @@ def build():
     root = hair.build_pile(SPEC)
     here = os.path.dirname(os.path.abspath(__file__))
     g.save_blend(os.path.join(here, "HairMound.blend"))
-    print("FBX", g.export_fbx("HairMound", root))
+    print("FBX", g.export_fbx("HairMound", root, colors="LINEAR"))
     shot = g.argument("preview")
     if shot:
-        g.preview(shot, (1.7, 1.4, -1.9), (0.0, 0.15, 0.0), 40.0)
+        g.preview(shot, (1.7, 1.4, -1.9), (0.0, 0.2, 0.0), 40.0)
+        g.preview(shot.replace(".png", "_back.png"), (-0.3, 0.5, 2.4), (0.0, 0.3, 0.0), 40.0)
 
 
 build()
