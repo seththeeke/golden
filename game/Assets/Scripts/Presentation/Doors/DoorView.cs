@@ -16,6 +16,7 @@ namespace Golden.Presentation.Doors
         [SerializeField] private float slideDirection = 1f;
 
         private IDisposable? _opened;
+        private GameSession? _session;
         private bool _built;
         private Vector3 _closedPosition;
         private bool _sliding;
@@ -32,6 +33,7 @@ namespace Golden.Presentation.Doors
         public void Bind(GameSession session)
         {
             EnsureBuilt();
+            _session = session;
             _opened?.Dispose();
             _opened = null;
             if (!IdFormat.IsValid(doorId))
@@ -114,6 +116,16 @@ namespace Golden.Presentation.Doors
             {
                 var width = panel.localScale.x;
                 panel.localPosition = _closedPosition + new Vector3(slideDirection * width * fraction, 0f, 0f);
+            }
+        }
+
+        /// <summary>The panel is the door's gray box, so while presentation is hidden it stays visible and snaps to the simulated state instead of sliding (docs/specs/10-hud-and-devtools.md rule 3.4.5).</summary>
+        private void OnDisable()
+        {
+            _sliding = false;
+            if (_session != null && IdFormat.IsValid(doorId) && _session.Doors.IsOpen(new DoorId(doorId)))
+            {
+                SetFraction(1f);
             }
         }
 

@@ -27,6 +27,12 @@ namespace Golden.DevTools.Panel
             new ReloadCommand(),
             new DeleteSaveCommand(),
             new OpenSavesFolderCommand(),
+            new GrantEverythingCommand(),
+            new ToggleZoneLabelsCommand(),
+            new ToggleStateInspectorCommand(),
+            new ToggleServiceListCommand(),
+            new ToggleFpsCommand(),
+            new TogglePresentationCommand(),
         };
 
         /// <summary>The commands in panel order.</summary>

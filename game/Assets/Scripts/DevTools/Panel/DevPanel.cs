@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Golden.Core.Session;
+using Golden.DevTools.Overlays;
 using Golden.Runtime.Player;
 using Golden.Runtime.Root;
 using UnityEngine;
@@ -24,6 +25,24 @@ namespace Golden.DevTools.Panel
         private VisualElement? _root;
         private VisualElement? _panel;
         private IReadOnlyList<IDevCommand> _commands = DevCommandCatalog.All;
+
+        /// <summary>The zone labels overlay on this object.</summary>
+        public ZoneLabels ZoneLabels => GetComponent<ZoneLabels>();
+
+        /// <summary>The state inspector on this object.</summary>
+        public StateInspector StateInspector => GetComponent<StateInspector>();
+
+        /// <summary>The service list on this object.</summary>
+        public ServiceList ServiceList => GetComponent<ServiceList>();
+
+        /// <summary>The FPS overlay on this object.</summary>
+        public FpsOverlay FpsOverlay => GetComponent<FpsOverlay>();
+
+        /// <summary>The presentation toggle on this object.</summary>
+        public PresentationToggle PresentationToggle => GetComponent<PresentationToggle>();
+
+        /// <summary>The player's view camera, else the main camera.</summary>
+        internal Camera ViewCamera => look != null ? look.ViewCamera : Camera.main;
 
         /// <summary>True while the panel shows and owns input.</summary>
         public bool IsOpen => _open;
@@ -91,15 +110,13 @@ namespace Golden.DevTools.Panel
             log.Info(Category, $"{group}/{name}");
             try
             {
-                command.Execute(new DevContext(_session, ViewCamera(), root!, this));
+                command.Execute(new DevContext(_session, ViewCamera, root!, this));
             }
             catch (Exception exception)
             {
                 log.Error(Category, $"{group}/{name} failed: {exception.Message}");
             }
         }
-
-        private Camera ViewCamera() => look != null ? look.ViewCamera : Camera.main;
 
         private void Update()
         {

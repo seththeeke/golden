@@ -1002,6 +1002,11 @@ namespace Golden.Editor
             document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/UI/DevPanel.uxml");
             document.sortingOrder = 20;
             var panel = devRoot.AddComponent<Golden.DevTools.Panel.DevPanel>();
+            devRoot.AddComponent<Golden.DevTools.Overlays.ZoneLabels>();
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.StateInspector>(), ("document", document));
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.ServiceList>(), ("document", document));
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.FpsOverlay>(), ("document", document));
+            devRoot.AddComponent<Golden.DevTools.Overlays.PresentationToggle>();
             var roots = scene.GetRootGameObjects();
             var player = roots.FirstOrDefault(go => go.name == "Player");
             var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);

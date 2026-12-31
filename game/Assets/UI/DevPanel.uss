@@ -50,3 +50,51 @@
 .dev-button:hover {
     background-color: rgb(80, 80, 80);
 }
+
+/* The overlays of rule 3.4: FPS under the playtime, the service list bottom right, the state inspector on the right 560 px. */
+
+.dev-overlay {
+    display: none;
+    position: absolute;
+    padding: 8px 10px;
+    background-color: rgba(0, 0, 0, 0.75);
+    border-radius: 4px;
+}
+
+.dev-overlay-text {
+    font-size: 16px;
+    color: rgb(255, 255, 255);
+    white-space: normal;
+}
+
+.dev-fps {
+    display: none;
+    position: absolute;
+    right: 24px;
+    top: 64px;
+    padding: 4px 8px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: 4px;
+}
+
+.dev-service-list {
+    right: 24px;
+    bottom: 96px;
+}
+
+.dev-state-inspector {
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 560px;
+    flex-direction: column;
+    border-radius: 0;
+}
+
+.dev-state-scroll {
+    flex-grow: 1;
+}
+
+.dev-state-json {
+    font-size: 13px;
+}

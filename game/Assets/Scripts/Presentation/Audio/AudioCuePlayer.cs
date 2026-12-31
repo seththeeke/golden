@@ -185,6 +185,27 @@ namespace Golden.Presentation.Audio
             }
         }
 
+        /// <summary>Stops and disables every voice while presentation is hidden (docs/specs/10-hud-and-devtools.md rule 3.4.5); loops are released.</summary>
+        private void OnDisable()
+        {
+            for (var i = 0; i < _sources.Length; i++)
+            {
+                _sources[i].Stop();
+                _sources[i].enabled = false;
+                _loopHandles[i] = 0;
+                _endSeconds[i] = 0f;
+            }
+        }
+
+        /// <summary>Re-enables the voices.</summary>
+        private void OnEnable()
+        {
+            foreach (var source in _sources)
+            {
+                source.enabled = true;
+            }
+        }
+
         private bool IsBusy(int voice) => _loopHandles[voice] != 0 || Time.time < _endSeconds[voice];
 
         /// <summary>A free voice, else the one-shot voice that started earliest; -1 when every voice holds a loop.</summary>
