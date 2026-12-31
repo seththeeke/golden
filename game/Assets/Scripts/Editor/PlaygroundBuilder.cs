@@ -130,6 +130,7 @@ namespace Golden.Editor
             BuildHud(scene);
             BuildStations(scene);
             BuildDoors(scene);
+            BuildPauseMenu(scene);
             BuildAudio(scene);
             WirePlayer(scene);
             EnsureCamera(scene);
@@ -141,7 +142,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, AudioRootName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName };
 
         private static readonly (string Id, string Room, Vector3 Center, float Radius, float Hair)[] Piles =
         {
@@ -236,6 +237,9 @@ namespace Golden.Editor
 
         /// <summary>The root object holding the pantry's UIDocument and PantryPanel.</summary>
         private const string PantryPanelName = "PantryPanel";
+
+        /// <summary>The root object holding the pause menu's UIDocument and PauseController.</summary>
+        private const string PauseMenuName = "PauseMenu";
 
         /// <summary>A root <c>Stations</c> holding the garbage bin and the pantry, and the root <c>PantryPanel</c> (docs/specs/07-economy-and-disposal.md section 7, 08-pantry-and-upgrades.md section 7).</summary>
         private static void BuildStations(Scene scene)
@@ -639,6 +643,25 @@ namespace Golden.Editor
         /// <summary>The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.</summary>
         private static void Shell(GameObject box) =>
             box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+        /// <summary>A root <c>PauseMenu</c> with <c>UIDocument</c> (sort order 20) and <c>PauseController</c> (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        private static void BuildPauseMenu(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == PauseMenuName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var menuRoot = new GameObject(PauseMenuName);
+            SceneManager.MoveGameObjectToScene(menuRoot, scene);
+            var document = menuRoot.AddComponent<UnityEngine.UIElements.UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/UI/GoldenPanelSettings.asset");
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/UI/PauseMenu.uxml");
+            document.sortingOrder = 20;
+            var pause = menuRoot.AddComponent<Golden.Runtime.Player.PauseController>();
+            var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
+            SetFields(pause, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
+        }
 
         /// <summary>The section 5 door table: id, name, blocking zone or null, doorway center, slide direction.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]

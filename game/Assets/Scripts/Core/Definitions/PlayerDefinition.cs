@@ -11,6 +11,7 @@ namespace Golden.Core.Definitions
     /// <param name="LookSensitivityDegreesPerCount">Degrees turned per mouse count.</param>
     /// <param name="StrideMeters">Distance between footstep sounds.</param>
     /// <param name="CoyoteTimeSeconds">Time after leaving the ground during which a jump still starts.</param>
+    /// <param name="KeyLookDegreesPerSecond">Turn rate while an arrow key is held.</param>
     public sealed record PlayerDefinition(
         double WalkSpeedMetersPerSecond,
         double SprintMultiplier,
@@ -21,5 +22,6 @@ namespace Golden.Core.Definitions
         double InteractDistanceMeters,
         double LookSensitivityDegreesPerCount,
         double StrideMeters,
-        double CoyoteTimeSeconds);
+        double CoyoteTimeSeconds,
+        double KeyLookDegreesPerSecond);
 }

@@ -34,7 +34,8 @@ namespace Golden.Core.Testing
             InteractDistanceMeters: 2.5,
             LookSensitivityDegreesPerCount: 0.1064,
             StrideMeters: 1.6,
-            CoyoteTimeSeconds: 0.1);
+            CoyoteTimeSeconds: 0.1,
+            KeyLookDegreesPerSecond: 120);
 
         /// <summary>The room "room-a", "Room A".</summary>
         public static RoomDefinition Room() => new RoomDefinition(new RoomId("room-a"), "Room A");

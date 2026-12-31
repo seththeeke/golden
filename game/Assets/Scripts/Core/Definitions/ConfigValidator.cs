@@ -46,6 +46,7 @@ namespace Golden.Core.Definitions
             Positive(problems, nameof(player.LookSensitivityDegreesPerCount), player.LookSensitivityDegreesPerCount);
             Positive(problems, nameof(player.StrideMeters), player.StrideMeters);
             Positive(problems, nameof(player.CoyoteTimeSeconds), player.CoyoteTimeSeconds);
+            Positive(problems, nameof(player.KeyLookDegreesPerSecond), player.KeyLookDegreesPerSecond);
         }
 
         private static void ValidateDoors(LevelDefinition level, List<ConfigProblem> problems)

@@ -115,6 +115,16 @@ namespace Golden.Runtime.Input
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""LookKeys"",
+                    ""type"": ""Value"",
+                    ""id"": ""6e4b2c1a-9d3f-4f6a-b8e2-3c7d5a1f0b94"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Sprint"",
                     ""type"": ""Button"",
                     ""id"": ""a0f1cfc3-124f-4295-83bb-ab52571fa734"",
@@ -351,6 +361,61 @@ namespace Golden.Runtime.Input
                     ""action"": ""Look"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""Arrows"",
+                    ""id"": ""8c2f7e3a-41b5-4d9c-a6e0-5b1d3f7a9c28"",
+                    ""path"": ""2DVector"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LookKeys"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""up"",
+                    ""id"": ""d4a7b1e9-3c6f-4a2d-8e5b-7f0c9a1d2e36"",
+                    ""path"": ""<Keyboard>/upArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LookKeys"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""down"",
+                    ""id"": ""1f9e6c3b-7a2d-4b8e-9c5f-0d3a6b8e1f47"",
+                    ""path"": ""<Keyboard>/downArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LookKeys"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""left"",
+                    ""id"": ""a3c8e5f1-2b7d-4e9a-b6c0-8d1f4a7c3e58"",
+                    ""path"": ""<Keyboard>/leftArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LookKeys"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""right"",
+                    ""id"": ""5e2b9d7a-8c4f-4a1e-9b3d-6f0a2c5e8b69"",
+                    ""path"": ""<Keyboard>/rightArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LookKeys"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
                 },
                 {
                     ""name"": """",
@@ -789,6 +854,7 @@ namespace Golden.Runtime.Input
             m_Gameplay = asset.FindActionMap("Gameplay", throwIfNotFound: true);
             m_Gameplay_Move = m_Gameplay.FindAction("Move", throwIfNotFound: true);
             m_Gameplay_Look = m_Gameplay.FindAction("Look", throwIfNotFound: true);
+            m_Gameplay_LookKeys = m_Gameplay.FindAction("LookKeys", throwIfNotFound: true);
             m_Gameplay_Sprint = m_Gameplay.FindAction("Sprint", throwIfNotFound: true);
             m_Gameplay_Jump = m_Gameplay.FindAction("Jump", throwIfNotFound: true);
             m_Gameplay_Interact = m_Gameplay.FindAction("Interact", throwIfNotFound: true);
@@ -900,6 +966,7 @@ namespace Golden.Runtime.Input
         private List<IGameplayActions> m_GameplayActionsCallbackInterfaces = new List<IGameplayActions>();
         private readonly InputAction m_Gameplay_Move;
         private readonly InputAction m_Gameplay_Look;
+        private readonly InputAction m_Gameplay_LookKeys;
         private readonly InputAction m_Gameplay_Sprint;
         private readonly InputAction m_Gameplay_Jump;
         private readonly InputAction m_Gameplay_Interact;
@@ -936,6 +1003,10 @@ namespace Golden.Runtime.Input
             /// Provides access to the underlying input action "Gameplay/Look".
             /// </summary>
             public InputAction @Look => m_Wrapper.m_Gameplay_Look;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/LookKeys".
+            /// </summary>
+            public InputAction @LookKeys => m_Wrapper.m_Gameplay_LookKeys;
             /// <summary>
             /// Provides access to the underlying input action "Gameplay/Sprint".
             /// </summary>
@@ -1036,6 +1107,9 @@ namespace Golden.Runtime.Input
                 @Look.started += instance.OnLook;
                 @Look.performed += instance.OnLook;
                 @Look.canceled += instance.OnLook;
+                @LookKeys.started += instance.OnLookKeys;
+                @LookKeys.performed += instance.OnLookKeys;
+                @LookKeys.canceled += instance.OnLookKeys;
                 @Sprint.started += instance.OnSprint;
                 @Sprint.performed += instance.OnSprint;
                 @Sprint.canceled += instance.OnSprint;
@@ -1104,6 +1178,9 @@ namespace Golden.Runtime.Input
                 @Look.started -= instance.OnLook;
                 @Look.performed -= instance.OnLook;
                 @Look.canceled -= instance.OnLook;
+                @LookKeys.started -= instance.OnLookKeys;
+                @LookKeys.performed -= instance.OnLookKeys;
+                @LookKeys.canceled -= instance.OnLookKeys;
                 @Sprint.started -= instance.OnSprint;
                 @Sprint.performed -= instance.OnSprint;
                 @Sprint.canceled -= instance.OnSprint;
@@ -1393,6 +1470,13 @@ namespace Golden.Runtime.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnLook(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LookKeys" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLookKeys(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Sprint" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

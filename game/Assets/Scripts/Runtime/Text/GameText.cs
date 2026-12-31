@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Golden.Core.Equipment;
 using Golden.Core.Market;
@@ -40,6 +41,36 @@ namespace Golden.Runtime.Text
 
         /// <summary>Why a door held shut by hair does not open (docs/specs/13-doors.md rule 3.4.2).</summary>
         public const string DoorBlocked = "Blocked by hair";
+
+        /// <summary>The pause menu's title (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseTitle = "Paused";
+
+        /// <summary>The pause menu's resume button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseResume = "Resume";
+
+        /// <summary>The pause menu's help button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseHelp = "Help";
+
+        /// <summary>The pause menu's exit button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseSaveAndExit = "Save and Exit";
+
+        /// <summary>The help page's heading (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public const string HelpTitle = "Controls";
+
+        /// <summary>The help page's button back to the pause menu (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public const string HelpBack = "Back";
+
+        /// <summary>The help page's lines, in order (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public static IReadOnlyList<string> HelpLines => new[]
+        {
+            "Move: W, A, S, D",
+            "Look: mouse or arrow keys",
+            "Sprint: Shift. Jump: Space",
+            "Use tool: left mouse button",
+            "Interact, open doors, empty the bag: E",
+            "Switch tools: 1 to 8 or mouse wheel",
+            "Pause: Esc",
+        };
 
         /// <summary>Absorbs binary rounding, so 0.29 x 100 floors to 29, not 28.</summary>
         private const double FloorTolerance = 1e-9;

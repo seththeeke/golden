@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Golden.Runtime.Player
 {
-    /// <summary>Turns the body with yaw and the camera pivot with pitch (docs/specs/02-player-controller.md section 3.4).</summary>
+    /// <summary>Turns the body with yaw and the camera pivot with pitch from the mouse and the arrow keys (docs/specs/02-player-controller.md section 3.4).</summary>
     public sealed class PlayerLook : MonoBehaviour, IGameRootConsumer
     {
         [SerializeField] private PlayerInputReader? input;
@@ -43,7 +43,11 @@ namespace Golden.Runtime.Player
                 return;
             }
 
-            var delta = input.Input.Gameplay.Look.ReadValue<Vector2>() * (float)_session.Definition.Player.LookSensitivityDegreesPerCount;
+            var player = _session.Definition.Player;
+            var gameplay = input.Input.Gameplay;
+            var mouse = gameplay.Look.ReadValue<Vector2>() * (float)player.LookSensitivityDegreesPerCount;
+            var keys = gameplay.LookKeys.ReadValue<Vector2>() * (float)(player.KeyLookDegreesPerSecond * Time.deltaTime);
+            var delta = mouse + keys;
             transform.Rotate(0f, delta.x, 0f, Space.World);
             _pitch = Mathf.Clamp(_pitch - delta.y, -pitchLimitDegrees, pitchLimitDegrees);
             cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);

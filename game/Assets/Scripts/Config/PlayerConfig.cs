@@ -17,6 +17,7 @@ namespace Golden.Config
         [SerializeField] private float lookSensitivity;
         [SerializeField] private float strideMeters;
         [SerializeField] private float coyoteTime;
+        [SerializeField] private float keyLookDegreesPerSecond;
 
         /// <summary>The values as a definition.</summary>
         public PlayerDefinition ToDefinition() => new PlayerDefinition(
@@ -29,7 +30,8 @@ namespace Golden.Config
             InteractDistanceMeters: Exact(interactDistance),
             LookSensitivityDegreesPerCount: Exact(lookSensitivity),
             StrideMeters: Exact(strideMeters),
-            CoyoteTimeSeconds: Exact(coyoteTime));
+            CoyoteTimeSeconds: Exact(coyoteTime),
+            KeyLookDegreesPerSecond: Exact(keyLookDegreesPerSecond));
 
         /// <summary>The float as the double it was typed as (7 significant digits), so 1.6f becomes 1.6, not 1.60000002.</summary>
         private static double Exact(float value) => (double)(decimal)value;
@@ -47,6 +49,7 @@ namespace Golden.Config
             lookSensitivity = (float)values.LookSensitivityDegreesPerCount;
             strideMeters = (float)values.StrideMeters;
             coyoteTime = (float)values.CoyoteTimeSeconds;
+            keyLookDegreesPerSecond = (float)values.KeyLookDegreesPerSecond;
         }
     }
 }

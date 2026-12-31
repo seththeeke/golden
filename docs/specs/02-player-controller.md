@@ -182,13 +182,13 @@ public sealed class PauseController : MonoBehaviour, IGameRootConsumer
 | `PlayerInputReader` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerInputReader.cs` | Rules 3.2 |
 | `PlayerMotor` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerMotor.cs` | Rules 3.3 |
 | `PlayerLook` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerLook.cs` | Rules 3.4 |
-| `PauseController` | `Golden.Runtime` | `Scripts/Runtime/Player/PauseController.cs` | Rules 3.5 |
+| `PauseController` | `Golden.Runtime` | `Scripts/Runtime/Player/PauseController.cs` | Rules 3.5, on the root `PauseMenu` |
 
-`Assets/Prefabs/Player/Player.prefab`: root `Player` on layer `Player` with `CharacterController`, `PlayerInputReader`, `PlayerMotor`, `PlayerLook`, `PauseController`; child `CameraPivot` at (0, 1.65, 0) holding `Camera` (field of view 75, near clip 0.05 m, tag `MainCamera`) and `AudioListener`. The prefab has no renderer.
+`Assets/Prefabs/Player/Player.prefab`: root `Player` on layer `Player` with `CharacterController`, `PlayerInputReader`, `PlayerMotor`, `PlayerLook`; child `CameraPivot` at (0, 1.65, 0) holding `Camera` (field of view 75, near clip 0.05 m, tag `MainCamera`) and `AudioListener`. The prefab has no renderer.
 
 ## 7. Playground
 
-1. `PLR-1` deletes the root `Main Camera`, places `Player.prefab` at (0, 0, -8) with yaw 0 (facing +z), and appends `PlayerMotor`, `PlayerLook` and `PauseController` to the `GameRoot` `consumers` array.
+1. `PLR-1` deletes the root `Main Camera`, places `Player.prefab` at (0, 0, -8) with yaw 0 (facing +z), and appends `PlayerMotor` and `PlayerLook` to the `GameRoot` `consumers` array. `PLR-3` adds the root `PauseMenu`, holding the menu's `UIDocument` and `PauseController` (with `input` set to the player's `PlayerInputReader`), and appends it to the `consumers` array.
 2. `PLR-2` extends `PlaygroundBuilder.Rebuild()` to create a root `TestFeatures` object on layer `Environment`, using `Wall.mat`, holding:
 
    | Object | Center | Size (x, y, z) |
@@ -251,3 +251,4 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 1. 2026-12-30, PLR-1: `GoldenInput.inputactions` and its generated class, `MovementMath.TargetSpeed`, `Accelerate` and `ClampInput`, `PlayerInputReader` (the owner set of 3.2 is built here, because `PlayerMotor` and `PlayerLook` read `HasUiOwner`), `PlayerMotor` without sprint and jump, `PlayerLook`, `Player.prefab` at (0, 0, -8), and both consumers on `GameRoot`. `NamingConventionTests` skips the generated `GoldenInput`. `PlayerMoveTests` (walk distance, `WallNorth`, the `MOVE_SPEED` modifier, mouse look) and `MovementMathTests` pass in the Editor.
 2. 2026-12-30, PLR-2: `MovementMath.JumpVelocity`, `CoyoteTimer`, sprint, jump and the ceiling stop in `PlayerMotor`, and `TestFeatures` in `PlaygroundBuilder`, rebuilt into the scene. In the Editor: 18 PlayMode tests (including every `PlayerJumpTests` case) and every EditMode test pass.
 3. 2026-12-30, PLR-2 fix: batch-mode PlayMode runs exposed the controller's default min move distance and frame-rate-dependent test timing. The prefab now sets min move distance 0 and the movement tests pin frame time. `node scripts/unity.mjs verify` passes: 124 EditMode, coverage 100% for every gated class, 18 PlayMode, development build.
+4. 2026-12-30, PLR-4, PLR-3: PLR-4: the `Gameplay/LookKeys` arrow composite, `keyLookDegreesPerSecond` (120 in `PlaygroundPlayer`) on `PlayerConfig`, `PlayerDefinition` and `ConfigValidator`, and rule 3.4.3 in `PlayerLook`. PLR-3: `PauseController` on the root `PauseMenu` with `PauseMenu.uxml` and `.uss` (Resume, Help with the controls list, Save and Exit raising `Exiting` once through a quit seam tests replace), focus on Resume, and the pause and help text in `GameText`. Focus loss is ignored in batch mode so a batch test run never pauses itself. `KeyLookTests` (7) and `PauseTests` (8) pass; EditMode 376 of 376, PlayMode 167 of 167 in the Editor.
