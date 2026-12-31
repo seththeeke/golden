@@ -234,6 +234,20 @@ class TypeBuilder:
         return cols[1] * 2 < 0.12 and cols[0] > cols[1] * 2
 
     # ------------------------------------------------- helpers for details.py
+    def loft(self, rings, material, cap=True):
+        """A surface through closed rings of Unity points, each ring the same length, capped at both ends."""
+        bm = bmesh.new()
+        verts = [[bm.verts.new(g.to_blender(p)) for p in ring] for ring in rings]
+        n = len(rings[0])
+        for a, b in zip(verts, verts[1:]):
+            for k in range(n):
+                k2 = (k + 1) % n
+                bm.faces.new((a[k], a[k2], b[k2], b[k]))
+        if cap:
+            bm.faces.new(verts[0])
+            bm.faces.new(list(reversed(verts[-1])))
+        self._commit(bm, material, "box")
+
     def box(self, center, size, material, bevel=None, yaw=0.0, pitch=0.0, roll=0.0, segments=None):
         self.primitive("Cube", trs(center, size, yaw, pitch, roll), material, bevel, segments)
 
