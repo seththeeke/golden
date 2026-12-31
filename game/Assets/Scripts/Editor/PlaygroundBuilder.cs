@@ -1282,7 +1282,9 @@ namespace Golden.Editor
             var material = LitMaterial("Emissive", Hex(0xFFE2B8));
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", Hex(0xFFE2B8) * Mathf.Pow(2f, 2f));
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // URP keeps _EMISSION on only while the material's emission mode is realtime direct; with None it turns the keyword off on
+            // every reimport, and the fixtures stop glowing.
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
             EditorUtility.SetDirty(material);
             return material;
         }

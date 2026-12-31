@@ -87,7 +87,8 @@ namespace Golden.Editor
             BuildGreatRoom(house.transform, grid, wall);
             BuildEntry(house.transform, grid, wall);
 
-            PlaygroundBuilder.BuildSun(scene);
+            var lighting = PlaygroundBuilder.BuildSun(scene);
+            BuildLights(lighting.transform);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
             PlaygroundBuilder.BuildHud(scene);
@@ -223,6 +224,34 @@ namespace Golden.Editor
             }
 
             return material;
+        }
+
+        /// <summary>
+        /// The recessed downlights of rule 3.7: twelve in the Great Room in rows of four, south row first and west first, and one in the
+        /// entry. Each is the playground's downlight: a glowing 0.2 m trim disc and a spot light pointing straight down.
+        /// </summary>
+        private static void BuildLights(Transform lighting)
+        {
+            var index = 1;
+            foreach (var z in new[] { -3.048f, 0f, 3.048f })
+            {
+                foreach (var x in new[] { -5.0292f, -1.6764f, 1.6764f, 5.0292f })
+                {
+                    Downlight(lighting, $"GreatRoomDownlight{index++:00}", new Vector3(x, GreatHeight - 0.02f, z), 9f, 10f);
+                }
+            }
+
+            Downlight(lighting, "EntryDownlight", new Vector3(0f, EntryHeight - 0.02f, -6.4484f), 5f, 4f);
+        }
+
+        private static void Downlight(Transform lighting, string name, Vector3 position, float range, float intensity)
+        {
+            var fixture = PlaygroundBuilder.Fixture(lighting, name, position);
+            PlaygroundBuilder.Glow(PlaygroundBuilder.Part(PrimitiveType.Cylinder, "Trim", fixture, new Vector3(0f, 0.01f, 0f), new Vector3(0.2f, 0.01f, 0.2f), Placeholder("Emissive")));
+            var spot = PlaygroundBuilder.AddLight(fixture, Vector3.zero, LightType.Spot, range, intensity, LightShadows.None);
+            spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            spot.spotAngle = 100f;
+            spot.innerSpotAngle = 60f;
         }
 
         private static void Bar(Transform parent, string name, Vector3 center, Vector3 size, float angle, Material material)

@@ -415,3 +415,18 @@ A recompile cycle was lost on an API that general Unity knowledge says exists.
 ## What to do instead
 
 List a model's material names from the renderers of the imported model (`AssetDatabase.LoadAssetAtPath<GameObject>(path)`), and check an importer API against the installed Editor with `script eval` reflection before writing code that depends on it.
+
+# 28. URP turns off emission on a material whose emission mode is None
+
+## Problem Statement
+
+`PlaygroundBuilder.EmissiveMaterial` enabled `_EMISSION` and set `globalIlluminationFlags` to `None`. URP 17.7's `BaseShaderGUI.SetMaterialKeywords` keeps `_EMISSION` only while the flags include `RealtimeDirectEmission`, and it runs on every reimport, so `Emissive.mat` was committed without the keyword and no fixture in the playground or the house glowed. A material checked right after the build still showed the keyword, which hid the problem until after a recompile.
+
+## Why it was bad
+
+The LIGHT-2 lamps shipped without their glow, and a HOUSE-2 test failed for a reason the material's own code did not show.
+
+## What to do instead
+
+1. An emissive URP material sets `globalIlluminationFlags` to `MaterialGlobalIlluminationFlags.RealtimeDirectEmission` along with `EnableKeyword("_EMISSION")`.
+2. Check a material's keywords after a recompile or reimport, not only right after the code that sets them; a test that reads `IsKeywordEnabled` in Play Mode covers this.
