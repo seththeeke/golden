@@ -83,6 +83,26 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 
 `Decor/Carpet` and `Decor/DiningRug` draw their whole design once over their own size: `CarpetLiving`, a cream field in a charcoal frame with mustard, terracotta and charcoal arcs and a sage block; `CarpetDining`, a slate blue field with cream and pale blue bands.
 
+### 4.6 Doors
+
+1. `FrontDoor` draws each front leaf and its pull: a grand white raised-panel leaf with stiles and rails, three panels on each face, a brass kick plate and a 0.9 m brass bar pull on both faces near the meeting edge. `FrontDoorEast` mirrors it in x.
+2. `InteriorDoor` is shared by the four side-wall doors: a plain white two-panel leaf, a satin nickel lever on both faces and the white casing on the room side. Doors on the east wall mirror it in x.
+
+### 4.7 Light Fixtures
+
+1. `Downlight` draws each recessed light's trim: a smooth white bezel flush with the ceiling around a glowing lens.
+2. `WallSconce` draws each chimney light: a brass cylinder on a black wall plate, glowing at both ends.
+3. `EntryChandelier`: a brass rod, hub, eight curved arms, a 0.9 m lower ring with candle cups and candles, a 0.6 m upper ring and a ceiling canopy; no glow, as the graybox has none.
+4. `RingChandelier` draws each of the five ring chandeliers: a black 3.6 m ring on three cables from ceiling canopies, with 24 bulbs hanging on brass sockets.
+5. Each glow material (`DownlightLens`, `SconceGlow`, `BulbGlow`) has the recessed lights' emission, `#FFE2B8` at intensity 0.5. The graybox lights stay, so the house's lighting does not change.
+
+### 4.8 Mirror, Art and the Dry-Erase Board
+
+1. `MirrorFrame` draws the entry mirror's frame: an antique brass molding swept along its sides, bottom and arch. The mirror's arch face is drawn again 0.006 m forward in `MirrorGlass` (metallic 1, smoothness 0.98).
+2. `EntryMirrorProbe`, a box-projected reflection probe over the entry, is baked last from every skin, which `HouseSkins` marks reflection-probe static, and used as a custom cubemap, so the mirror shows the entry, its bench, coat rack and doors.
+3. Each picture is an oak gallery frame with a cream mat around an original image painted by `art-source/wallart/build.py`: `FireplacePainting`, a cartoon golden retriever portrait; `PictureWest1`, hills under a sun; `PictureWest2`, a mid-century geometric; `PictureEast1`, a seascape; `PictureEast2`, a botanical; `PictureEast3`, three arches.
+4. `PictureSouth1`, the picture between the dog and the bin, becomes `DryEraseBoard`: an aluminum-framed whiteboard with a tray, two markers and an eraser, written in marker: `Welcome home!`, `1.  Clean up the fur`, `2.  Make sure to throw it away  ->  bin`, `3.  There are more tools in the pantry` and `- the management (not the dog)`. The writing is rendered with a hand font into its texture; no font ships with the game.
+
 ## 5. Configuration
 
 None. Colors, textures and smoothness are art values in the materials of `Assets/Art/Materials/House/` and of each model's `Materials` folder.
@@ -123,7 +143,16 @@ None. The playground does not change.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: the living room, dining set and entry show their modeled furniture on modern rugs; the fireplace has a white mantel, a white tile surround, logs and a tool stand.
 
+### HART-3: Doors, fixtures, mirror and art
+
+1. Requires: `HART-2`.
+2. Build: sections 4.6 to 4.8.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: grand white front doors with brass pulls; white interior doors; smooth downlights, brass sconces and chandeliers; a brass-framed mirror that reflects the entry; framed art, a dog portrait over the mantel, and the dry-erase board's instructions beside the bin.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
 2. 2026-12-31, HART-2: twelve furniture and fireplace models, 228 to 2,536 triangles each; the mantel, logs, tile surround and both carpets. A box's top face runs u along -x, so a rug's texture offset starts from its east edge.
+3. 2026-12-31, HART-3: doors, four fixtures, the mirror frame and probe, six pictures and the board. A baked reflection probe renders only reflection-probe static objects, so the first bake showed only sky. A UV quad's u runs along -x, because Unity mirrors Blender's x.
