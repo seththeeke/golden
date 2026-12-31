@@ -64,6 +64,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
    | Group | Name | Does |
    |---|---|---|
    | `Hair` | `Refill all zones` | `Hair.DevRefillAll()` |
+   | `Doors` | `Open all doors` | `Doors.DevOpenAll()` (`docs/specs/13-doors.md`) |
    | `Hair` | `Clear aimed zone` | `ClearAimedZoneCommand` of `docs/specs/04-hair-world.md` section 4.3 |
    | `Equipment` | `Grant all tools` | `Loadout.Grant` for every catalog tool in tier order, then `Equip` the starting tool |
    | `Container` | `Fill` | `Container.DevFill()` |

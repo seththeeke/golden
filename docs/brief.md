@@ -93,6 +93,8 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 2. A hair area stops blocking when its remaining hair drops below a configured fraction of its starting amount (0.10 in the playground). The leftover hair stays to collect.
 3. Blocking hair reaches the ceiling, so jumping never bypasses it.
 4. Cleanliness is measured by amount of hair removed, so a big pile counts more than a small one.
+5. Doors join rooms. The player opens a door by looking at it and pressing E; an open door stays open for the rest of the game, and its state is saved.
+6. A hair pile in front of a door holds it shut, showing `Blocked by hair`, until the pile stops blocking. A door slides into the wall when it opens.
 
 ### Equipment
 

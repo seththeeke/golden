@@ -182,6 +182,7 @@ Creates the Unity project in `game/` with its packages, settings, layers, assemb
    | `WallEast` | (15.25, 2, 0) | (0.5, 4, 21) |
    | `WallWest` | (-15.25, 2, 0) | (0.5, 4, 21) |
 
+   `DOOR-2` replaces `WallNorth` with three pieces and two lintels around two doorways and adds the north room (`docs/specs/13-doors.md` section 7).
 4. Materials, created by the builder in `Assets/Art/Placeholder/`, all URP Lit with smoothness 0.1: `Grid.mat` (base color white, base map `Grid.png` tiled (31, 21), once per meter) on the floor, where `Grid.png` is a 256 by 256 texture the builder generates, `#8A8A8A` with 2-pixel `#5A5A5A` lines every 64 pixels; `Wall.mat` (`#B5B5B5`) on walls and ceiling. The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.
 5. Each wall carries its letter, N, E, S or W, 1.5 m tall and 1 m wide with 0.15 m strokes, readable from inside the room, centered 2 m above the floor and 0.05 m in front of the wall's inner face, built from thin cubes in `Letter.mat` (URP Lit, `#303030`) with their colliders removed.
 6. `Room` holds a `Directional Light` (rotation (50, -30, 0), intensity 1.0, soft shadows). The scene's ambient light is flat `#606060`. Lighting is realtime with no baked lightmaps.

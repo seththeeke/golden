@@ -210,6 +210,7 @@ The playground balance is the sum of the specs' configuration sections:
 | Save slot, autosave every 60 s | `docs/specs/09-persistence.md` section 5 |
 | HUD timings and colors | `docs/specs/10-hud-and-devtools.md` section 5 |
 | Cue bank and stride | `docs/specs/12-audio-feedback.md` section 5 |
+| Doors and the north room's piles | `docs/specs/13-doors.md` section 5 |
 
 ## 6. Unity Components
 
@@ -229,6 +230,7 @@ The finished `Playground.unity` holds, each from its spec:
 | Five piles | Section 7 of the hair spec | `docs/specs/04-hair-world.md` |
 | Garbage bin | (-1.5, 0, -9.3) | `docs/specs/07-economy-and-disposal.md` |
 | Pantry cabinet | (1.5, 0, -9.3) | `docs/specs/08-pantry-and-upgrades.md` |
+| North room, two doors, four more piles | North of the north wall; doors at x = -6 and 6 | `docs/specs/13-doors.md` |
 | HUD, developer panel, audio | Screen and root objects | `docs/specs/10-hud-and-devtools.md`, `docs/specs/12-audio-feedback.md` |
 
 `PG-2` adds `ScenarioBoot` with `ScenarioLibrary` to the `DevTools` object.

@@ -49,11 +49,12 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
      "container": { "containerId": "small-bag", "contentsHair": 18.25 },
      "offerLevels": { "long-reach": 2 },
      "zones": { "pg-pile-01": 0.0, "pg-pile-02": 87.5 },
+     "openDoors": ["pg-door-west"],
      "lifetime": { "hairCollected": 512.0, "hairDeposited": 494.0, "coinsEarned": 49.4, "coinsSpent": 15.0, "deposits": 6 }
    }
    ```
 
-3. `owned` is sorted ordinally; `offerLevels` and `zones` hold one entry per market offer and level zone, sorted ordinally by key.
+3. `owned` and `openDoors` are sorted ordinally; `offerLevels` and `zones` hold one entry per market offer and level zone, sorted ordinally by key.
 4. `SaveMapper.ToState(SaveMapper.ToSave(state, t), definition)` produces a state equal to `state` in every field.
 
 ### 3.2 Parsing and Migration
@@ -68,7 +69,7 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 `SaveValidator.Validate(data, definition)` returns `IsValid`, the problems, the fix log, and the fixed data. In order:
 
 1. Invalid: `levelId` differs from `definition.Level.Id`; `balanceCoins` below 0; `campaignId` not a GUID; any hair amount, carry or playtime negative, NaN or infinite; `equipped` not in `owned`.
-2. Dropped, each with a fix log line `Dropped unknown <kind> <id>`: `owned` ids missing from the equipment catalog, `offerLevels` keys missing from the market, `zones` keys missing from the level. An unknown `containerId` becomes the starting container, logged as `Replaced unknown container <id>`.
+2. Dropped, each with a fix log line `Dropped unknown <kind> <id>`: `owned` ids missing from the equipment catalog, `offerLevels` keys missing from the market, `zones` keys missing from the level, `openDoors` ids missing from the level's doors. An unknown `containerId` becomes the starting container, logged as `Replaced unknown container <id>`.
 3. The starting tool is added to `owned` when absent. When `equipped` was dropped, the starting tool is equipped.
 4. Zones missing from `zones` start at their initial hair, logged as `Added zone <id>`.
 5. Clamped, with a log line: zone remaining hair above initial to initial; container contents above capacity to capacity; offer levels above max to max and below 0 to 0.
@@ -128,6 +129,7 @@ public sealed class SaveData
     [JsonProperty("container")] public ContainerSave Container { get; set; } = new();
     [JsonProperty("offerLevels")] public SortedDictionary<string, int> OfferLevels { get; set; } = new(StringComparer.Ordinal);
     [JsonProperty("zones")] public SortedDictionary<string, double> Zones { get; set; } = new(StringComparer.Ordinal);
+    [JsonProperty("openDoors")] public List<string> OpenDoors { get; set; } = new();   // GameState.OpenDoors (docs/specs/13-doors.md)
     [JsonProperty("lifetime")] public LifetimeSave Lifetime { get; set; } = new();
 }
 public sealed class WalletSave { [JsonProperty("balanceCoins")] public decimal BalanceCoins { get; set; } [JsonProperty("carryHair")] public double CarryHair { get; set; } }

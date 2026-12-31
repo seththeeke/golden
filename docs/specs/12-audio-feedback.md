@@ -43,6 +43,7 @@ Builds sound as a primitive per action: every player action plays a named cue th
 | `PURCHASE_DENIED` | `PurchaseRejected` |
 | `UI_OPEN` | `PanelToggled` with `IsOpen` true |
 | `UI_CLOSE` | `PanelToggled` with `IsOpen` false |
+| `DOOR_OPEN` | `DoorOpened`, added by `DOOR-2` (`docs/specs/13-doors.md` section 4.2) |
 
 1. `AudioCueRouter` subscribes to these events on `Bind` and disposes the subscriptions on destroy. It never reads input or state.
 2. For `COLLECT_USE` and `COLLECT_LOOP`, a bank override whose `equipmentId` equals the event's tool and that has clips replaces the cue's clips. Phase 1 has no overrides.
