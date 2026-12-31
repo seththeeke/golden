@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 
 import golden_blender as g
 
-BODY = 0xC9903A
+BODY = 0x9A6526
 FUR = 0xD9A441
 FUR_LIGHT = 0xF2C96A
 AO_RAYS = 20
@@ -142,7 +142,7 @@ def tuft_card(bm, uv_layer, root, direction, normal, length, width, droop, roll,
     side_a = d.cross(helper).normalized()
     side_a = (side_a * math.cos(roll) + d.cross(side_a) * math.sin(roll)).normalized()
     side_b = d.cross(side_a).normalized()
-    rows = 4
+    rows = 3
     for side in (side_a, side_b):
         verts = []
         for i in range(rows):
@@ -204,6 +204,12 @@ def build_pile(spec):
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.normal_update()
+    inset = spec.tuft_length * 0.3
+    for v in bm.verts:
+        v.co -= v.normal * inset
+        if v.co.z < 0.0:
+            v.co.z = 0.0
+    bm.normal_update()
     body_verts = set(bm.verts)
     uv_layer = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
@@ -213,7 +219,7 @@ def build_pile(spec):
     records = {"faces": [], "tip": {}, "normal": {}}
     light_faces = set()
 
-    faces = [f for f in bm.faces if unity(f.normal).y > -0.25 and unity(f.calc_center_median()).y > 0.01]
+    faces = [f for f in bm.faces if unity(f.normal).y > -0.6 and unity(f.calc_center_median()).y > 0.005]
     areas = [f.calc_area() for f in faces]
     for _ in range(spec.tufts):
         f = rng.choices(faces, weights=areas)[0]
@@ -227,11 +233,13 @@ def build_pile(spec):
         outward = Vector((math.cos(theta), 0.0, math.sin(theta)))
         jitter = Vector((rng.uniform(-1, 1), rng.uniform(-0.3, 1), rng.uniform(-1, 1))) * 0.35
         d = (n + outward * 0.25 + Vector((0, 0.2, 0)) + jitter).normalized()
-        length = spec.tuft_length * rng.uniform(0.75, 1.25)
+        outer = rng.random() < 0.4
+        length = spec.tuft_length * rng.uniform(0.75, 1.25) * (1.25 if outer else 0.85)
+        lift = inset * (0.9 if outer else 0.2)
         before = len(records["faces"])
         radial = (p - Vector((0, spec.height * 0.35, 0))).normalized()
-        tuft_card(bm, uv_layer, p - d * (length * 0.18), d, (n + radial).normalized(), length,
-                  spec.tuft_width * rng.uniform(0.8, 1.2), spec.droop, rng.uniform(0, math.pi), records)
+        tuft_card(bm, uv_layer, p + n * lift - d * (length * 0.1), d, (n + radial).normalized(), length,
+                  spec.tuft_width * rng.uniform(0.8, 1.2) * (1.1 if outer else 0.9), spec.droop, rng.uniform(0, math.pi), records)
         if rng.random() < 0.18 + 0.35 * p.y / max(spec.height, 1e-6):
             light_faces.update(records["faces"][before:])
     for _ in range(spec.strays):

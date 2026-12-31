@@ -20,13 +20,13 @@ SPEC = hair.PileSpec(
     height=0.62,
     puffs=42,
     puff_radius=0.22,
-    tufts=560,
+    tufts=1100,
     tuft_length=0.27,
     tuft_width=0.23,
     strays=18,
     droop=0.32,
     lobes=[(1.0, 0.3, 0.35), (2.9, 0.45, 0.3), (4.9, 0.4, 0.25)],
-    body_triangles=4500,
+    body_triangles=3000,
 )
 
 

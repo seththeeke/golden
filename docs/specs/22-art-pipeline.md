@@ -120,15 +120,15 @@ Five models, each in its own folder, built by `common/golden_hair.py` with its o
 
 | Model | Shown for | Height | Puffs | Tufts | Tuft length, width | Strays | Body triangles |
 |---|---|---|---|---|---|---|---|
-| `HairTuft` | Up to 10 hair | 0.12 | 4 | 30 | 0.42, 0.40 | 4 | 900 |
-| `HairClump` | 11 to 50 | 0.30 | 12 | 160 | 0.34, 0.30 | 6 | 1,500 |
-| `HairMound` | 51 to 100 | 0.45 | 20 | 280 | 0.31, 0.27 | 9 | 2,500 |
-| `HairHeap` | 101 to 250 | 0.55, three lobes | 30 | 420 | 0.29, 0.25 | 12 | 3,500 |
-| `HairDrift` | Above 250 | 0.62, three lobes | 42 | 560 | 0.27, 0.23 | 18 | 4,500 |
+| `HairTuft` | Up to 10 hair | 0.12 | 4 | 50 | 0.42, 0.40 | 4 | 900 |
+| `HairClump` | 11 to 50 | 0.30 | 12 | 320 | 0.34, 0.30 | 6 | 1,200 |
+| `HairMound` | 51 to 100 | 0.45 | 20 | 560 | 0.31, 0.27 | 9 | 1,800 |
+| `HairHeap` | 101 to 250 | 0.55, three lobes | 30 | 820 | 0.29, 0.25 | 12 | 2,400 |
+| `HairDrift` | Above 250 | 0.62, three lobes | 42 | 1,100 | 0.27, 0.23 | 18 | 3,000 |
 
 1. A pile model is normalized: footprint radius 1, on y = 0, centered on the origin. Hierarchy: the root named after the model, holding one mesh `Pile` with materials `HairBody`, `HairFur` and `HairFurLight`.
-2. The body is round puffs over the pile's rough shape; a pile at least 0.2 tall also has a core dome and a ring of puffs at the floor. A voxel remesh at 0.1 of the puff radius fuses them, eight smoothing passes soften them, the floor flattens them, and a decimation brings them to the body triangles above. It uses `HairBody`.
-3. Tufts are pairs of crossed strips, three rows long, scattered over the body's upward-facing surface by area, pointing out along the surface normal with jitter and drooping toward their tips. They use the `HairTuftCard` texture, `HairFurLight` more often toward the top and `HairFur` elsewhere. Strays are smaller tufts on the floor around the rim.
+2. The body is round puffs over the pile's rough shape; a pile at least 0.2 tall also has a core dome and a ring of puffs at the floor. A voxel remesh at 0.1 of the puff radius fuses them, eight smoothing passes soften them, the floor flattens them, and a decimation brings them to the body triangles above. The body then sinks along its normals by 0.3 of the tuft length, so it shows only as dark depth between tufts and never as a surface. It uses `HairBody`.
+3. Tufts are pairs of crossed strips, three rows (two quads) long, scattered by area over every body face that does not face steeply down, in two layers: 60% short inner fur rooted near the body (0.85 of the tuft length, 0.9 of its width) and 40% long outer coat rooted near the old surface (1.25 of the length, 1.1 of the width), pointing out along the surface normal with jitter and drooping toward their tips. They use the `HairTuftCard` texture, `HairFurLight` more often toward the top and `HairFur` elsewhere. Strays are smaller tufts on the floor around the rim.
 4. Tuft normals point halfway between the surface normal and away from the pile's center, so light shades the pile as one soft volume.
 5. Vertex color R is baked occlusion: per vertex, 20 hemisphere rays of 0.35 against the pile and the floor; R is `1 - 0.9 x blocked fraction`. G is thinness: 0.15 on the body, `0.45 + 0.55 x v` along a tuft. The FBX carries them as linear colors.
 6. The look is cartoon: flat tinted colors, a strand texture, no single strands.
@@ -152,7 +152,7 @@ Five models, each in its own folder, built by `common/golden_hair.py` with its o
 | `Assets/Art/Models/Tweezers/Materials/Grip.mat` | URP Lit base color, metallic, smoothness | Color, float | `#2F3A45`, 0.1, 0.35 |
 | `Assets/Art/Models/GarbageBin/Materials/BinBody.mat` | URP Lit base color, metallic, smoothness | Color, float | `#2E8B57`, 0, 0.35 |
 | `Assets/Art/Models/GarbageBin/Materials/BinLiner.mat` | URP Lit base color, metallic, smoothness | Color, float | `#1E1F24`, 0, 0.65 |
-| `Assets/Art/Models/<Pile>/Materials/HairBody.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | none, `#C9903A`, 0.4 |
+| `Assets/Art/Models/<Pile>/Materials/HairBody.mat` | `Golden/CartoonFur`: base map, base color, translucency, rim | Texture, Color, float | none, `#9A6526`, 0.2, 0.15 |
 | `Assets/Art/Models/<Pile>/Materials/HairFur.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | `HairTuftCard`, `#D9A441`, 1.1 |
 | `Assets/Art/Models/<Pile>/Materials/HairFurLight.mat` | `Golden/CartoonFur`: base map, base color, translucency | Texture, Color, float | `HairTuftCard`, `#F2C96A`, 1.3 |
 | Every pile material | Shade color, translucency color, focus, cutoff; GPU instancing on | Color, float | `#B86A33`, `#FFD98F`, 6, 0.4; the other properties keep the shader defaults |
@@ -223,3 +223,4 @@ The playground shows the hands, tweezers, garbage bin and hair pile models in pl
 3. 2026-12-30, ART-2: `GarbageBin.fbx` (`Body` 9,600, `Liner` 8,960, `Lid` 3,584 triangles); `GarbageBin.prefab` changed in place with its file IDs kept; `Bin.mat` removed.
 4. 2026-12-30, ART-3: `HairTuft` 588, `HairClump` 5,990, `HairMound` 11,282, `HairHeap` 17,498 and `HairDrift` 23,462 triangles. The owner set the ranges (10, 50, 100, 250, above 250) and that a pile follows its remaining hair. `HairVisuals.asset` changes and `Playground.unity` does not, because the pile visuals read their models from the config. The FBX exporter drops an unused material slot, so `HairTuft` has no `HairShade`. Gates: compile pass, 286 EditMode tests pass, coverage lowest 100%, 83 PlayMode tests pass, development build pass.
 5. 2026-12-30, ART-4: the owner found the piles too solid and asked for occlusion and light through the fur. `HairTuft` 1,308, `HairClump` 3,492, `HairMound` 5,968, `HairHeap` 8,684 and `HairDrift` 11,436 triangles, with occlusion baked from 0.10 to 1.00. The PC renderer already runs screen-space ambient occlusion (intensity 0.4, radius 0.3, depth normals); the piles join it through their `DepthNormals` pass. A test spotlight behind `pg-pile-05` lights its top and tufts from behind. `ModelImporter.sourceMaterials` does not exist in Unity `6000.7.1f1`, so `Configure` reads material names from the model's renderers.
+6. 2026-12-30, ART-4 revision: the owner found the pile under the tufts read as sand or leaves. The body sinks by 0.3 of the tuft length and darkens to `#9A6526`; tufts double and split into an inner and an outer layer over the sides as well as the top, at 8 triangles each. `HairTuft` 1,332, `HairClump` 3,808, `HairMound` 6,352, `HairHeap` 9,056 and `HairDrift` 11,944 triangles. A zone draws only its five pile models; no primitive remains under a pile.
