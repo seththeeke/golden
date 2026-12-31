@@ -70,7 +70,8 @@ namespace Golden.Editor
             { "Soot", (null, 0x232326, 0.35f, 0f) },
             { "Foliage", ("Leather", 0x4F7F3A, 0.2f, 0f) },
             { "Hedge", ("Leather", 0x3B6A30, 0.15f, 0f) },
-            { "CarPaint", (null, -1, 0.88f, 0.5f) },
+            { "CarPaint", (null, -1, 0.72f, 0.3f) },
+            { "CarGlass", (null, 0x1C232B, 0.95f, 0.3f) },
             { "BikeFrame", (null, -1, 0.8f, 0.4f) },
             { "StorageBin", (null, -1, 0.45f, 0f) },
             { "PoolSlide", (null, -1, 0.85f, 0f) },
@@ -315,11 +316,11 @@ namespace Golden.Editor
 
                 if (name == "HedgeBody" || name == "HedgeLeaves")
                 {
-                    Fur(path, name == "HedgeBody" ? 0x34552B : 0x4F8040, name == "HedgeBody" ? null : "LeafCard_Albedo", name == "HedgeBody" ? 0.2f : 1.0f, 0xB6D877, name == "HedgeBody" ? 0x1E3318 : 0x26401F);
+                    Fur(path, name == "HedgeBody" ? 0x1E3218 : 0x4F8040, name == "HedgeBody" ? null : "LeafCard_Albedo", name == "HedgeBody" ? 0.2f : 1.0f, 0xB6D877, name == "HedgeBody" ? 0x1E3318 : 0x26401F);
                     continue;
                 }
 
-                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{(name == "PoolTile" ? "Tile" : name)}.mat");
+                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{(name == "PoolTile" ? "Tile" : name == "CarGlass" ? "Soot" : name)}.mat");
 
                 if (source != null)
                 {

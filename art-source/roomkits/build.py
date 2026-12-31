@@ -56,6 +56,7 @@ class TypeBuilder:
         self.bm.loops.layers.float_color.new("Fur")
         self.materials = []
         self.rng = random.Random(zlib.crc32(f"{kit}/{name}".encode()))
+        self.blockers = []
 
     # ------------------------------------------------------------ materials
     def slot(self, material):
@@ -239,10 +240,17 @@ class TypeBuilder:
                     others = [i for i in range(3) if i != axis]
                     faces.append((dims[others[0]] * dims[others[1]], axis, sign))
         area = sum(f[0] for f in faces) if faces else math.pi * max(dims) ** 2
-        count = max(40, min(9000, int(area * 55)))
+        count = max(60, min(14000, int(area * 90)))
         bottom = (matrix @ Vector((0, -half[1], 0))).y
         top = (matrix @ Vector((0, half[1], 0))).y
-        for _ in range(count):
+        placed = 0
+        lo = matrix @ Vector((-half[0], -half[1], -half[2]))
+        hi = matrix @ Vector((half[0], half[1], half[2]))
+        reach = [(min(lo[i], hi[i]) - 0.7, max(lo[i], hi[i]) + 0.7) for i in range(3)]
+        near = [bl for bl in self.blockers if all(bl["c"][i] - bl["s"][i] / 2 < reach[i][1] and bl["c"][i] + bl["s"][i] / 2 > reach[i][0] for i in range(3))]
+        for attempt in range(count * 3):
+            if placed >= count:
+                break
             if faces:
                 _, axis, sign = self.rng.choices(faces, weights=[f[0] for f in faces])[0]
                 local = Vector((self.rng.uniform(-0.5, 0.5), self.rng.uniform(-0.5, 0.5), self.rng.uniform(-0.5, 0.5)))
@@ -263,18 +271,35 @@ class TypeBuilder:
                 local, n_local = d * 0.5, d
             p = matrix @ local
             n = (matrix.to_3x3().inverted_safe().transposed() @ n_local).normalized()
-            d = (n * 1.6 + Vector((self.rng.uniform(-0.5, 0.5), 0.25, self.rng.uniform(-0.5, 0.5)))).normalized()
+            # Cards lie back over the surface, so they overlap like clipped leaves rather than bristle out.
+            tangent = n.cross(Vector((self.rng.uniform(-1, 1), self.rng.uniform(-1, 1), self.rng.uniform(-1, 1)))).normalized()
+            d = (n * 0.9 + tangent * 0.8 + Vector((0, 0.15, 0))).normalized()
             bm = bmesh.new()
             uv = bm.loops.layers.uv.new("UVMap")
             records = {"faces": [], "tip": {}, "normal": {}}
-            hair.tuft_card(bm, uv, p - d * 0.1, d, n, self.rng.uniform(0.28, 0.4), self.rng.uniform(0.32, 0.44), 0.08, self.rng.uniform(0, math.pi), records)
+            hair.tuft_card(bm, uv, p - n * 0.08, d, n, self.rng.uniform(0.24, 0.34), self.rng.uniform(0.3, 0.42), 0.06, self.rng.uniform(0, math.pi), records)
+            points = [to_unity(v.co) for v in bm.verts]
+            # Sample along each card so one that steps across a thin wall is caught too.
+            points += [points[i].lerp(points[j], t) for i in range(len(points)) for j in range(i + 1, len(points)) if (i % 2) == (j % 2) for t in (0.33, 0.66)]
+            if any(self._blocked(q, near) for q in points):
+                bm.free()
+                continue
+            placed += 1
             fur = bm.loops.layers.float_color.new("Fur")
             rise = (p.y - bottom) / max(top - bottom, 1e-3)
             for face in bm.faces:
                 for loop in face.loops:
                     t = records["tip"].get(loop.vert, 0.0)
-                    loop[fur] = (min(1.0, 0.55 + 0.3 * t + 0.15 * rise), 0.4 + 0.6 * t, 0.0, 1.0)
+                    loop[fur] = (min(1.0, 0.5 + 0.35 * t + 0.15 * rise), 0.4 + 0.6 * t, 0.0, 1.0)
             self._commit(bm, "HedgeLeaves", "keep")
+
+    def _blocked(self, p, blockers, margin=0.03):
+        """True when the Unity point `p` lies inside one of `blockers`, the walls, doors and benches near the piece."""
+        for b in blockers:
+            c, size = b["c"], b["s"]
+            if all(abs(p[i] - c[i]) < size[i] / 2 + margin for i in range(3)):
+                return True
+        return False
 
     def part(self, part):
         """The default rebuild of one exported part."""
@@ -301,13 +326,13 @@ class TypeBuilder:
         return cols[1] * 2 < 0.12 and cols[0] > cols[1] * 2
 
     # ------------------------------------------------- helpers for details.py
-    def loft(self, rings, material, cap=True):
-        """A surface through closed rings of Unity points, each ring the same length, capped at both ends."""
+    def loft(self, rings, material, cap=True, closed=True):
+        """A surface through rings of Unity points, each ring the same length; closed rings, capped at both ends unless `cap` is off."""
         bm = bmesh.new()
         verts = [[bm.verts.new(g.to_blender(p)) for p in ring] for ring in rings]
         n = len(rings[0])
         for a, b in zip(verts, verts[1:]):
-            for k in range(n):
+            for k in range(n if closed else n - 1):
                 k2 = (k + 1) % n
                 bm.faces.new((a[k], a[k2], b[k2], b[k]))
         if cap:
@@ -322,16 +347,35 @@ class TypeBuilder:
         turn = {"y": (0, 0, 0), "x": (0, 0, 90), "z": (90, 0, 0)}[axis]
         self.primitive("Cylinder", trs(center, (2 * radius, height / 2, 2 * radius), yaw, turn[0], turn[2]), material, bevel)
 
+    def blob(self, function, material, subdivisions=5):
+        """A closed smooth shape: each point of a unit sphere's direction mapped to a Unity point by `function(d)`."""
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1.0)
+        for v in bm.verts:
+            d = Vector((v.co.x, v.co.z, v.co.y)).normalized()
+            v.co = g.to_blender(Vector(function(d)))
+        self._commit(bm, material, "box")
+
+    def lathe(self, center, profile, material, closed=True, segments=None):
+        """A closed (radius, height) profile in meters turned about +Y at `center`."""
+        self.revolve(profile, Matrix.Translation(Vector(center)), material, closed=closed, segments=segments)
+
     def finish(self):
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
         for m in self.materials:
-            mesh.materials.append(bpy.data.materials.get(m) or g.material(m, 0xB0B0B0))
+            mesh.materials.append(bpy.data.materials.get(m) or g.material(m, PREVIEW.get(m, 0xB0B0B0), roughness=0.35 if m in ("CarPaint", "CarGlass") else 0.6, metallic=0.8 if m == "Steel" else 0.0))
         obj = bpy.data.objects.new(self.name + "Mesh", mesh)
         bpy.context.scene.collection.objects.link(obj)
         g.shade_smooth(obj, 35.0)
         return obj
+
+
+# Blender-only colors, so preview renders read; Unity's kit materials set the real look.
+PREVIEW = {"CarPaint": 0xE3A21A, "CarGlass": 0x1C232B, "Soot": 0x232326, "Steel": 0xC4C8CC, "HouseEmissive": 0xFFE2B8, "TailLight": 0xC8102E,
+           "HeroBlue": 0x1F4FB5, "HeroRed": 0xC8102E, "HeroGold": 0xE0B020, "Wood": 0xC8A57A, "DarkWood": 0x6B4A33, "CurtainFabric": 0xEFE6D8,
+           "Frame": 0xF4F2EC, "Carpet": 0x7A5C4A, "GameRed": 0xB23A3A, "LampShade": 0xE8DCC0}
 
 
 def trs(center, size, yaw=0.0, pitch=0.0, roll=0.0):
@@ -342,6 +386,7 @@ def trs(center, size, yaw=0.0, pitch=0.0, roll=0.0):
 
 def build_type(kit, piece_type):
     b = TypeBuilder(kit, piece_type["name"])
+    b.blockers = piece_type.get("blockers", [])
     hook = details.HOOKS.get((kit, piece_type["name"])) or details.HOOKS.get(("*", piece_type["name"]))
     if hook is not None:
         hook(b, piece_type["parts"])

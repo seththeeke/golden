@@ -53,6 +53,7 @@ STYLE = {
     "PoolTile": ("hard", "WhiteTile"),
     "Concrete": ("hard", "Concrete"),
     "Glass": ("flat", None),
+    "CarGlass": ("flat", None),
     "Mirror": ("flat", None),
     "GameScreen": ("flat", None),
     "Canvas": ("flat", None),

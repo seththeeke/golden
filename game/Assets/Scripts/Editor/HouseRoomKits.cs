@@ -55,10 +55,18 @@ namespace Golden.Editor
         }
 
         [Serializable]
+        public sealed class Blocker
+        {
+            public float[] c = Array.Empty<float>();
+            public float[] s = Array.Empty<float>();
+        }
+
+        [Serializable]
         public sealed class PieceType
         {
             public string name = "";
             public List<Part> parts = new List<Part>();
+            public List<Blocker> blockers = new List<Blocker>();
         }
 
         [Serializable]
@@ -155,6 +163,12 @@ namespace Golden.Editor
                 var pose = Matrix4x4.TRS(piece.transform.position, piece.transform.rotation, Vector3.one).inverse;
                 var described = parts.SelectMany((r, i) => Describe(r, i, pose * r.localToWorldMatrix)).ToList();
                 var signature = string.Join("|", described.Select(p => p.mesh + ":" + p.mat + ":" + string.Join(",", p.m.Select(f => f.ToString("F3", CultureInfo.InvariantCulture)))));
+                var garden = kit == "Garden";
+                if (garden)
+                {
+                    // Each garden piece is its own type, so its foliage can stop at the walls, doors and benches around it.
+                    signature = path + "|" + signature;
+                }
                 if (!bySignature.TryGetValue(signature, out var type))
                 {
                     var name = TypeName(piece.name);
@@ -165,7 +179,7 @@ namespace Golden.Editor
                     }
 
                     names.Add(unique);
-                    type = new PieceType { name = unique, parts = described };
+                    type = new PieceType { name = unique, parts = described, blockers = garden ? Blockers(scene, piece, pose) : new List<Blocker>() };
                     bySignature[signature] = type;
                     result.types.Add(type);
                 }
@@ -175,6 +189,52 @@ namespace Golden.Editor
 
             return result;
         }
+
+        /// <summary>The scene roots whose objects a garden piece's foliage must not enter.</summary>
+        private static readonly string[] BlockingRoots = { "House", "Exterior", "Garden", "Doors", "Trim" };
+
+        /// <summary>The boxes, in <paramref name="piece"/>'s frame, of every wall, door, bench and other solid within 0.6 m of it: the graybox renderers of <see cref="BlockingRoots"/> other than its own, the hedges and the ground.</summary>
+        private static List<Blocker> Blockers(Scene scene, GameObject piece, Matrix4x4 pose)
+        {
+            var own = piece.GetComponentsInChildren<Renderer>(true);
+            var reach = own[0].bounds;
+            foreach (var r in own)
+            {
+                reach.Encapsulate(r.bounds);
+            }
+
+            reach.Expand(1.2f);
+            var blockers = new List<Blocker>();
+            foreach (var root in scene.GetRootGameObjects().Where(go => BlockingRoots.Contains(go.name)))
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var b = r.bounds;
+                    var material = r.sharedMaterial != null ? r.sharedMaterial.name : "";
+                    if (own.Contains(r) || material == "Hedge" || !b.Intersects(reach) || (b.max.y <= 0.02f && b.size.y < 0.2f))
+                    {
+                        continue;
+                    }
+
+                    var lo = Vector3.positiveInfinity;
+                    var hi = Vector3.negativeInfinity;
+                    for (var k = 0; k < 8; k++)
+                    {
+                        var corner = pose.MultiplyPoint3x4(new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z));
+                        lo = Vector3.Min(lo, corner);
+                        hi = Vector3.Max(hi, corner);
+                    }
+
+                    var c = (lo + hi) / 2f;
+                    var size = hi - lo;
+                    blockers.Add(new Blocker { c = new[] { Round(c.x), Round(c.y), Round(c.z) }, s = new[] { Round(size.x), Round(size.y), Round(size.z) } });
+                }
+            }
+
+            return blockers;
+        }
+
+        private static float Round(float f) => (float)Math.Round(f, 4);
 
         /// <summary>Every direct child of <paramref name="kit"/>'s sources, with its scene path; a room's floors, walls and ceilings belong to the surface pass.</summary>
         public static IEnumerable<(GameObject Piece, string Path)> Pieces(Scene scene, string kit)

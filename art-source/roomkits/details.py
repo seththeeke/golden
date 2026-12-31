@@ -8,6 +8,8 @@ import math
 
 from mathutils import Matrix, Vector
 
+import handmade
+
 
 def part_size(part):
     m = part["m"]
@@ -142,7 +144,7 @@ def fountain(b, parts):
 
 HOOKS = {
     ("Doors", "Panel"): pocket_door,
-    ("Garage", "SportsCar"): sports_car,
+    ("Garage", "SportsCar"): handmade.sports_car,
     ("Garden", "Fountain"): fountain,
 }
 
@@ -151,3 +153,15 @@ for _letter in ("", "B", "C", "D", "E", "F", "G"):
 
 for _basin in ("BasinSouth", "BasinWest", "BasinFloorDeep", "BasinFloorShallow", "BasinFloorSlope"):
     HOOKS[("Pool", _basin)] = pool_basin
+
+for _letter in ("", "B", "C", "D"):
+    HOOKS[("GameRoom", "BeanBag" + _letter)] = handmade.bean_bag
+for _kid in ("Boy", "Girl"):
+    HOOKS[("KidsWing", _kid + "Bed")] = handmade.kids_bed
+    HOOKS[("KidsWing", _kid + "Nightstand")] = handmade.kids_nightstand
+    HOOKS[("KidsWing", _kid + "Dresser")] = handmade.kids_dresser
+    HOOKS[("KidsWing", _kid + "Desk")] = handmade.kids_desk
+    HOOKS[("KidsWing", _kid + "DeskChair")] = handmade.kids_chair
+    HOOKS[("KidsWing", _kid + "Lamp")] = handmade.kids_lamp
+    HOOKS[("KidsWing", _kid + "Rug")] = handmade.kids_rug
+HOOKS[("KidsWing", "BoyCloset")] = handmade.boy_closet

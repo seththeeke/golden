@@ -153,7 +153,18 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 | Bottle | `Bottle*` | A turned bottle with shoulder and neck |
 | Shade | `LampShade` | An open tapered drum |
 
-4. Box-projected UVs run at each texture's real size; a recessed light's glowing disc gets a white trim ring. `art-source/roomkits/details.py` replaces the parts of chosen types with a hand-built design.
+4. Box-projected UVs run at each texture's real size; a recessed light's glowing disc gets a white trim ring. `art-source/roomkits/details.py` replaces the parts of chosen types with a hand-built design, most of them in `art-source/roomkits/handmade.py`:
+
+| Type | Design |
+|---|---|
+| `SportsCar` | A body lofted through 96 monotone-curve sections with rounded ends, fenders rising over round wheel arches and a hood dipping between them; a tinted `CarGlass` cabin under a painted roof; headlights and a full-width tail light as flush strips of the body surface; a slim wing, mirrors, intakes and exhausts; rounded tires on open five-spoke rims |
+| `BeanBag` | A slumped fabric sack, wide at its base, its seat sagging and its back pushed up, with soft wrinkles |
+| `BoyBed`, `GirlBed` | An oak frame on tapered legs, a mattress, a draped duvet with a folded-back sheet, two plump pillows and an accent cushion against a channel-tufted headboard with a star |
+| `BoyNightstand`, `BoyDresser`, `GirlDresser`, `BoyDesk`, `GirlDesk` | Oak cases on tapered legs with shaker drawer fronts and round knobs, the top drawers in the room's color |
+| `BoyDeskChair`, `GirlDeskChair` | A cushioned seat, turned legs, round posts and a curved backrest |
+| `BoyLamp` | A turned ceramic base and a tapered linen drum shade |
+| `BoyRug`, `GirlRug` | A rounded rug: a soft border, a field in the room's color, an inner band and a star |
+| `BoyCloset` | The case with three bypass shaker doors in hero blue with white rails and steel bar pulls |
 5. Every kit model's materials keep the graybox material names and remap to the shared kit materials in `Assets/Art/Materials/House/Kit/` (`ArtModelImport`). `HouseSkins` sets each from its graybox material with the finish of `HouseSkins.KitLooks`: oak and walnut grain, woven fabric, leather, brushed metal, white marble counters, white tile, warm white painted frames and trim, and glowing screens, neon, tail lights and fixtures.
 6. `HouseSkins` draws every piece of each kit in `HouseRoomKits.Drawn` under `Skins/SkinRooms/<Kit>` with its type's model, in place of the parts it was built from. The pool's `PoolWater` stays the graybox's, because its simulation draws it. A kit whose pieces no longer match its export stops the build with the piece's path.
 7. A door panel's skin follows the panel (`ModelSkin.Follow`), so it slides with it, and joins the door's `InteractableHighlight`, so aiming at a door lightens the model.
@@ -161,9 +172,10 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 
 ### 4.13 Garden and Fountain
 
-1. Every `Hedge` part, the border, the maze and the topiaries, is a clipped hedge: a dark `HedgeBody` inset 6 cm under crossed `HedgeLeaves` cards, 55 per square meter of its faces, both in `Golden/CartoonFur` with the bushes' green and sunlit glow.
-2. `Garden/Lawn` draws as `Gravel` (1 m texture), the walks of the whole maze; over it the fountain plaza is a lawn parterre 6.4 by 8.4 m, with a gravel square 5 m around the fountain and a gravel walk 1.8 m wide through it north to south.
-3. `Fountain` (`details.fountain`) keeps the graybox's stone tiers; its basin water, both bowls brimming, a sheet of water falling from each bowl's lip and a jet over the finial draw in `FountainWater`, `Golden/FlowingWater` (`Assets/Art/Shaders/FlowingWater.shader`): see-through aqua with two layers of procedural ripples and foam scrolling down each sheet at `HouseSkins.FountainFlowSpeed`, 1.2 UV repeats per second, so the water pours and the pools shimmer.
+1. Every `Hedge` part, the border, the maze and the topiaries, is a clipped hedge: a near-black green `HedgeBody` inset 6 cm under crossed `HedgeLeaves` cards, 90 per square meter of its faces, lying back over the surface like clipped leaves, both in `Golden/CartoonFur` with the bushes' green and sunlit glow.
+2. Each garden piece is its own type, exported with the boxes of every wall, door, bench and other solid within 0.6 m of it (`HouseRoomKits` blockers). A leaf card with any point, sampled along its length, within 3 cm of a blocker is not placed, so no leaf enters the pool, the garage or a bench.
+3. `Garden/Lawn` draws as `Gravel` (1 m texture), the walks of the whole maze; over it the fountain plaza is a lawn parterre 6.4 by 8.4 m, with a gravel square 5 m around the fountain and a gravel walk 1.8 m wide through it north to south.
+4. `Fountain` (`details.fountain`) keeps the graybox's stone tiers; its basin water, both bowls brimming, a sheet of water falling from each bowl's lip and a jet over the finial draw in `FountainWater`, `Golden/FlowingWater` (`Assets/Art/Shaders/FlowingWater.shader`): see-through aqua with two layers of procedural ripples and foam scrolling down each sheet at `HouseSkins.FountainFlowSpeed`, 1.2 UV repeats per second, so the water pours and the pools shimmer.
 
 ## 5. Configuration
 
@@ -305,6 +317,14 @@ None. The playground does not change.
 3. Tests: `HouseSkinTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 
+### HART-16: The owner's first walkthrough
+
+1. Requires: `HART-15`.
+2. Build: the hand-built designs of rule 4.12.4; rules 4.13.1 and 4.13.2.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: a smooth sports car in the garage; sack bean bags in the game room; a furnished boy's room; thick hedges that stop at the pool and garage walls and at every bench.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
@@ -322,3 +342,4 @@ None. The playground does not change.
 13. 2026-12-31, HART-13: the `Garage` kit, 11 types and about 30,000 triangles: the garage door, shelving, cabinets, bins, workbench, pegboard and both bikes; the sports car is hand-built (`details.sports_car`), a body lofted through 49 rounded sections with wheel arches cut by its floor line, a glass canopy and five-spoke wheels, keeping the graybox's lights, wing, splitter and exhausts.
 14. 2026-12-31, HART-14: the `Pool` kit, 25 types and 31,588 triangles: the window walls, diving board, slide, loungers, chairs, side tables, bins, bar, bar shelves and stools; the basin's walls and floors in pale aqua `PoolTile` (`details.pool_basin`). The six pool deck boxes are all named `Floor`, and their surface meshes first shared one asset, so the lawn showed through; a surface copy of a box whose siblings share its name now adds the sibling index to its mesh name (lesson 34).
 15. 2026-12-31, HART-15: the `Garden` kit, 6 types and 294,628 triangles, nearly all leaf cards; the first hedges at 26 cards per square meter showed their smooth body, so they carry 55 larger cards. The kit models export vertex colors as linear data for the fur shader. With this leg every graybox renderer of the house draws through a skin, except the pool's simulated water.
+16. 2026-12-31, HART-16: the owner's walkthrough. The car took four rounds: Catmull-Rom body lines overshot their keys into ripples, so they are monotone cubics; the arches cut a body only 5 cm thick over each wheel, so the fenders rise over the wheels; boxed headlights read as stuck-on tiles, so the lights are strips of the body surface. Hedges stood flush against the 0.2 m pool and garage walls, and a 0.3 m leaf card could step across one with no vertex inside it, so the blocker test samples along each card. The garden is 578,140 triangles, nearly all hedge leaves.
