@@ -5,7 +5,14 @@
             <ui:Label name="title" class="pause-text pause-title" />
             <ui:Button name="resume" class="pause-button" />
             <ui:Button name="help" class="pause-button" />
+            <ui:Button name="start-over" class="pause-button" />
             <ui:Button name="save-and-exit" class="pause-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="pause-confirm" class="pause-page">
+            <ui:Label name="confirm-title" class="pause-text pause-title" />
+            <ui:Label name="confirm-text" class="pause-text pause-help-line" />
+            <ui:Button name="confirm-cancel" class="pause-button" />
+            <ui:Button name="confirm-start-over" class="pause-button" />
         </ui:VisualElement>
         <ui:VisualElement name="pause-help" class="pause-page">
             <ui:Label name="help-title" class="pause-text pause-title" />

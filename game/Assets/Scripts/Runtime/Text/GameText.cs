@@ -66,6 +66,21 @@ namespace Golden.Runtime.Text
         /// <summary>The pause menu's exit button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
         public const string PauseSaveAndExit = "Save and Exit";
 
+        /// <summary>The pause menu's button that opens the Start Over confirmation (docs/specs/02-player-controller.md rule 3.5.8).</summary>
+        public const string PauseStartOver = "Start Over";
+
+        /// <summary>The Start Over confirmation's heading (rule 3.5.8).</summary>
+        public const string StartOverTitle = "Start over?";
+
+        /// <summary>The Start Over confirmation's warning (rule 3.5.8).</summary>
+        public const string StartOverWarning = "This deletes all progress in this level: coins, tools, upgrades and cleaned rooms. It cannot be undone.";
+
+        /// <summary>The Start Over confirmation's button that keeps the save (rule 3.5.8).</summary>
+        public const string StartOverCancel = "Cancel";
+
+        /// <summary>The Start Over confirmation's button that deletes the save and restarts the level (rule 3.5.8).</summary>
+        public const string StartOverConfirm = "Delete Progress and Start Over";
+
         /// <summary>The help page's heading (docs/specs/02-player-controller.md rule 3.5.4).</summary>
         public const string HelpTitle = "Controls";
 

@@ -114,6 +114,43 @@ namespace Golden.Runtime.Tests.Persistence
         }
 
         [UnityTest]
+        public IEnumerator StartOverDeletesTheSaveAndReloadsIntoANewGame()
+        {
+            yield return _player.Load();
+            var session = _player.Session;
+            session.Economy.DevAddCoins(5m);
+            Assert.AreEqual(Golden.Core.Market.PurchaseOutcome.PURCHASED, session.Market.Purchase(new CatalogItemId("lint-roller")).Outcome);
+            session.Hair.DevClear(new ZoneId("pg-pile-02"));
+            session.Saves.SaveNow(SaveTrigger.MANUAL);
+            session.Saves.SaveNow(SaveTrigger.MANUAL);
+
+            var pause = Object.FindAnyObjectByType<PauseController>();
+            pause.Pause();
+            pause.ConfirmStartOver();
+            Assert.IsNotNull(_storage.Read(Slot), "Start Over acted without the confirmation");
+            pause.ShowStartOver();
+            Assert.IsTrue(pause.ConfirmShowing);
+            pause.ShowMain();
+            Assert.IsFalse(pause.ConfirmShowing);
+            pause.ShowStartOver();
+            pause.ConfirmStartOver();
+            Assert.IsNull(_storage.Read(Slot));
+            Assert.IsNull(_storage.ReadBackup(Slot));
+            Assert.AreEqual(1f, Time.timeScale, "Start Over left time stopped");
+
+            yield return null;
+            yield return null;
+            var root = Root;
+            Assert.IsNotNull(root.Session);
+            Assert.AreEqual(LoadOutcome.NEW_GAME, root.LoadOutcome);
+            session = root.Session!;
+            Assert.AreEqual(0m, session.Economy.BalanceCoins);
+            Assert.IsFalse(session.Loadout.Owns(new EquipmentId("lint-roller")));
+            Assert.Greater(session.Hair.Remaining(new ZoneId("pg-pile-02")), 0);
+            Assert.AreEqual(0, session.Market.Level(new CatalogItemId("lint-roller")));
+        }
+
+        [UnityTest]
         public IEnumerator SavingTheWholePlaygroundTakesUnderFiveMilliseconds()
         {
             yield return _player.Load();

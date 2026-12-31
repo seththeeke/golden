@@ -23,6 +23,7 @@ namespace Golden.Core.Persistence
         private readonly IGameEvents _events;
         private SaveTrigger? _pending;
         private double _sinceAutosaveSeconds;
+        private bool _stopped;
 
         /// <summary>Subscribes to deposits, purchases and equips.</summary>
         public SaveSystem(GameDefinition definition, GameState state, GameServices services, IGameEvents events)
@@ -38,6 +39,9 @@ namespace Golden.Core.Persistence
             events.Subscribe<ItemPurchased>(_ => RequestSave(SaveTrigger.PURCHASE));
             events.Subscribe<EquipmentEquipped>(_ => RequestSave(SaveTrigger.EQUIP));
         }
+
+        /// <summary>True after <see cref="StartOver"/>: the session writes nothing more.</summary>
+        public bool IsStopped => _stopped;
 
         /// <summary>True when a save was requested and not yet written.</summary>
         public bool IsPending => _pending.HasValue;
@@ -65,6 +69,26 @@ namespace Golden.Core.Persistence
             Write(trigger);
         }
 
+        /// <summary>Deletes the slot's save and backup and stops every later write of this session, so the reload that follows starts a new game (rule 3.6.6). A failed delete publishes <see cref="SaveFailed"/>; writes stop either way.</summary>
+        public void StartOver()
+        {
+            _stopped = true;
+            _pending = null;
+            try
+            {
+                _storage.Delete(_slot);
+            }
+            catch (SaveStorageException e)
+            {
+                _events.Publish(new SaveFailed(_slot, e.Message));
+                _log.Error(Category, e.Message);
+                return;
+            }
+
+            _log.Info(Category, $"Deleted the {_slot} save to start over");
+            _events.Publish(new SaveDeleted(_slot));
+        }
+
         /// <summary>Advances the autosave timer; at the interval it requests an <see cref="SaveTrigger.AUTOSAVE"/> and restarts.</summary>
         public void Tick(double deltaSeconds)
         {
@@ -78,6 +102,11 @@ namespace Golden.Core.Persistence
 
         private void Write(SaveTrigger trigger)
         {
+            if (_stopped)
+            {
+                return;
+            }
+
             var text = SaveJson.Serialize(SaveMapper.ToSave(_state, _clock.UtcNow));
             try
             {

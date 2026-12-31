@@ -2,6 +2,7 @@ using System;
 using Golden.Core.Session;
 using Golden.Runtime.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace Golden.Runtime.Player
@@ -15,6 +16,8 @@ namespace Golden.Runtime.Player
         private GameSession? _session;
         private bool _isPaused;
         private bool _helpShowing;
+        private bool _confirmShowing;
+        private bool _startingOver;
         private bool _exiting;
         private float _timeScaleBeforePause = 1f;
         private int _pausedFrame;
@@ -24,6 +27,9 @@ namespace Golden.Runtime.Player
         private VisualElement? _screen;
         private VisualElement? _mainPage;
         private VisualElement? _helpPage;
+        private VisualElement? _confirmPage;
+        private Button? _startOver;
+        private Button? _cancel;
         private Button? _resume;
         private Button? _help;
         private Button? _back;
@@ -43,8 +49,14 @@ namespace Golden.Runtime.Player
         /// <summary>True while the help page replaces the menu's buttons.</summary>
         public bool HelpShowing => _helpShowing;
 
+        /// <summary>True while the Start Over confirmation replaces the menu's buttons.</summary>
+        public bool ConfirmShowing => _confirmShowing;
+
         /// <summary>What Save and Exit calls after raising <see cref="Exiting"/>; tests replace it so they stay in Play Mode.</summary>
         internal Action QuitHook { get; set; } = QuitApplication;
+
+        /// <summary>What Start Over calls after deleting the save: reloads the active scene, which loads a new game.</summary>
+        internal Action ReloadHook { get; set; } = ReloadScene;
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
@@ -62,6 +74,7 @@ namespace Golden.Runtime.Player
 
             _isPaused = true;
             _helpShowing = false;
+            _confirmShowing = false;
             _pausedFrame = Time.frameCount;
             _timeScaleBeforePause = Time.timeScale;
             Time.timeScale = 0f;
@@ -91,6 +104,7 @@ namespace Golden.Runtime.Player
 
             _isPaused = false;
             _helpShowing = false;
+            _confirmShowing = false;
             _pendingFocus = null;
             ReleaseFocus();
             Time.timeScale = _timeScaleBeforePause;
@@ -121,7 +135,7 @@ namespace Golden.Runtime.Player
             _pendingFocus = _back;
         }
 
-        /// <summary>Returns from the help page to the buttons and focuses Help (rule 3.5.4); does nothing when not paused.</summary>
+        /// <summary>Returns from the help page or the Start Over confirmation to the buttons, focusing the button that opened it (rules 3.5.4 and 3.5.8); does nothing when not paused.</summary>
         public void ShowMain()
         {
             if (!_isPaused)
@@ -129,9 +143,38 @@ namespace Golden.Runtime.Player
                 return;
             }
 
+            var fromConfirm = _confirmShowing;
             _helpShowing = false;
+            _confirmShowing = false;
             ApplyVisibility();
-            _pendingFocus = _help;
+            _pendingFocus = fromConfirm ? _startOver : _help;
+        }
+
+        /// <summary>Replaces the buttons with the Start Over confirmation and focuses Cancel (rule 3.5.8); does nothing when not paused.</summary>
+        public void ShowStartOver()
+        {
+            if (!_isPaused)
+            {
+                return;
+            }
+
+            _confirmShowing = true;
+            ApplyVisibility();
+            _pendingFocus = _cancel;
+        }
+
+        /// <summary>Deletes the level's save, stops further saves, resumes and reloads the scene into a new game (rule 3.5.8); a second call does nothing.</summary>
+        public void ConfirmStartOver()
+        {
+            if (!_confirmShowing || _startingOver)
+            {
+                return;
+            }
+
+            _startingOver = true;
+            _session?.Saves.StartOver();
+            Resume();
+            ReloadHook();
         }
 
         /// <summary>Raises <see cref="Exiting"/>, then quits (rule 3.5.5); a second call does nothing.</summary>
@@ -170,7 +213,7 @@ namespace Golden.Runtime.Player
                 }
                 else if (Time.frameCount > _pausedFrame && input.Input.UI.Cancel.WasPressedThisFrame())
                 {
-                    if (_helpShowing)
+                    if (_helpShowing || _confirmShowing)
                     {
                         ShowMain();
                     }
@@ -206,6 +249,8 @@ namespace Golden.Runtime.Player
                 input.CloseUi(this);
             }
         }
+
+        private static void ReloadScene() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
         private static void QuitApplication()
         {
@@ -257,6 +302,12 @@ namespace Golden.Runtime.Player
             _screen = root.Q<VisualElement>("pause-screen");
             _mainPage = root.Q<VisualElement>("pause-main");
             _helpPage = root.Q<VisualElement>("pause-help");
+            _confirmPage = root.Q<VisualElement>("pause-confirm");
+            SetText(root.Q<Label>("confirm-title"), GameText.StartOverTitle);
+            SetText(root.Q<Label>("confirm-text"), GameText.StartOverWarning);
+            _startOver = WireButton(root.Q<Button>("start-over"), GameText.PauseStartOver, ShowStartOver);
+            _cancel = WireButton(root.Q<Button>("confirm-cancel"), GameText.StartOverCancel, ShowMain);
+            WireButton(root.Q<Button>("confirm-start-over"), GameText.StartOverConfirm, ConfirmStartOver);
             SetText(root.Q<Label>("title"), GameText.PauseTitle);
             SetText(root.Q<Label>("help-title"), GameText.HelpTitle);
             _resume = WireButton(root.Q<Button>("resume"), GameText.PauseResume, Resume);
@@ -279,7 +330,7 @@ namespace Golden.Runtime.Player
 
             if (_isPaused)
             {
-                _pendingFocus = _helpShowing ? _back : _resume;
+                _pendingFocus = _helpShowing ? _back : _confirmShowing ? _cancel : _resume;
             }
 
             ApplyVisibility();
@@ -307,8 +358,9 @@ namespace Golden.Runtime.Player
         private void ApplyVisibility()
         {
             SetDisplay(_screen, _isPaused);
-            SetDisplay(_mainPage, !_helpShowing);
+            SetDisplay(_mainPage, !_helpShowing && !_confirmShowing);
             SetDisplay(_helpPage, _helpShowing);
+            SetDisplay(_confirmPage, _confirmShowing);
         }
 
         private static void SetDisplay(VisualElement? element, bool shown)
