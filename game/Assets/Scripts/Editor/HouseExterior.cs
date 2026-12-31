@@ -67,7 +67,10 @@ namespace Golden.Editor
             const float east = GroundSize / 2f;
             const float south = GroundCenterZ - (GroundSize / 2f);
             const float north = GroundCenterZ + (GroundSize / 2f);
-            var hole = HousePool.Basin;
+            // The hole runs 0.6 m past the basin on every side, under the deck, so no ground shows in the seam between the deck and the basin's walls.
+            const float holeMargin = 0.6f;
+            var basin = HousePool.Basin;
+            var hole = (MinX: basin.MinX - holeMargin, MaxX: basin.MaxX + holeMargin, MinZ: basin.MinZ - holeMargin, MaxZ: basin.MaxZ + holeMargin);
             foreach (var (name, x0, x1, z0, z1) in new[]
             {
                 ("Lawn", west, east, south, hole.MinZ),

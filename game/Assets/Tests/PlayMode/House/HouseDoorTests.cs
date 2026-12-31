@@ -90,9 +90,9 @@ namespace Golden.Runtime.Tests.House
             ("house-door-west-hall", "West Hall Door", "house-great-room", "house-hall-west", new Vector3(-10.768f, 0f, 2.57f), false, -1f),
             ("house-door-east-hall", "East Hall Door", "house-great-room", "house-hall-east", new Vector3(10.768f, 0f, 3.05f), false, -1f),
             ("house-door-garage", "Garage Door", "house-kitchen", "house-garage", new Vector3(-30.58f, 0f, -6.0f), false, 1f),
-            ("house-door-garden", "Garden Door", "house-garage", "house-garden", new Vector3(-34.5f, 0f, 8.6f), true, 1f),
+            ("house-door-garden", "Garden Door", "house-garage", "house-garden", new Vector3(-39.0f, 0f, 2.6f), true, 1f),
             ("house-door-pool", "Pool Door", "house-hall-pool", "house-pool", new Vector3(-22.2f, 0f, 13.7f), true, 1f),
-            ("house-door-pool-garden", "Pool Garden Door", "house-pool", "house-garden", new Vector3(-31.1f, 0f, 24.0f), false, 1f),
+            ("house-door-pool-garden", "Pool Garden Door", "house-pool", "house-garden", new Vector3(-35.1f, 0f, 24.0f), false, 1f),
             ("house-door-game-room", "Game Room Door", "house-hall-pool", "house-game-room", new Vector3(-20.9f, 0f, 11.6f), false, -1f),
             ("house-door-gym", "Weight Room Door", "house-hall-north", "house-gym", new Vector3(9.75f, 0f, 13.5f), true, 1f),
             ("house-door-game-gym", "Weight Room Side Door", "house-game-room", "house-gym", new Vector3(0.4f, 0f, 13.5f), true, 1f),
@@ -118,9 +118,9 @@ namespace Golden.Runtime.Tests.House
         private static (string Id, Vector3 Approach)[] NewRoomDoors() => new[]
         {
             ("house-door-garage", new Vector3(-29.38f, 0f, -6.0f)),
-            ("house-door-garden", new Vector3(-34.5f, 0f, 7.4f)),
+            ("house-door-garden", new Vector3(-39.0f, 0f, 1.4f)),
             ("house-door-pool", new Vector3(-22.2f, 0f, 12.5f)),
-            ("house-door-pool-garden", new Vector3(-29.9f, 0f, 24.0f)),
+            ("house-door-pool-garden", new Vector3(-33.9f, 0f, 24.0f)),
             ("house-door-game-room", new Vector3(-22.1f, 0f, 11.6f)),
             ("house-door-gym", new Vector3(9.75f, 0f, 12.3f)),
             ("house-door-game-gym", new Vector3(0.4f, 0f, 12.3f)),

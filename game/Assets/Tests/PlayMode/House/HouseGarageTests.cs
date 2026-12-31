@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8 and leg HOUSE-18: the garage of rules 3.23 and 3.24.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8 and legs HOUSE-18 and HOUSE-19: the garage of rules 3.23 and 3.24.</summary>
     public sealed class HouseGarageTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -27,7 +27,7 @@ namespace Golden.Runtime.Tests.House
         private const float West = -43.0f;
         private const float East = -30.68f;
         private const float South = -9.144f;
-        private const float North = 8.5f;
+        private const float North = 2.5f;
         private const float Height = 3.6576f;
         private const float WallThickness = 0.2f;
 
@@ -44,7 +44,7 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.23.5: the openings of the working doors to the kitchen and the garden, 3 by 8 ft with casings on both faces.
         private const float KitchenDoorZ = -6.0f;
-        private const float GardenDoorX = -34.5f;
+        private const float GardenDoorX = -39.0f;
         private const float OpeningHalfWidth = 0.4572f;
         private const float OpeningHeight = 2.4384f;
         private const float CasingWidth = 0.08f;
@@ -62,10 +62,10 @@ namespace Golden.Runtime.Tests.House
         /// <summary>Rule 3.18.5: the downlights' height and their least distance from every wall.</summary>
         private const float DownlightY = 3.6376f;
         private const float WallClearance = 0.6f;
-        private const int DownlightCount = 24;
+        private const int DownlightCount = 15;
 
         /// <summary>A point under the ceiling clear of every piece, the car, the door's hardware and the garden opening.</summary>
-        private static Vector3 Middle => new Vector3(-36.0f, 3.0f, 4.0f);
+        private static Vector3 Middle => new Vector3(-33.5f, 3.0f, 0.0f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -73,9 +73,9 @@ namespace Golden.Runtime.Tests.House
         private static string[] SolidPieces() => new[]
         {
             "SportsCar",
-            "Shelving1", "Shelving2", "Shelving3", "Shelving4",
-            "Cabinet1", "Cabinet2", "Cabinet3",
-            "StorageBins1", "StorageBins2", "StorageBins3",
+            "Shelving1", "Shelving2", "Shelving3", "Shelving4", "Shelving5",
+            "Cabinet1", "Cabinet2", "Cabinet3", "Cabinet4",
+            "StorageBins1", "StorageBins2", "StorageBins3", "StorageBins4",
             "Workbench",
             "Bike1", "Bike2",
         };
@@ -242,6 +242,7 @@ namespace Golden.Runtime.Tests.House
             Assert.AreEqual(0f, bounds.min.y, Tolerance, $"the car does not stand on the floor: {bounds}");
             AssertInsideRoom(bounds, "SportsCar");
             Assert.Less(car.transform.forward.z, -0.99f, "the car does not face the garage door");
+            Assert.GreaterOrEqual(bounds.min.z, South + DoorClearance, $"the car stands within 1.2 m of the garage door: {bounds}");
             Assert.Greater(bounds.min.x, DoorX - DoorHalfWidth, $"the car is not in front of the door: {bounds}");
             Assert.Less(bounds.max.x, DoorX + DoorHalfWidth, $"the car is not in front of the door: {bounds}");
 
@@ -298,13 +299,13 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(West, bounds.min.x, SizeTolerance, $"{name} does not stand on the west wall: {bounds}");
             }
 
-            foreach (var name in new[] { "Workbench", "StorageBins3" })
+            foreach (var name in new[] { "Shelving5", "Cabinet4", "Workbench", "StorageBins3", "StorageBins4" })
             {
                 var bounds = Find($"{FurniturePath}/{name}").GetComponent<Collider>().bounds;
                 Assert.AreEqual(East, bounds.max.x, SizeTolerance, $"{name} does not stand on the east wall: {bounds}");
             }
 
-            for (var i = 1; i <= 4; i++)
+            for (var i = 1; i <= 5; i++)
             {
                 var shelving = Find($"{FurniturePath}/Shelving{i}").GetComponentsInChildren<Renderer>();
                 Assert.GreaterOrEqual(shelving.Count(r => r.name.StartsWith("Shelf")), 4, $"Shelving{i}'s shelves");
@@ -333,7 +334,9 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(North, bounds.max.z, SizeTolerance, $"{name} does not hang on the north wall: {bounds}");
                 Assert.Greater(bounds.min.y, 1.0f, $"{name} does not hang off the floor: {bounds}");
                 Assert.Less(bounds.max.y, CrownBottom, $"{name} reaches into the crown: {bounds}");
-                Assert.Less(bounds.max.x, GardenDoorX - CasingHalfWidth - 0.3f, $"{name} crowds the garden door: {bounds}");
+                Assert.IsTrue(
+                    bounds.max.x < GardenDoorX - CasingHalfWidth - 0.3f || bounds.min.x > GardenDoorX + CasingHalfWidth + 0.3f,
+                    $"{name} crowds the garden door: {bounds}");
 
                 var renderers = bike.GetComponentsInChildren<Renderer>();
                 foreach (var wheel in new[] { "FrontWheel", "RearWheel" })
@@ -382,7 +385,7 @@ namespace Golden.Runtime.Tests.House
             }
 
             // Nothing of the shell fills either opening (the working doors' panels live under Doors), and no piece stands within
-            // 1.2 m of either door on the garage side.
+            // 1.2 m of any of its three doors on the garage side.
             var openingExtents = new Vector3(OpeningHalfWidth - 0.05f, (OpeningHeight / 2f) - 0.05f, (WallThickness / 2f) - 0.01f);
             var gardenCenter = new Vector3(GardenDoorX, OpeningHeight / 2f, North + (WallThickness / 2f));
             var blockers = ShellBlockers(gardenCenter, openingExtents);
@@ -395,6 +398,8 @@ namespace Golden.Runtime.Tests.House
             Assert.IsEmpty(gardenApproach, $"in front of the garden door: {string.Join(", ", gardenApproach)}");
             var kitchenApproach = PieceBlockers(new Vector3(East - (DoorClearance / 2f), 1.0f, KitchenDoorZ), new Vector3(DoorClearance / 2f, 0.9f, CasingHalfWidth));
             Assert.IsEmpty(kitchenApproach, $"in front of the kitchen door: {string.Join(", ", kitchenApproach)}");
+            var garageApproach = PieceBlockers(new Vector3(DoorX, 1.0f, South + (DoorClearance / 2f)), new Vector3(DoorHalfWidth, 0.9f, DoorClearance / 2f));
+            Assert.IsEmpty(garageApproach, $"in front of the garage door: {string.Join(", ", garageApproach)}");
         }
 
         [UnityTest]

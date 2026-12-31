@@ -10,7 +10,10 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8 and leg HOUSE-18: the boy's and girl's bedrooms and the Jack and Jill bath of rule 3.30.</summary>
+    /// <summary>
+    /// docs/specs/23-house-graybox.md section 8 and legs HOUSE-18 and HOUSE-19: the boy's and girl's bedrooms and the Jack and Jill bath
+    /// of rule 3.30, with the girl's studio and the full-size bath as revised on 2026-12-31.
+    /// </summary>
     public sealed class HouseKidsTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -52,7 +55,7 @@ namespace Golden.Runtime.Tests.House
         {
             ("/House/KidBoy", BoyFurniture, BoyRoom, 24.2f, 33.3f, 4.4f, 13.4f, new Vector3(28.0f, 3.0f, 9.0f), 8),
             ("/House/KidGirl", GirlFurniture, GirlRoom, 15.4f, 33.3f, 13.6f, 21.0f, new Vector3(26.5f, 3.0f, 17.3f), 20),
-            ("/House/KidsBath", BathFurniture, BathRoom, 33.5f, 37.7f, 9.6f, 17.0f, new Vector3(35.6f, 3.0f, 13.3f), 4),
+            ("/House/KidsBath", BathFurniture, BathRoom, 33.5f, 39.5f, 9.6f, 21.0f, new Vector3(35.0f, 3.0f, 13.4f), 12),
         };
 
         /// <summary>
@@ -66,7 +69,8 @@ namespace Golden.Runtime.Tests.House
             ("/House/KidGirl/GirlWindowNorth1", true, 18.5f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
             ("/House/KidGirl/GirlWindowNorth2", true, 24.3f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
             ("/House/KidGirl/GirlWindowNorth3", true, 30.1f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
-            ("/House/KidsBath/KidsBathWindowEast", false, 15.6f, 0.5f, 2.3f, 3.3f, 37.8f, 1f),
+            ("/House/KidsBath/KidsBathWindowEast", false, 17.2f, 0.6f, 2.3f, 3.3f, 39.6f, 1f),
+            ("/House/KidsBath/KidsBathWindowSouth", true, 36.2f, 0.6f, 2.3f, 3.3f, 9.5f, -1f),
         };
 
         /// <summary>Rules 3.30.1 to 3.30.3: every furniture piece and its kind, each with one collider on its root.</summary>
@@ -91,11 +95,20 @@ namespace Golden.Runtime.Tests.House
             (GirlFurniture, "GirlDresser", FurnitureKind.DRESSER),
             (GirlFurniture, "GirlDesk", FurnitureKind.KID_DESK),
             (GirlFurniture, "GirlDeskChair", FurnitureKind.CHAIR),
-            (GirlFurniture, "SupplyShelf", FurnitureKind.KID_SUPPLY_SHELF),
+            (GirlFurniture, "StudioDeskNorth", FurnitureKind.KID_DESK),
+            (GirlFurniture, "StudioDeskWest", FurnitureKind.KID_DESK),
+            (GirlFurniture, "StudioStool1", FurnitureKind.STOOL),
+            (GirlFurniture, "StudioStool2", FurnitureKind.STOOL),
+            (GirlFurniture, "StudioStool3", FurnitureKind.STOOL),
+            (GirlFurniture, "StudioStool4", FurnitureKind.STOOL),
+            (GirlFurniture, "SupplyShelf1", FurnitureKind.KID_SUPPLY_SHELF),
+            (GirlFurniture, "SupplyShelf2", FurnitureKind.KID_SUPPLY_SHELF),
             (GirlFurniture, "CraftTable", FurnitureKind.KID_CRAFT_TABLE),
             (GirlFurniture, "StudioEasel1", FurnitureKind.KID_EASEL),
             (GirlFurniture, "StudioEasel2", FurnitureKind.KID_EASEL),
+            (GirlFurniture, "StudioEasel3", FurnitureKind.KID_EASEL),
             (GirlFurniture, "PaintingStation", FurnitureKind.KID_PAINTING_STATION),
+            (BathFurniture, "KidsBathLinen", FurnitureKind.TALL_CABINET),
         };
 
         /// <summary>Rules 3.30.2 to 3.30.4: every dressing piece, its kind and whether it is a bath fixture with one collider on its root.</summary>
@@ -115,10 +128,27 @@ namespace Golden.Runtime.Tests.House
             (BoyFurniture, "HeroPoster4", DecorKind.PICTURE, false),
             (BoyFurniture, "HeroPoster5", DecorKind.PICTURE, false),
             (GirlFurniture, "GirlRug", DecorKind.CARPET, false),
+            (GirlFurniture, "StudioRugNorth", DecorKind.CARPET, false),
+            (GirlFurniture, "StudioRugWest", DecorKind.CARPET, false),
+            (GirlFurniture, "StudioRugCenter", DecorKind.CARPET, false),
+            (GirlFurniture, "StudioSuppliesNorth1", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth2", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth3", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth4", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth5", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth6", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth7", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesNorth8", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesWest1", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesWest2", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "StudioSuppliesWest3", DecorKind.KID_ART_SUPPLY, false),
             (GirlFurniture, "CraftSupplies", DecorKind.KID_ART_SUPPLY, false),
+            (GirlFurniture, "FabricBolts", DecorKind.KID_ART_SUPPLY, false),
             (GirlFurniture, "YarnBasket1", DecorKind.KID_YARN_BASKET, false),
             (GirlFurniture, "YarnBasket2", DecorKind.KID_YARN_BASKET, false),
             (GirlFurniture, "YarnBasket3", DecorKind.KID_YARN_BASKET, false),
+            (GirlFurniture, "YarnBasket4", DecorKind.KID_YARN_BASKET, false),
+            (GirlFurniture, "YarnBasket5", DecorKind.KID_YARN_BASKET, false),
             (GirlFurniture, "SplashPoster1", DecorKind.PICTURE, false),
             (GirlFurniture, "SplashPoster2", DecorKind.PICTURE, false),
             (GirlFurniture, "SplashPoster3", DecorKind.PICTURE, false),
@@ -126,12 +156,16 @@ namespace Golden.Runtime.Tests.House
             (GirlFurniture, "SplashPoster5", DecorKind.PICTURE, false),
             (BathFurniture, "KidsBathTub", DecorKind.BATH_TUB, true),
             (BathFurniture, "KidsBathVanity", DecorKind.BATH_VANITY, true),
-            (BathFurniture, "KidsBathMirror", DecorKind.BATH_MIRROR, false),
+            (BathFurniture, "KidsBathMirror1", DecorKind.BATH_MIRROR, false),
+            (BathFurniture, "KidsBathMirror2", DecorKind.BATH_MIRROR, false),
+            (BathFurniture, "KidsBathShower", DecorKind.BATH_SHOWER, true),
             (BathFurniture, "KidsBathToilet", DecorKind.BATH_TOILET, true),
             (BathFurniture, "KidsBathTowelBar1", DecorKind.BATH_TOWEL_BAR, false),
             (BathFurniture, "KidsBathTowelBar2", DecorKind.BATH_TOWEL_BAR, false),
             (BathFurniture, "KidsBathTowelBar3", DecorKind.BATH_TOWEL_BAR, false),
+            (BathFurniture, "KidsBathTowelBar4", DecorKind.BATH_TOWEL_BAR, false),
             (BathFurniture, "KidsBathMat", DecorKind.CARPET, false),
+            (BathFurniture, "KidsBathVanityMat", DecorKind.CARPET, false),
         };
 
         /// <summary>
@@ -229,7 +263,7 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator RaysFromEachRoomMeetItsShellAtItsInteriorBounds()
         {
             yield return _player.Load(Scene, false);
-            foreach (var part in new[] { "/House/KidBoy/WallWest", "/House/KidBoy/WallNorth", "/House/KidGirl/WallEast", "/House/KidGirl/WallSouth", "/House/KidsBath/WallSouth", "/House/KidsBath/WallNorth" })
+            foreach (var part in new[] { "/House/KidBoy/WallWest", "/House/KidBoy/WallNorth", "/House/KidGirl/WallSouth", "/House/KidsBath/WallWest1", "/House/KidsBath/WallSouth1", "/House/KidsBath/WallNorth", "/House/KidsBath/WallEast1" })
             {
                 Find(part);
             }
@@ -383,8 +417,8 @@ namespace Golden.Runtime.Tests.House
             var desk = Find($"{BoyFurniture}/BoyDesk").GetComponent<BoxCollider>().bounds;
             Assert.AreEqual(desk.max.y, RendererBounds(Find($"{BoyFurniture}/HeroWingedHelmet")).min.y, 0.01f, "the winged helmet does not stand on the desk");
 
-            // The studio: two easels with canvases, supplies on the craft table, jars and brushes at the painting station, yarn in baskets.
-            foreach (var easel in new[] { "StudioEasel1", "StudioEasel2" })
+            // The studio: three easels with canvases, supplies on the craft table, jars and brushes at the painting station, yarn in baskets.
+            foreach (var easel in new[] { "StudioEasel1", "StudioEasel2", "StudioEasel3" })
             {
                 Assert.IsNotNull(Find($"{GirlFurniture}/{easel}").transform.Find("Canvas"), $"{easel} holds no canvas");
             }
@@ -400,8 +434,12 @@ namespace Golden.Runtime.Tests.House
             var station = Find($"{GirlFurniture}/PaintingStation").transform;
             Assert.GreaterOrEqual(station.Cast<Transform>().Count(t => t.name.StartsWith("PaintJar", System.StringComparison.Ordinal)), 4, "the painting station's paint jars");
             Assert.GreaterOrEqual(station.Cast<Transform>().Count(t => t.name.StartsWith("BrushCup", System.StringComparison.Ordinal)), 1, "the painting station's brush cups");
-            Assert.GreaterOrEqual(Find($"{GirlFurniture}/SupplyShelf").transform.Cast<Transform>().Count(t => t.name.StartsWith("Bin", System.StringComparison.Ordinal)), 8, "the supply shelf's bins");
-            for (var i = 1; i <= 3; i++)
+            foreach (var supplyShelf in new[] { "SupplyShelf1", "SupplyShelf2" })
+            {
+                Assert.GreaterOrEqual(Find($"{GirlFurniture}/{supplyShelf}").transform.Cast<Transform>().Count(t => t.name.StartsWith("Bin", System.StringComparison.Ordinal) && !t.name.StartsWith("BinLabel", System.StringComparison.Ordinal)), 6, $"{supplyShelf}'s bins");
+            }
+
+            for (var i = 1; i <= 5; i++)
             {
                 Assert.GreaterOrEqual(Find($"{GirlFurniture}/YarnBasket{i}").transform.Cast<Transform>().Count(t => t.name.StartsWith("YarnBall", System.StringComparison.Ordinal)), 3, $"YarnBasket{i}'s yarn");
             }
@@ -415,6 +453,144 @@ namespace Golden.Runtime.Tests.House
                 var colours = poster.Cast<Transform>().Where(t => t.name.StartsWith("Splash", System.StringComparison.Ordinal)).Select(t => t.GetComponent<Renderer>().sharedMaterial).Distinct().Count();
                 Assert.GreaterOrEqual(colours, 3, $"{poster.name}'s colours");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheStudioDesksWrapTheGirlsNorthWestCornerOnRugsUnderPilesOfSupplies()
+        {
+            yield return _player.Load(Scene, false);
+
+            // Rule 3.30.3: the north run spans the north wall's whole window stretch (x 16.7 to 31.9), the west run the west window
+            // (z 15.5 to 19.1); both stand against their walls at desk height and depth, and meet in the corner.
+            var north = Find($"{GirlFurniture}/StudioDeskNorth").GetComponent<BoxCollider>().bounds;
+            var west = Find($"{GirlFurniture}/StudioDeskWest").GetComponent<BoxCollider>().bounds;
+            Assert.LessOrEqual(north.min.x, 16.7f, $"the north run starts east of the first window: {north}");
+            Assert.GreaterOrEqual(north.max.x, 31.9f, $"the north run stops short of the last window: {north}");
+            Assert.AreEqual(21.0f, north.max.z, 0.05f, $"the north run is not against the north wall: {north}");
+            Assert.LessOrEqual(west.min.z, 15.5f, $"the west run starts north of the window: {west}");
+            Assert.GreaterOrEqual(west.max.z, 19.1f, $"the west run stops short of the window: {west}");
+            Assert.AreEqual(15.4f, west.min.x, 0.05f, $"the west run is not against the west wall: {west}");
+            foreach (var (name, desk) in new[] { ("north", north), ("west", west) })
+            {
+                Assert.AreEqual(0.76f, desk.size.y, 0.02f, $"the {name} run's height: {desk}");
+                Assert.AreEqual(0.7f, Mathf.Min(desk.size.x, desk.size.z), 0.02f, $"the {name} run's depth: {desk}");
+            }
+
+            Assert.AreEqual(north.min.z, west.max.z, 0.01f, "the west run does not meet the north run");
+            Assert.Less(north.min.x, west.max.x, "the north run does not reach the corner over the west run");
+
+            // Rugs under both runs, sampled every 0.5 m along the windows' stretch, and each rug in at least three colours.
+            var rugs = Find(GirlFurniture).transform.Cast<Transform>().Where(t => t.name.StartsWith("StudioRug", System.StringComparison.Ordinal)).ToArray();
+            Assert.GreaterOrEqual(rugs.Length, 3, "the studio's rugs");
+            foreach (var rug in rugs)
+            {
+                Assert.GreaterOrEqual(rug.GetComponentsInChildren<Renderer>().Select(r => r.sharedMaterial).Distinct().Count(), 3, $"{rug.name}'s colours");
+            }
+
+            var rugBounds = rugs.Select(t => RendererBounds(t.gameObject)).ToArray();
+            bool OnRug(float x, float z) => rugBounds.Any(b => b.min.x <= x && x <= b.max.x && b.min.z <= z && z <= b.max.z && b.max.y < 0.05f);
+            for (var x = 16.7f; x <= 31.9f; x += 0.5f)
+            {
+                Assert.IsTrue(OnRug(x, north.center.z), $"no rug lies under the north run at x {x}");
+            }
+
+            for (var z = 15.5f; z <= 19.1f; z += 0.5f)
+            {
+                Assert.IsTrue(OnRug(west.center.x, z), $"no rug lies under the west run at z {z}");
+            }
+
+            // At least ten supply clusters lie on the desk tops, between them holding every kind of supply the rule names.
+            var supplies = Find(GirlFurniture).transform.Cast<Transform>().Where(t => t.name.StartsWith("StudioSupplies", System.StringComparison.Ordinal)).ToArray();
+            Assert.GreaterOrEqual(supplies.Length, 10, "the desk runs' supply clusters");
+            foreach (var cluster in supplies)
+            {
+                var bounds = RendererBounds(cluster.gameObject);
+                Assert.AreEqual(0.76f, bounds.min.y, 0.01f, $"{cluster.name} does not lie on the desk top: {bounds}");
+                var c = bounds.center;
+                Assert.IsTrue(
+                    new[] { north, west }.Any(d => d.min.x <= c.x && c.x <= d.max.x && d.min.z <= c.z && c.z <= d.max.z),
+                    $"{cluster.name} is not over a desk run: {bounds}");
+            }
+
+            var parts = supplies.SelectMany(t => t.GetComponentsInChildren<Transform>()).Select(t => t.name).ToArray();
+            foreach (var kind in new[] { "PaintJar", "Brush", "PaperStack", "Sketchbook", "Marker", "PencilJar", "ClayBlock", "CuttingMat", "DryingCanvas", "LeaningCanvas", "FabricBolt", "Spool" })
+            {
+                Assert.IsTrue(parts.Any(n => n.StartsWith(kind, System.StringComparison.Ordinal)), $"the supply clusters hold no {kind}");
+            }
+
+            Assert.GreaterOrEqual(parts.Count(n => n.StartsWith("PaintJar", System.StringComparison.Ordinal)), 24, "the supply clusters' paint jars");
+
+            // The supply shelves reach from the floor to just under the crown.
+            foreach (var shelf in new[] { "SupplyShelf1", "SupplyShelf2" })
+            {
+                var bounds = Find($"{GirlFurniture}/{shelf}").GetComponent<BoxCollider>().bounds;
+                Assert.AreEqual(0f, bounds.min.y, Tolerance, $"{shelf} does not stand on the floor");
+                Assert.GreaterOrEqual(bounds.max.y, 3.4f, $"{shelf} is not floor to ceiling: {bounds}");
+            }
+
+            Assert.GreaterOrEqual(Find($"{GirlFurniture}/FabricBolts").transform.Cast<Transform>().Count(t => t.name.StartsWith("Bolt", System.StringComparison.Ordinal)), 5, "the bin's fabric bolts");
+        }
+
+        [UnityTest]
+        public IEnumerator TheBathHoldsFullSizeFixturesAndTheGirlsEastWallIsTheBathsOnly()
+        {
+            yield return _player.Load(Scene, false);
+
+            // Rule 3.30.4: a double vanity at least 2.4 m long with two sinks, a mirror over each sink.
+            var vanity = Find($"{BathFurniture}/KidsBathVanity");
+            var vanityBounds = vanity.GetComponent<BoxCollider>().bounds;
+            Assert.GreaterOrEqual(Mathf.Max(vanityBounds.size.x, vanityBounds.size.z), 2.4f, $"the vanity's length: {vanityBounds}");
+            var basins = vanity.transform.Cast<Transform>().Where(t => t.name.StartsWith("Sink", System.StringComparison.Ordinal) && t.name.EndsWith("Basin", System.StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(2, basins.Length, "the vanity's sinks");
+            foreach (var basin in basins)
+            {
+                var z = basin.position.z;
+                Assert.IsTrue(
+                    new[] { "KidsBathMirror1", "KidsBathMirror2" }.Any(name => Mathf.Abs(RendererBounds(Find($"{BathFurniture}/{name}")).center.z - z) < 0.05f),
+                    $"no mirror hangs over the sink at z {z}");
+            }
+
+            foreach (var name in new[] { "KidsBathMirror1", "KidsBathMirror2" })
+            {
+                var mirror = RendererBounds(Find($"{BathFurniture}/{name}"));
+                Assert.AreEqual(39.5f, mirror.max.x, 0.01f, $"{name} is not on the east wall: {mirror}");
+                Assert.Greater(mirror.min.y, vanityBounds.max.y, $"{name} reaches into the vanity: {mirror}");
+            }
+
+            // A full tub, at least 1.7 by 0.8 m.
+            var tub = Find($"{BathFurniture}/KidsBathTub").transform.Find("TubBody").GetComponent<Renderer>().bounds.size;
+            Assert.GreaterOrEqual(Mathf.Max(tub.x, tub.z), 1.7f, $"the tub's length: {tub}");
+            Assert.GreaterOrEqual(Mathf.Min(tub.x, tub.z), 0.8f, $"the tub's width: {tub}");
+
+            // A separate glass shower at least 1.0 by 1.0 m, clear of the tub.
+            var shower = Find($"{BathFurniture}/KidsBathShower");
+            var showerBounds = shower.GetComponent<BoxCollider>().bounds;
+            Assert.GreaterOrEqual(showerBounds.size.x, 1.0f, $"the shower's width: {showerBounds}");
+            Assert.GreaterOrEqual(showerBounds.size.z, 1.0f, $"the shower's depth: {showerBounds}");
+            Assert.GreaterOrEqual(showerBounds.size.y, 2.0f, $"the shower's height: {showerBounds}");
+            Assert.IsFalse(showerBounds.Intersects(Find($"{BathFurniture}/KidsBathTub").GetComponent<BoxCollider>().bounds), "the shower overlaps the tub");
+            foreach (var part in new[] { "GlassSouth", "GlassWest", "GlassDoor", "RainHead" })
+            {
+                Assert.IsNotNull(shower.transform.Find(part), $"the shower has no {part}");
+            }
+
+            // A linen cabinet, a toilet, towel bars and a bath mat.
+            Assert.GreaterOrEqual(Find($"{BathFurniture}/KidsBathLinen").GetComponent<BoxCollider>().bounds.size.y, 2.0f, "the linen cabinet's height");
+            Assert.IsNotNull(Find($"{BathFurniture}/KidsBathToilet").transform.Find("Bowl"), "the toilet has no bowl");
+            Assert.GreaterOrEqual(Find(BathFurniture).transform.Cast<Transform>().Count(t => t.name.StartsWith("KidsBathTowelBar", System.StringComparison.Ordinal)), 3, "the bath's towel bars");
+
+            // The girl's room builds no east wall: its north wall and ceiling stop at x 33.3, and one wall alone, the bath's west wall,
+            // closes the corner at x 33.3 to 33.5, z 21.0 to 21.2.
+            Assert.IsNull(GameObject.Find("/House/KidGirl/WallEast"), "the girl's room still builds an east wall");
+            foreach (var renderer in Find("/House/KidGirl").GetComponentsInChildren<Renderer>())
+            {
+                Assert.LessOrEqual(renderer.bounds.max.x, 33.3f + Tolerance, $"{renderer.name} reaches into the bath's wall: {renderer.bounds}");
+            }
+
+            var corner = Physics.OverlapBox(new Vector3(33.4f, 1.2f, 21.1f), new Vector3(0.05f, 0.05f, 0.05f), Quaternion.identity, 1 << EnvironmentLayer, QueryTriggerInteraction.Ignore);
+            Assert.AreEqual(1, corner.Length, $"the corner holds {string.Join(", ", corner.Select(c => c.name))}");
+            Assert.AreEqual(33.3f, Nearest(new Vector3(32.0f, 2.8f, 17.3f), Vector3.right).point.x, Tolerance, "the girl's east face");
+            Assert.AreEqual(21.2f, Nearest(new Vector3(33.4f, 1.2f, 24.0f), Vector3.back).point.z, Tolerance, "the corner's outer face");
         }
 
         [UnityTest]

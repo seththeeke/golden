@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8 and leg HOUSE-18: the indoor pool room of rule 3.26.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8 and legs HOUSE-18 and HOUSE-19: the indoor pool room of rule 3.26.</summary>
     public sealed class HousePoolTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -21,10 +21,10 @@ namespace Golden.Runtime.Tests.House
         private const float RayLength = 100f;
 
         // Rule 3.23.2: the interior bounds and the 12 ft ceiling.
-        private const float West = -31.0f;
+        private const float West = -35.0f;
         private const float East = -19.0f;
         private const float South = 13.8f;
-        private const float North = 26.4f;
+        private const float North = 29.7f;
         private const float Height = 3.6576f;
         private const float Wall = 0.2f;
 
@@ -33,12 +33,20 @@ namespace Golden.Runtime.Tests.House
         private const float WindowHead = 3.45f;
 
         // Rule 3.26.2: the pool, its surface and the stop over it.
-        private const float PoolWest = -29.0f;
-        private const float PoolEast = -21.0f;
-        private const float PoolSouth = 18.6f;
-        private const float PoolNorth = 23.1f;
+        private const float PoolWest = -31.0f;
+        private const float PoolEast = -23.0f;
+        private const float PoolSouth = 19.5f;
+        private const float PoolNorth = 24.0f;
         private const float SurfaceY = -0.15f;
         private const float StopTop = 2.5f;
+
+        // Rule 3.26.2: at least 4 m of deck between the water and every wall.
+        private const float LeastDeck = 4.0f;
+
+        // Rule 3.26.3: the slide's chute pieces turn one way, each less than this from the last.
+        private const float MostChuteTurn = 25f;
+        private const int LeastChuteSegments = 16;
+        private const float ChuteJoinGap = 0.05f;
 
         // The player's capsule (Player.prefab's CharacterController).
         private const float PlayerRadius = 0.35f;
@@ -52,11 +60,11 @@ namespace Golden.Runtime.Tests.House
 
         private const int LeastBottles = 12;
         private const int LeastBottleColors = 3;
-        private const int DownlightCount = 18;
+        private const int DownlightCount = 32;
         private const float WallClearance = 0.6f;
 
         /// <summary>A point over the south deck, under the ceiling, between the loungers and the pool, with a window on every side.</summary>
-        private static Vector3 Middle => new Vector3(-25.0f, 3.0f, 17.8f);
+        private static Vector3 Middle => new Vector3(-26.0f, 3.0f, 18.2f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -154,8 +162,8 @@ namespace Golden.Runtime.Tests.House
             Assert.AreEqual(0f, Nearest(Middle, Vector3.down).point.y, Tolerance, "the deck");
 
             // Under the water the basin's floor falls from the shallow end to the deep end.
-            var shallow = Nearest(new Vector3(-22.0f, -0.5f, 20.85f), Vector3.down).point.y;
-            var deep = Nearest(new Vector3(-28.0f, -0.5f, 20.85f), Vector3.down).point.y;
+            var shallow = Nearest(new Vector3(-24.5f, -0.5f, 21.75f), Vector3.down).point.y;
+            var deep = Nearest(new Vector3(-30.0f, -0.5f, 21.75f), Vector3.down).point.y;
             Assert.AreEqual(SurfaceY - 1.2f, shallow, Tolerance, "the shallow end's floor");
             Assert.AreEqual(SurfaceY - 2.7f, deep, Tolerance, "the deep end's floor");
         }
@@ -205,6 +213,10 @@ namespace Golden.Runtime.Tests.House
             Assert.AreEqual(PoolSouth, bounds.min.z, 0.01f, $"the water's south edge: {bounds}");
             Assert.AreEqual(PoolNorth, bounds.max.z, 0.01f, $"the water's north edge: {bounds}");
             Assert.IsTrue(water.GetComponent<Renderer>().sharedMaterial.renderQueue >= 3000, "the water's material is not transparent");
+            Assert.GreaterOrEqual(bounds.min.x - West, LeastDeck - 0.01f, "the west deck");
+            Assert.GreaterOrEqual(East - bounds.max.x, LeastDeck - 0.01f, "the east deck");
+            Assert.GreaterOrEqual(bounds.min.z - South, LeastDeck - 0.01f, "the south deck");
+            Assert.GreaterOrEqual(North - bounds.max.z, LeastDeck - 0.01f, "the north deck");
         }
 
         [UnityTest]
@@ -271,6 +283,67 @@ namespace Golden.Runtime.Tests.House
             }
 
             Assert.AreEqual(FurniturePieces().Length, Find(FurniturePath).transform.childCount, "PoolFurniture holds pieces rule 3.26.3 does not list");
+        }
+
+        [UnityTest]
+        public IEnumerator TheSlidesChuteIsOneSmoothCurveThatFallsIntoTheShallowEndWithoutDippingBelowTheDeck()
+        {
+            yield return _player.Load(Scene, false);
+            var slide = Find($"{FurniturePath}/PoolSlide").transform;
+            var segments = slide.Cast<Transform>()
+                .Where(t => System.Text.RegularExpressions.Regex.IsMatch(t.name, "^Chute[0-9]+$"))
+                .OrderBy(t => int.Parse(t.name.Substring("Chute".Length), System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray();
+            Assert.GreaterOrEqual(segments.Length, LeastChuteSegments, "the chute's pieces");
+
+            var turnSign = 0f;
+            for (var i = 0; i < segments.Length; i++)
+            {
+                var segment = segments[i];
+                var bounds = segment.GetComponent<Renderer>().bounds;
+                var overWater = bounds.center.x > PoolWest && bounds.center.x < PoolEast && bounds.center.z > PoolSouth && bounds.center.z < PoolNorth;
+                if (!overWater)
+                {
+                    Assert.GreaterOrEqual(bounds.min.y, -Tolerance, $"{segment.name} dips below the deck: {bounds}");
+                }
+
+                // The bed tilts only along its direction of travel: its width stays level.
+                Assert.AreEqual(0f, segment.right.y, 0.001f, $"{segment.name} rolls");
+                if (i == 0)
+                {
+                    continue;
+                }
+
+                var previous = segments[i - 1];
+                Assert.Less(segment.position.y, previous.position.y, $"{segment.name} does not fall from {previous.name}");
+
+                var from = Vector3.ProjectOnPlane(previous.forward, Vector3.up);
+                var to = Vector3.ProjectOnPlane(segment.forward, Vector3.up);
+                var turn = Vector3.SignedAngle(from, to, Vector3.up);
+                Assert.Less(Mathf.Abs(turn), MostChuteTurn, $"{segment.name} turns {turn} degrees from {previous.name}");
+                Assert.Greater(Mathf.Abs(turn), 0.01f, $"{segment.name} runs straight on from {previous.name}");
+                if (turnSign == 0f)
+                {
+                    turnSign = Mathf.Sign(turn);
+                }
+
+                Assert.AreEqual(turnSign, Mathf.Sign(turn), $"{segment.name} turns back against the curve");
+
+                // Each piece starts where the last one ends.
+                var previousEnd = previous.position + (previous.forward * (previous.lossyScale.z / 2f));
+                var start = segment.position - (segment.forward * (segment.lossyScale.z / 2f));
+                Assert.Less(Vector3.Distance(previousEnd, start), ChuteJoinGap, $"a gap opens between {previous.name} and {segment.name}");
+            }
+
+            // The chute ends over the shallow (east) half of the water, just above its surface.
+            var last = segments[segments.Length - 1];
+            var end = last.position + (last.forward * (last.lossyScale.z / 2f));
+            Assert.Greater(end.x, (PoolWest + PoolEast) / 2f, $"the chute ends at {end}, west of the shallow end");
+            Assert.Less(end.x, PoolEast, $"the chute ends at {end}, past the water's east edge");
+            Assert.Greater(end.z, PoolSouth, $"the chute ends at {end}, south of the water");
+            Assert.Less(end.z, PoolNorth, $"the chute ends at {end}, north of the water");
+            Assert.Greater(end.y, SurfaceY, $"the chute ends under the water at {end}");
+            Assert.Less(end.y, SurfaceY + 0.6f, $"the chute ends high over the water at {end}");
         }
 
         [UnityTest]

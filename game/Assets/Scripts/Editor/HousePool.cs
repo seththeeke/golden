@@ -44,10 +44,10 @@ namespace Golden.Editor
         private const float Wall = 0.2f;
 
         // Rule 3.23.2: the interior bounds and the 12 ft ceiling.
-        private const float West = -31.0f;
+        private const float West = -35.0f;
         private const float East = -19.0f;
         private const float South = 13.8f;
-        private const float North = 26.4f;
+        private const float North = 29.7f;
         private const float Height = 3.6576f;
 
         // Rule 3.23.5: the pool door (x -22.2 in the south wall, built by the pool hall) and the garden door (z 24.0 in the west wall).
@@ -68,19 +68,20 @@ namespace Golden.Editor
         private const float FrameDepth = 0.1f;
         private const float GlassThickness = 0.02f;
 
-        // Rule 3.26.2: the 8 by 4.5 m pool, its surface 0.15 m below the deck, 2.7 m deep at the west end and 1.2 m at the east end.
-        private const float PoolWest = -29.0f;
-        private const float PoolEast = -21.0f;
-        private const float PoolSouth = 18.6f;
-        private const float PoolNorth = 23.1f;
+        // Rule 3.26.2: the 8 by 4.5 m pool centered at (-27.0, 21.75) with 4 m or more of deck on every side, its surface 0.15 m below
+        // the deck, 2.7 m deep at the west end and 1.2 m at the east end.
+        private const float PoolWest = -31.0f;
+        private const float PoolEast = -23.0f;
+        private const float PoolSouth = 19.5f;
+        private const float PoolNorth = 24.0f;
 
         /// <summary>The basin's plan, x <see cref="PoolWest"/> to <see cref="PoolEast"/> and z <see cref="PoolSouth"/> to <see cref="PoolNorth"/>; the exterior ground leaves it open.</summary>
         internal static (float MinX, float MaxX, float MinZ, float MaxZ) Basin => (PoolWest, PoolEast, PoolSouth, PoolNorth);
         private const float SurfaceY = -0.15f;
         private const float DeepDepth = 2.7f;
         private const float ShallowDepth = 1.2f;
-        private const float DeepEndEast = -27.0f;
-        private const float ShallowEndWest = -24.0f;
+        private const float DeepEndEast = -29.0f;
+        private const float ShallowEndWest = -26.0f;
         private const float BasinWall = 0.2f;
         private const float BasinFloorThickness = 0.2f;
         private const float BasinBottom = SurfaceY - DeepDepth - BasinFloorThickness;
@@ -98,37 +99,38 @@ namespace Golden.Editor
         private const float WaveDamping = 0.5f;
         private const float DripsPerSecond = 1.2f;
 
-        // The diving board on the deep end's deck, reaching east over the water.
-        private const float BoardX = -30.0f;
+        // The diving board on the west deck at the deep end, reaching east over the water.
+        private const float BoardX = -32.0f;
         private const float BoardZ = (PoolSouth + PoolNorth) / 2f;
 
-        // The slide on the north deck by the shallow end: ladder and platform against the north wall's pier, the chute curving south-west
-        // down into the water.
+        // The slide on the deck north-east of the shallow end: its root under the platform's center, the ladder on the platform's north
+        // side, and the chute one constant-radius quarter circle from the platform's south edge, heading south and turning west, falling
+        // at a constant grade to just above the shallow end's water.
         private const float SlideRootX = -22.4f;
-        private const float SlideRootZ = 24.8f;
+        private const float SlideRootZ = 25.6f;
         private const float SlideTop = 1.8f;
-        private const float SlideExitY = 0.3f;
+        private const float SlideExitY = 0.15f;
         private const float ChuteWidth = 0.6f;
-        private const float ChuteRadius = 1.2f;
-        private const int ArcSegments = 8;
-        private const int StraightSegments = 2;
+        private const float ChuteRadius = 2.6f;
+        private const float ChuteStartZ = 25.3f;
+        private const int ChuteSegments = 24;
 
         /// <summary>A lounger's back rises this many degrees from the deck.</summary>
         private const float BackAngle = 50f;
 
-        // Rule 3.26.3: the bar in the south-east corner, its back shelves on the east wall's pier.
+        // Rule 3.26.3: the bar in the north-east corner, its back shelves on the east wall's north pier (z 26.4 to 29.7).
         private const float BarCounterX = -20.4f;
-        private const float BarCounterZ = 15.0f;
+        private const float BarCounterZ = 28.0f;
         private const float BarStoolX = -21.05f;
         private const float BarShelvesX = East - 0.02f - (ShelvesDepth / 2f);
-        private const float BarShelvesZ = 15.25f;
+        private const float BarShelvesZ = 28.15f;
         private const float ShelvesWidth = 2.8f;
         private const float ShelvesDepth = 0.35f;
         private const float ShelvesHeight = 2.76f;
         private const int BottlesPerRow = 8;
         private const float BottlePitch = 0.35f;
 
-        // The storage bins on the east wall's middle pier.
+        // The storage bins on the east wall's south pier (z 13.8 to 16.2).
         private const float BinDepth = 0.66f;
         private const float BinX = East - 0.02f - (BinDepth / 2f);
 
@@ -155,89 +157,101 @@ namespace Golden.Editor
             });
 
         /// <summary>
-        /// Rule 3.26.1: the north wall along x, west to east, covering both corners: three windows between solid piers; the pier at x -23.0
-        /// to -20.6 stands behind the slide's ladder.
+        /// Rule 3.26.1: the north wall along x, west to east, covering both corners: four windows between solid piers, the last ending
+        /// at the pier of the bar's corner.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (float From, float To, SpanKind Kind)[] NorthSpans =
         {
-            (West - Wall, -30.6f, SpanKind.SOLID),
-            (-30.6f, -27.4f, SpanKind.WINDOW),
-            (-27.4f, -27.0f, SpanKind.SOLID),
-            (-27.0f, -23.0f, SpanKind.WINDOW),
-            (-23.0f, -20.6f, SpanKind.SOLID),
-            (-20.6f, -19.4f, SpanKind.WINDOW),
-            (-19.4f, East + Wall, SpanKind.SOLID),
+            (West - Wall, -34.6f, SpanKind.SOLID),
+            (-34.6f, -31.0f, SpanKind.WINDOW),
+            (-31.0f, -30.6f, SpanKind.SOLID),
+            (-30.6f, -27.0f, SpanKind.WINDOW),
+            (-27.0f, -26.6f, SpanKind.SOLID),
+            (-26.6f, -23.0f, SpanKind.WINDOW),
+            (-23.0f, -22.6f, SpanKind.SOLID),
+            (-22.6f, -19.6f, SpanKind.WINDOW),
+            (-19.6f, East + Wall, SpanKind.SOLID),
         };
 
         /// <summary>
-        /// Rule 3.26.1: the south wall along x outside the pool hall's span: two windows west of the hall, and the solid piece east of it,
-        /// which backs onto the game room's north wall.
+        /// Rule 3.26.1: the south wall along x outside the pool hall's span: three windows west of the hall, and the solid piece east of
+        /// it, which backs onto the game room's north wall.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (float From, float To, SpanKind Kind)[] SouthSpans =
         {
-            (West - Wall, -30.7f, SpanKind.SOLID),
-            (-30.7f, -27.5f, SpanKind.WINDOW),
-            (-27.5f, -27.1f, SpanKind.SOLID),
-            (-27.1f, -23.9f, SpanKind.WINDOW),
+            (West - Wall, -34.6f, SpanKind.SOLID),
+            (-34.6f, -31.2f, SpanKind.WINDOW),
+            (-31.2f, -30.8f, SpanKind.SOLID),
+            (-30.8f, -27.4f, SpanKind.WINDOW),
+            (-27.4f, -27.0f, SpanKind.SOLID),
+            (-27.0f, -23.9f, SpanKind.WINDOW),
             (-23.9f, HallWest, SpanKind.SOLID),
             (HallEast, East + Wall, SpanKind.SOLID),
         };
 
         /// <summary>
-        /// Rule 3.26.1: the west wall along z, between the north and south walls: windows beside the garden door, the pier at z 19.8 to
-        /// 22.2 behind the diving board, and the door's opening.
+        /// Rule 3.26.1: the west wall along z, between the north and south walls: windows beside the garden door, the door's opening, and
+        /// the solid pier north of it (to z 25.5) that its panel slides into.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (float From, float To, SpanKind Kind)[] WestSpans =
         {
             (South, 14.2f, SpanKind.SOLID),
-            (14.2f, 16.9f, SpanKind.WINDOW),
-            (16.9f, 17.1f, SpanKind.SOLID),
-            (17.1f, 19.8f, SpanKind.WINDOW),
-            (19.8f, 22.2f, SpanKind.SOLID),
-            (22.2f, 23.2f, SpanKind.WINDOW),
-            (23.2f, GardenDoorZ - HouseSideWalls.OpeningHalfWidth, SpanKind.SOLID),
+            (14.2f, 17.6f, SpanKind.WINDOW),
+            (17.6f, 18.0f, SpanKind.SOLID),
+            (18.0f, 21.4f, SpanKind.WINDOW),
+            (21.4f, 21.8f, SpanKind.SOLID),
+            (21.8f, 23.0f, SpanKind.WINDOW),
+            (23.0f, GardenDoorZ - HouseSideWalls.OpeningHalfWidth, SpanKind.SOLID),
             (GardenDoorZ - HouseSideWalls.OpeningHalfWidth, GardenDoorZ + HouseSideWalls.OpeningHalfWidth, SpanKind.DOOR),
-            (GardenDoorZ + HouseSideWalls.OpeningHalfWidth, 24.75f, SpanKind.SOLID),
-            (24.75f, 26.2f, SpanKind.WINDOW),
-            (26.2f, North, SpanKind.SOLID),
+            (GardenDoorZ + HouseSideWalls.OpeningHalfWidth, 25.5f, SpanKind.SOLID),
+            (25.5f, 29.3f, SpanKind.WINDOW),
+            (29.3f, North, SpanKind.SOLID),
         };
 
         /// <summary>
-        /// Rule 3.26.1: the east wall along z: the bar's pier in the south-east corner, the bins' pier between the two windows, and a
-        /// short pier at the north corner.
+        /// Rule 3.26.1: the east wall along z, all of it outdoors: the bins' pier in the south-east corner, three windows, and the bar's
+        /// pier in the north-east corner.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (float From, float To, SpanKind Kind)[] EastSpans =
         {
-            (South, 17.0f, SpanKind.SOLID),
-            (17.0f, 20.6f, SpanKind.WINDOW),
-            (20.6f, 22.4f, SpanKind.SOLID),
-            (22.4f, 26.0f, SpanKind.WINDOW),
-            (26.0f, North, SpanKind.SOLID),
+            (South, 16.2f, SpanKind.SOLID),
+            (16.2f, 19.8f, SpanKind.WINDOW),
+            (19.8f, 20.2f, SpanKind.SOLID),
+            (20.2f, 23.8f, SpanKind.WINDOW),
+            (23.8f, 24.2f, SpanKind.SOLID),
+            (24.2f, 26.4f, SpanKind.WINDOW),
+            (26.4f, North, SpanKind.SOLID),
         };
 
         /// <summary>The four loungers' x on the south deck, west first, their feet toward the pool.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] LoungerX = { -29.5f, -28.0f, -26.5f, -25.0f };
+        private static readonly float[] LoungerX = { -32.0f, -30.0f, -28.0f, -26.0f };
 
-        /// <summary>The four chairs' x on the north deck, west first, facing the pool.</summary>
+        /// <summary>The loungers' z on the south deck: 2.5 m clear of the basin and 1.2 m clear of the south wall.</summary>
+        private const float LoungerZ = 16.0f;
+
+        /// <summary>The four chairs' x on the north deck, west first, facing the pool, west of the slide.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] ChairX = { -28.5f, -27.1f, -26.0f, -24.6f };
+        private static readonly float[] ChairX = { -31.5f, -30.1f, -29.0f, -27.6f };
 
         /// <summary>The two side tables' x, each between a pair of chairs.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] SideTableX = { -27.8f, -25.3f };
+        private static readonly float[] SideTableX = { -30.8f, -28.3f };
 
-        /// <summary>The three storage bins' z on the east wall's middle pier, south first.</summary>
+        /// <summary>The chairs' and side tables' z on the north deck: 2 m clear of the basin and 2.5 m clear of the north wall.</summary>
+        private const float ChairZ = 26.6f;
+
+        /// <summary>The three storage bins' z on the east wall's south pier, south first.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] BinZ = { 20.9f, 21.5f, 22.1f };
+        private static readonly float[] BinZ = { 14.4f, 15.0f, 15.6f };
 
         /// <summary>The three bar stools' z along the counter's west side, south first.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] StoolZ = { 14.35f, 15.0f, 15.65f };
+        private static readonly float[] StoolZ = { 27.35f, 28.0f, 28.65f };
 
         /// <summary>The bottle rows' standing heights on the back shelves, from the cabinet top up.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -257,11 +271,11 @@ namespace Golden.Editor
 
         /// <summary>Rule 3.18.5: the downlights' columns on a 4 m pitch, west first, centered and 2 m from the side walls.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] LightColumns = { -29.0f, -25.0f, -21.0f };
+        private static readonly float[] LightColumns = { -33.0f, -29.0f, -25.0f, -21.0f };
 
-        /// <summary>Rule 3.18.5: the downlights' rows on a 2 m pitch, south first, centered and 1.3 m from the north and south walls.</summary>
+        /// <summary>Rule 3.18.5: the downlights' rows on a 2 m pitch, south first, centered and 0.95 m from the north and south walls.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] LightRows = { 15.1f, 17.1f, 19.1f, 21.1f, 23.1f, 25.1f };
+        private static readonly float[] LightRows = { 14.75f, 16.75f, 18.75f, 20.75f, 22.75f, 24.75f, 26.75f, 28.75f };
 
         /// <summary>What fills one span of a wall.</summary>
         private enum SpanKind
@@ -547,19 +561,19 @@ namespace Golden.Editor
             var lounger = LoungerPrefab(m);
             for (var i = 0; i < LoungerX.Length; i++)
             {
-                Place(lounger, $"PoolLounger{i + 1}", parent, scene, new Vector3(LoungerX[i], 0f, 16.0f), 0f);
+                Place(lounger, $"PoolLounger{i + 1}", parent, scene, new Vector3(LoungerX[i], 0f, LoungerZ), 0f);
             }
 
             var chair = ChairPrefab(m);
             for (var i = 0; i < ChairX.Length; i++)
             {
-                Place(chair, $"PoolChair{i + 1}", parent, scene, new Vector3(ChairX[i], 0f, 25.2f), 0f);
+                Place(chair, $"PoolChair{i + 1}", parent, scene, new Vector3(ChairX[i], 0f, ChairZ), 0f);
             }
 
             var table = SideTablePrefab(m);
             for (var i = 0; i < SideTableX.Length; i++)
             {
-                Place(table, $"PoolSideTable{i + 1}", parent, scene, new Vector3(SideTableX[i], 0f, 25.2f), 0f);
+                Place(table, $"PoolSideTable{i + 1}", parent, scene, new Vector3(SideTableX[i], 0f, ChairZ), 0f);
             }
 
             // At yaw 90 a piece's front (local -z) faces west, into the room, and its width (local x) runs along the east wall.
@@ -614,79 +628,57 @@ namespace Golden.Editor
             });
 
         /// <summary>
-        /// The slide, built in room coordinates less its root: a steel ladder against the north wall's pier up to a 1.8 m platform with
-        /// rails, and a blue chute that turns a quarter circle south-west and runs straight down over the shallow end, on steel posts.
+        /// The slide, built in room coordinates less its root (the platform's center on the deck): a steel ladder up to a 1.8 m platform
+        /// with rails, and a blue chute on steel posts that leaves the platform heading south and turns west along one quarter circle of
+        /// 2.6 m radius, falling at a constant grade to 0.3 m above the shallow end's water. Its 24 straight pieces each turn 3.75 degrees
+        /// the same way, overlap their neighbours, and keep the bed level across its width.
         /// </summary>
         private static GameObject SlidePrefab(Palette m) =>
-            FurnitureAsset("PoolSlide", FurnitureKind.POOL_SLIDE, (new Vector3(0.025f, 1.2f, -0.05f), new Vector3(1.95f, 2.4f, 2.6f)), (new Vector3(0.6f, SlideTop, 0.8f), new Vector2(0.7f, 0.7f)), root =>
+            FurnitureAsset("PoolSlide", FurnitureKind.POOL_SLIDE, (new Vector3(-1.15f, 1.2f, -1.425f), new Vector3(3.1f, 2.4f, 3.75f)), (new Vector3(0f, SlideTop, 0f), new Vector2(0.7f, 0.7f)), root =>
             {
                 var origin = new Vector3(SlideRootX, 0f, SlideRootZ);
-                Vector3 At(float x, float y, float z) => new Vector3(x, y, z) - origin;
-                const float ladderZ = 25.95f;
-                const float platformZ = 25.3f;
-                foreach (var x in new[] { -22.1f, -21.5f })
+                Vector3 At(Vector3 room) => room - origin;
+                const float ladderZ = SlideRootZ + 0.35f;
+                const float platformZ = ChuteStartZ;
+                foreach (var x in new[] { SlideRootX - 0.3f, SlideRootX + 0.3f })
                 {
-                    var side = x < -21.8f ? "West" : "East";
-                    Rod(root, $"LadderRail{side}", At(x, 0f, ladderZ), At(x, 2.4f, ladderZ), 0.045f, m.Steel);
-                    Rod(root, $"PlatformLeg{side}", At(x, 0f, platformZ), At(x, SlideTop - 0.04f, platformZ), 0.045f, m.Steel);
-                    Rod(root, $"PlatformPost{side}", At(x, SlideTop, platformZ + 0.05f), At(x, 2.3f, platformZ + 0.05f), 0.04f, m.Steel);
-                    Rod(root, $"PlatformRail{side}", At(x, 2.3f, ladderZ), At(x, 2.3f, platformZ + 0.05f), 0.04f, m.Steel);
+                    var side = x < SlideRootX ? "West" : "East";
+                    Rod(root, $"LadderRail{side}", At(new Vector3(x, 0f, ladderZ)), At(new Vector3(x, 2.4f, ladderZ)), 0.045f, m.Steel);
+                    Rod(root, $"PlatformLeg{side}", At(new Vector3(x, 0f, platformZ)), At(new Vector3(x, SlideTop - 0.04f, platformZ)), 0.045f, m.Steel);
+                    Rod(root, $"PlatformPost{side}", At(new Vector3(x, SlideTop, platformZ + 0.05f)), At(new Vector3(x, 2.3f, platformZ + 0.05f)), 0.04f, m.Steel);
+                    Rod(root, $"PlatformRail{side}", At(new Vector3(x, 2.3f, ladderZ)), At(new Vector3(x, 2.3f, platformZ + 0.05f)), 0.04f, m.Steel);
                 }
 
                 for (var i = 1; i <= 5; i++)
                 {
                     var y = 0.3f * i;
-                    Rod(root, $"Rung{i}", At(-22.1f, y, ladderZ), At(-21.5f, y, ladderZ), 0.035f, m.Steel);
+                    Rod(root, $"Rung{i}", At(new Vector3(SlideRootX - 0.3f, y, ladderZ)), At(new Vector3(SlideRootX + 0.3f, y, ladderZ)), 0.035f, m.Steel);
                 }
 
-                Cube(root, "Platform", At(-21.8f, SlideTop - 0.02f, 25.6f), new Vector3(0.7f, 0.04f, 0.7f), m.Frame);
+                Cube(root, "Platform", new Vector3(0f, SlideTop - 0.02f, 0f), new Vector3(0.7f, 0.04f, 0.7f), m.Frame);
 
-                // The chute's center line: a quarter circle about (-23.0, 25.3) from its east point, then straight south over the water.
-                var points = new Vector3[ArcSegments + StraightSegments + 1];
-                var centerX = -21.8f - ChuteRadius;
-                for (var i = 0; i <= ArcSegments; i++)
+                // The chute's center line: a quarter circle about (-25.0, 25.3) from its east point (heading south) to its south point
+                // (heading west), its height falling by the same step at every one of its equal pieces.
+                var points = new Vector3[ChuteSegments + 1];
+                var centerX = SlideRootX - ChuteRadius;
+                for (var i = 0; i <= ChuteSegments; i++)
                 {
-                    var theta = 0.5f * Mathf.PI * i / ArcSegments;
-                    points[i] = new Vector3(centerX + (ChuteRadius * Mathf.Cos(theta)), 0f, platformZ - (ChuteRadius * Mathf.Sin(theta)));
-                }
-
-                var straightFrom = points[ArcSegments];
-                const float exitZ = 22.95f;
-                for (var i = 1; i <= StraightSegments; i++)
-                {
-                    points[ArcSegments + i] = new Vector3(straightFrom.x, 0f, straightFrom.z + ((exitZ - straightFrom.z) * i / StraightSegments));
-                }
-
-                var total = 0f;
-                for (var i = 1; i < points.Length; i++)
-                {
-                    total += Vector3.Distance(points[i - 1], points[i]);
-                }
-
-                // The fall follows the plan distance along the chute; every point's height is set from the flat path walked so far.
-                var walked = 0f;
-                var previous = points[0];
-                for (var i = 0; i < points.Length; i++)
-                {
-                    if (i > 0)
-                    {
-                        walked += Vector3.Distance(previous, points[i]);
-                    }
-
-                    previous = points[i];
-                    points[i].y = SlideTop - ((SlideTop - SlideExitY) * walked / total);
+                    var t = (float)i / ChuteSegments;
+                    var theta = 0.5f * Mathf.PI * t;
+                    var y = SlideTop - ((SlideTop - SlideExitY) * t);
+                    points[i] = new Vector3(centerX + (ChuteRadius * Mathf.Cos(theta)), y, ChuteStartZ - (ChuteRadius * Mathf.Sin(theta)));
                 }
 
                 for (var i = 1; i < points.Length; i++)
                 {
-                    ChuteSegment(root, i, At(points[i - 1].x, points[i - 1].y, points[i - 1].z), At(points[i].x, points[i].y, points[i].z), m.Slide);
+                    ChuteSegment(root, i, At(points[i - 1]), At(points[i]), m.Slide);
                 }
 
-                // Posts under the chute where it stands over the deck.
-                foreach (var i in new[] { 3, 6, ArcSegments })
+                // Posts under the chute where it stands over the deck, north-east of the coping.
+                foreach (var i in new[] { 2, 4, 6 })
                 {
                     var p = points[i];
-                    Rod(root, $"ChutePost{i}", At(p.x, 0f, p.z), At(p.x, p.y - 0.03f, p.z), 0.06f, m.Steel);
+                    Rod(root, $"ChutePost{i}", At(new Vector3(p.x, 0f, p.z)), At(new Vector3(p.x, p.y - 0.03f, p.z)), 0.06f, m.Steel);
                 }
             });
 

@@ -212,5 +212,8 @@ namespace Golden.Runtime.Furniture
 
         /// <summary>The pool bar's backlit shelves of cocktail bottles (rule 3.26.3).</summary>
         POOL_BAR_SHELVES,
+
+        /// <summary>The kitchen's glass-walled wine room of floor-to-ceiling racks full of bottles (docs/specs/23-house-graybox.md rule 3.18.4.9).</summary>
+        KITCHEN_WINE_CELLAR,
     }
 }

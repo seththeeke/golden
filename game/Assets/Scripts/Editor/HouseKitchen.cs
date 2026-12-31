@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Golden.Runtime.Architecture;
@@ -222,8 +223,42 @@ namespace Golden.Editor
         private const float ChandelierLightRange = 5f;
         private const float ChandelierLightIntensity = 2f;
 
-        // Rule 3.18.5: recessed lights 0.02 m below the ceiling.
+        // Rule 3.18.4.9: the wine cellar fills the north-east corner from 0.1 m east of the cabinet run's end (x -16.0) to the east wall,
+        // and from the north wall to 0.56 m north of the kitchen door's casing (z -4.963), leaving the doorway's 1.2 m clear.
+        private const float CellarWest = -15.9f;
+        private const float CellarSouth = -4.4f;
+        private const float CellarWidth = East - CellarWest;
+        private const float CellarDepth = North - CellarSouth;
+
+        // Rule 3.18.4.9: the glass front, a black metal frame 0.05 m square with posts about every 0.9 m around 0.01 m panes, and
+        // the shut glass door in the south front's middle bay: 8 ft high under a transom bar, framed by stiles and rails, with steel pulls.
+        private const float CellarFrame = 0.05f;
+        private const float CellarPane = 0.01f;
+        private const float CellarBayTarget = 0.9f;
+        private const float CellarDoorStile = 0.04f;
+        private const float CellarDoorRail = 0.1f;
+        private const float CellarPullY = 1.05f;
+        private const float CellarPullLength = 0.6f;
+        private const float CellarPullInset = 0.08f;
+
+        // Rule 3.18.4.9: the dark-wood racks on the north and east walls, 0.35 m deep, 0.02 m off the wall to clear the baseboard and
+        // topping at the crown's bottom (3.5576 m), on a 0.1 m plinth, in bays about 0.9 m wide with eight levels of standing bottles.
+        private const float RackGap = 0.02f;
+        private const float RackDepth = 0.35f;
+        private const float RackInset = 0.05f;
+        private const float RackTop = 3.5576f;
+        private const float RackPlinth = 0.1f;
+        private const float RackBoard = 0.025f;
+        private const float RackBayTarget = 0.9f;
+        private const int RackLevels = 8;
+        private const float BottlePitch = 0.1f;
+        private const float FoilLength = 0.035f;
+        private const float FoilFlare = 1.1f;
+        private const float BottleSmoothness = 0.75f;
+
+        // Rule 3.18.5: recessed lights 0.02 m below the ceiling, none within 0.3 m of the wine cellar.
         private const float RecessDepth = 0.02f;
+        private const float CellarLightClearance = 0.3f;
 
         /// <summary>Rule 3.18.2: each window's center along x, west first.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -254,14 +289,16 @@ namespace Golden.Editor
         /// Rule 3.18.4.8: each picture's wall, its center along that wall (z on the west and east walls, x on the north and south
         /// walls), its width and its height. Each clears the garage door's casing (z -6.537 to -5.463), the kitchen door's casing
         /// (z -6.037 to -4.963), the cabinet run (x -30.2 to -16.0, out to z -1.372), the windows and the wall ends by at least 0.3 m.
+        /// The wine cellar (rule 3.18.4.9) covers the north and east walls' east ends, so the third picture hangs on the east wall south
+        /// of the door and the fourth on the south wall's east end.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Wall, float Along, float Width, float Height)[] Pictures =
         {
             ("West", -3.4f, 2.4f, 1.5f),
             ("West", -7.85f, 1.8f, 1.2f),
-            ("East", -2.8f, 2.4f, 1.5f),
-            ("North", -13.45f, 3.0f, 1.8f),
+            ("East", -7.6f, 2.4f, 1.5f),
+            ("South", -11.72f, 1.0f, 1.4f),
             ("South", -23.85f, 2.0f, 1.4f),
             ("South", -17.55f, 2.0f, 1.4f),
         };
@@ -273,6 +310,31 @@ namespace Golden.Editor
         /// <summary>Rule 3.18.5: the downlights' rows on a 2 m pitch, south first, centered in the room and 1.267 m from the north and south walls.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly float[] LightRows = { -7.8768f, -5.8768f, -3.8768f, -1.8768f };
+
+        /// <summary>
+        /// Rule 3.18.5: the two grid downlights the wine cellar covers, at (-12.674, -3.8768) and (-12.674, -1.8768), moved to the walkway
+        /// south of its glass front (x, z), west first.
+        /// </summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector2[] MovedLights = { new Vector2(-14.674f, -4.9f), new Vector2(-11.674f, -4.9f) };
+
+        /// <summary>Rule 3.18.4.9: the three bottle shapes, Bordeaux, Burgundy and Champagne: body, shoulder and neck diameters and heights.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (float BodyDiameter, float BodyHeight, float ShoulderDiameter, float ShoulderHeight, float NeckDiameter, float NeckHeight)[] BottleShapes =
+        {
+            (0.075f, 0.21f, 0.055f, 0.03f, 0.03f, 0.08f),
+            (0.08f, 0.18f, 0.058f, 0.05f, 0.03f, 0.08f),
+            (0.088f, 0.19f, 0.066f, 0.04f, 0.032f, 0.08f),
+        };
+
+        /// <summary>Rule 3.18.4.9: the bottles' glass, dark green, amber and deep red, the same assets and colors the pool bar's bottles use.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (string Name, int Color)[] BottleGlass =
+        {
+            ("BottleGreen", 0x2E7D32),
+            ("BottleAmber", 0xB8691E),
+            ("BottleRed", 0x9E1B32),
+        };
 
         /// <summary>Replaces <c>House/Kitchen</c>, the root <c>KitchenFurniture</c> and <c>Lighting/Kitchen</c> with rule 3.18's.</summary>
         internal static void Build(Scene scene)
@@ -433,6 +495,9 @@ namespace Golden.Editor
             Place(FruitBowlPrefab(m), "FruitBowl", parent, scene, new Vector3(-22.4f, BaseHeight, -1.05f), 0f);
             Place(RunnerPrefab(m), "KitchenRunner", parent, scene, new Vector3(IslandX, 0f, RunnerZ), 0f);
 
+            // Rule 3.18.4.9: the wine cellar in the north-east corner, right of a player walking in from the Great Room.
+            Place(WineCellarPrefab(m), "WineCellar", parent, scene, new Vector3((CellarWest + East) / 2f, 0f, (CellarSouth + North) / 2f), 0f);
+
             // Rule 3.18.4.7: the chandelier hangs from the ceiling over the island's center.
             Place(ChandelierPrefab(m), "IslandChandelier", parent, scene, new Vector3(IslandX, Height, IslandZ), 0f);
 
@@ -458,7 +523,10 @@ namespace Golden.Editor
             _ => throw new System.ArgumentException($"No kitchen wall named {wall}.", nameof(wall)),
         };
 
-        /// <summary>Rule 3.18.5: the downlights on a 4 by 2 m grid under <c>Lighting/Kitchen</c>, south row first and west first in each row.</summary>
+        /// <summary>
+        /// Rule 3.18.5: the downlights on a 4 by 2 m grid under <c>Lighting/Kitchen</c>, south row first and west first in each row, but
+        /// the two over the wine cellar, which stand on the walkway south of it instead, last.
+        /// </summary>
         private static void BuildLights(Transform lighting)
         {
             var group = new GameObject(LightingGroupName).transform;
@@ -469,8 +537,18 @@ namespace Golden.Editor
             {
                 foreach (var x in LightColumns)
                 {
+                    if (x > CellarWest - CellarLightClearance && z > CellarSouth - CellarLightClearance)
+                    {
+                        continue;
+                    }
+
                     HouseLighting.Downlight(group, $"KitchenDownlight{index++:00}", new Vector3(x, Height - RecessDepth, z), trim);
                 }
+            }
+
+            foreach (var spot in MovedLights)
+            {
+                HouseLighting.Downlight(group, $"KitchenDownlight{index++:00}", new Vector3(spot.x, Height - RecessDepth, spot.y), trim);
             }
         }
 
@@ -907,6 +985,228 @@ namespace Golden.Editor
                 }
             });
 
+        /// <summary>
+        /// Rule 3.18.4.9: the wine cellar; its origin is the floor point at its footprint's center, its back walls at local +z (north)
+        /// and +x (east). A full-height glass front in a black metal frame closes its south (local -z) and west (local -x) sides, the
+        /// south front's middle bay a shut glass door under a transom with a steel pull on each face. Dark-wood racks fill the north and
+        /// east walls from the floor to the crown's bottom, with standing bottles of three shapes in green, amber and red glass on every
+        /// shelf. The bottles are batched into one mesh per glass and one for the foils, written to <c>Assets/Art/Generated/House</c>,
+        /// so the cellar keeps under a hundred renderers. The collider encloses the whole room.
+        /// </summary>
+        private static GameObject WineCellarPrefab(Palette m) =>
+            FurnitureAsset(
+                "KitchenWineCellar",
+                FurnitureKind.KITCHEN_WINE_CELLAR,
+                (new Vector3(0f, Height / 2f, 0f), new Vector3(CellarWidth, Height, CellarDepth)),
+                (new Vector3(0f, Height, 0f), new Vector2(CellarWidth, CellarDepth)),
+                root =>
+                {
+                    var halfWidth = CellarWidth / 2f;
+                    var halfDepth = CellarDepth / 2f;
+
+                    // The fronts: the south one from the west corner to the east wall, the west one from the south corner to the north wall.
+                    var south = Count(CellarWidth, CellarBayTarget);
+                    GlassFront(root, "FrontSouth", true, -halfWidth, halfWidth, -halfDepth + (CellarFrame / 2f), south / 2, true, m);
+                    GlassFront(root, "FrontWest", false, -halfDepth, halfDepth, -halfWidth + (CellarFrame / 2f), -1, false, m);
+
+                    // The racks: the north one stops at the east one's front, which runs to the north wall.
+                    var glass = BottleGlass.Select(_ => new List<CombineInstance>()).ToArray();
+                    var foils = new List<CombineInstance>();
+                    var cylinder = PrimitiveMesh(PrimitiveType.Cylinder);
+                    var inner = -halfWidth + CellarFrame + RackInset;
+                    var northEnd = halfWidth - RackGap - RackDepth;
+                    var northRack = new Vector3((inner + northEnd) / 2f, 0f, halfDepth - RackGap - (RackDepth / 2f));
+                    Rack(root, "RackNorth", northRack, 0f, northEnd - inner, 0, cylinder, glass, foils, m);
+                    var eastStart = -halfDepth + CellarFrame + RackInset;
+                    var eastEnd = halfDepth - RackGap;
+                    var eastRack = new Vector3(halfWidth - RackGap - (RackDepth / 2f), 0f, (eastStart + eastEnd) / 2f);
+                    Rack(root, "RackEast", eastRack, 90f, eastEnd - eastStart, 1, cylinder, glass, foils, m);
+
+                    for (var i = 0; i < BottleGlass.Length; i++)
+                    {
+                        var name = BottleGlass[i].Name.Replace("Bottle", string.Empty);
+                        Batch(root, $"Bottles{name}", $"KitchenWineCellarBottles{name}", glass[i], m.Bottles[i]);
+                    }
+
+                    Batch(root, "Foils", "KitchenWineCellarFoils", foils, m.Soot);
+                });
+
+        /// <summary>
+        /// A full-height glass front from <paramref name="from"/> to <paramref name="to"/> along local x (<paramref name="alongX"/>) or z,
+        /// centered on the plane at <paramref name="plane"/>: a black sill and head, posts about every 0.9 m (the first one skipped where
+        /// another front already stands on the corner), a shadowless pane in each bay, and in bay <paramref name="doorBay"/> the shut door.
+        /// </summary>
+        private static void GlassFront(Transform root, string name, bool alongX, float from, float to, float plane, int doorBay, bool firstPost, Palette m)
+        {
+            Vector3 At(float along, float y) => alongX ? new Vector3(along, y, plane) : new Vector3(plane, y, along);
+            Vector3 Size(float along, float height, float across) => alongX ? new Vector3(along, height, across) : new Vector3(across, height, along);
+
+            var length = to - from;
+            var middle = (from + to) / 2f;
+            var frame = CellarFrame;
+            Cube(root, $"{name}Sill", At(middle, frame / 2f), Size(length, frame, frame), m.Soot);
+            Cube(root, $"{name}Head", At(middle, Height - (frame / 2f)), Size(length, frame, frame), m.Soot);
+
+            var bays = Count(length, CellarBayTarget);
+            var each = length / bays;
+            for (var i = firstPost ? 0 : 1; i <= bays; i++)
+            {
+                var along = Mathf.Clamp(from + (i * each), from + (frame / 2f), to - (frame / 2f));
+                Cube(root, $"{name}Post{i}", At(along, Height / 2f), Size(frame, Height - (2f * frame), frame), m.Soot);
+            }
+
+            for (var b = 0; b < bays; b++)
+            {
+                var a0 = Mathf.Max(from + (b * each) + (frame / 2f), from + frame);
+                var a1 = Mathf.Min(from + ((b + 1) * each) - (frame / 2f), to - frame);
+                var width = a1 - a0;
+                var center = (a0 + a1) / 2f;
+                if (b != doorBay)
+                {
+                    NoShadow(Cube(root, $"{name}Pane{b + 1}", At(center, Height / 2f), Size(width, Height - (2f * frame), CellarPane), m.Glass));
+                    continue;
+                }
+
+                // The door: a pane under a transom bar at 8 ft and a pane above it, the leaf's stiles and rails, and a pull on each face.
+                var head = HouseSideWalls.OpeningHeight;
+                NoShadow(Cube(root, $"{name}DoorPane", At(center, (frame + head) / 2f), Size(width, head - frame, CellarPane), m.Glass));
+                NoShadow(Cube(root, $"{name}TransomPane", At(center, (head + frame + Height - frame) / 2f), Size(width, Height - head - (2f * frame), CellarPane), m.Glass));
+                Cube(root, $"{name}Transom", At(center, head + (frame / 2f)), Size(width, frame, frame), m.Soot);
+                var stileHeight = head - frame;
+                Cube(root, $"{name}DoorStileWest", At(a0 + (CellarDoorStile / 2f), frame + (stileHeight / 2f)), Size(CellarDoorStile, stileHeight, frame), m.Soot);
+                Cube(root, $"{name}DoorStileEast", At(a1 - (CellarDoorStile / 2f), frame + (stileHeight / 2f)), Size(CellarDoorStile, stileHeight, frame), m.Soot);
+                Cube(root, $"{name}DoorRailBottom", At(center, frame + (CellarDoorRail / 2f)), Size(width, CellarDoorRail, frame), m.Soot);
+                Cube(root, $"{name}DoorRailTop", At(center, head - (CellarDoorStile / 2f)), Size(width, CellarDoorStile, frame), m.Soot);
+
+                // The pulls stand on the latch stile, one on the kitchen face (-z) and one inside (+z); only the south front holds the door.
+                var pullAlong = a1 - CellarPullInset;
+                Pull(root, $"{name}DoorPullOutside", new Vector3(pullAlong, CellarPullY, plane - (frame / 2f)), -1f, false, CellarPullLength, m.Steel);
+                Pull(root, $"{name}DoorPullInside", new Vector3(pullAlong, CellarPullY, plane + (frame / 2f)), 1f, false, CellarPullLength, m.Steel);
+            }
+        }
+
+        /// <summary>
+        /// A dark-wood rack <paramref name="length"/> long, its center on the floor at <paramref name="center"/> and turned
+        /// <paramref name="yaw"/> so its back (local +z) is on the wall: a back panel, a plinth, a top board under the crown, a shelf at
+        /// each of the eight levels, uprights about every 0.9 m, and a row of standing bottles in every bay of every level. Each bay's
+        /// level holds one shape in one glass; <paramref name="offset"/> varies the pattern between racks.
+        /// </summary>
+        private static void Rack(Transform root, string name, Vector3 center, float yaw, float length, int offset, Mesh cylinder, List<CombineInstance>[] glass, List<CombineInstance> foils, Palette m)
+        {
+            var rack = new GameObject(name) { layer = root.gameObject.layer }.transform;
+            rack.SetParent(root, false);
+            rack.localPosition = center;
+            rack.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var half = length / 2f;
+            var back = RackDepth / 2f;
+            var front = RackDepth - RackBoard;
+            var frontZ = -RackBoard / 2f;
+            Cube(rack, "Back", new Vector3(0f, RackTop / 2f, back - (RackBoard / 2f)), new Vector3(length, RackTop, RackBoard), m.DarkWood);
+            Cube(rack, "Plinth", new Vector3(0f, RackPlinth / 2f, frontZ), new Vector3(length, RackPlinth, front), m.DarkWood);
+            Cube(rack, "Top", new Vector3(0f, RackTop - (RackBoard / 2f), frontZ), new Vector3(length, RackBoard, front), m.DarkWood);
+
+            var pitch = (RackTop - RackBoard - RackPlinth) / RackLevels;
+            for (var k = 1; k < RackLevels; k++)
+            {
+                Cube(rack, $"Shelf{k}", new Vector3(0f, RackPlinth + (k * pitch) - (RackBoard / 2f), frontZ), new Vector3(length, RackBoard, front), m.DarkWood);
+            }
+
+            var bays = Count(length, RackBayTarget);
+            var each = length / bays;
+            var uprightHeight = RackTop - RackBoard - RackPlinth;
+            for (var i = 0; i <= bays; i++)
+            {
+                var x = Mathf.Clamp(-half + (i * each), -half + (RackBoard / 2f), half - (RackBoard / 2f));
+                Cube(rack, $"Upright{i}", new Vector3(x, RackPlinth + (uprightHeight / 2f), frontZ), new Vector3(RackBoard, uprightHeight, front), m.DarkWood);
+            }
+
+            var toRoot = Matrix4x4.TRS(rack.localPosition, rack.localRotation, Vector3.one);
+            var count = Mathf.FloorToInt((each - RackBoard) / BottlePitch);
+            for (var b = 0; b < bays; b++)
+            {
+                var bayCenter = -half + ((b + 0.5f) * each);
+                for (var k = 0; k < RackLevels; k++)
+                {
+                    var shape = BottleShapes[(b + (2 * k) + offset) % BottleShapes.Length];
+                    var bottles = glass[(b + k + offset) % glass.Length];
+                    var floor = RackPlinth + (k * pitch);
+                    for (var i = 0; i < count; i++)
+                    {
+                        var x = bayCenter + ((i - ((count - 1) / 2f)) * BottlePitch);
+                        var y = floor;
+                        Bottle(bottles, cylinder, toRoot, x, ref y, frontZ, shape.BodyDiameter, shape.BodyHeight);
+                        Bottle(bottles, cylinder, toRoot, x, ref y, frontZ, shape.ShoulderDiameter, shape.ShoulderHeight);
+                        Bottle(bottles, cylinder, toRoot, x, ref y, frontZ, shape.NeckDiameter, shape.NeckHeight - FoilLength);
+                        Bottle(foils, cylinder, toRoot, x, ref y, frontZ, shape.NeckDiameter * FoilFlare, FoilLength);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds one standing cylinder of a bottle, from <paramref name="y"/> up by <paramref name="height"/>, and moves <paramref name="y"/> to its top.</summary>
+        private static void Bottle(List<CombineInstance> parts, Mesh cylinder, Matrix4x4 toRoot, float x, ref float y, float z, float diameter, float height)
+        {
+            var local = Matrix4x4.TRS(new Vector3(x, y + (height / 2f), z), Quaternion.identity, new Vector3(diameter, height / 2f, diameter));
+            parts.Add(new CombineInstance { mesh = cylinder, transform = toRoot * local });
+            y += height;
+        }
+
+        /// <summary>
+        /// A collider-less child <paramref name="name"/> rendering <paramref name="parts"/> merged into one mesh, written to
+        /// <c>Assets/Art/Generated/House/&lt;asset&gt;.asset</c> and refilled in place on a rebuild so the prefab's reference keeps its GUID.
+        /// </summary>
+        private static void Batch(Transform root, string name, string asset, List<CombineInstance> parts, Material material)
+        {
+            EnsureFolder(HouseBuilder.GeneratedFolder);
+            var path = $"{HouseBuilder.GeneratedFolder}/{asset}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh();
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+
+            mesh.Clear();
+            mesh.name = asset;
+            mesh.indexFormat = IndexFormat.UInt32;
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+
+            var batch = new GameObject(name) { layer = root.gameObject.layer };
+            batch.transform.SetParent(root, false);
+            batch.AddComponent<MeshFilter>().sharedMesh = mesh;
+            batch.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        /// <summary>The built-in mesh of a primitive, read from a throwaway instance.</summary>
+        private static Mesh PrimitiveMesh(PrimitiveType type)
+        {
+            var probe = GameObject.CreatePrimitive(type);
+            try
+            {
+                return probe.GetComponent<MeshFilter>().sharedMesh;
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+        }
+
+        /// <summary>Creates <paramref name="folder"/> and its parents in the asset database.</summary>
+        private static void EnsureFolder(string folder)
+        {
+            if (AssetDatabase.IsValidFolder(folder))
+            {
+                return;
+            }
+
+            var slash = folder.LastIndexOf('/');
+            var parent = folder.Substring(0, slash);
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
+        }
+
         /// <summary>A base cabinet's wood body behind its fronts, its back at local +z against the wall.</summary>
         private static void BaseBody(Transform root, float width, Palette m) =>
             Cube(root, "Body", new Vector3(0f, BodyHeight / 2f, DoorThickness / 2f), new Vector3(width, BodyHeight, BaseDepth - DoorThickness), m.Wood);
@@ -1240,6 +1540,21 @@ namespace Golden.Editor
             return steel;
         }
 
+        /// <summary>A glossy bottle-glass URP Lit material from <c>Assets/Art/Placeholder</c>, created in <paramref name="rgb"/> only when its asset is missing.</summary>
+        private static Material BottleMaterial(string name, int rgb)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>($"{PlaygroundBuilder.ArtFolder}/{name}.mat");
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = PlaygroundBuilder.LitMaterial(name, PlaygroundBuilder.Hex(rgb));
+            material.SetFloat("_Smoothness", BottleSmoothness);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>The kitchen's materials, loaded once per build.</summary>
         private sealed class Palette
         {
@@ -1256,6 +1571,7 @@ namespace Golden.Editor
                 Orange = Placeholder("DogCoat");
                 Emissive = Placeholder(HouseLighting.EmissiveName);
                 Steel = SteelMaterial();
+                Bottles = BottleGlass.Select(b => BottleMaterial(b.Name, b.Color)).ToArray();
             }
 
             internal Material Wood { get; }
@@ -1281,6 +1597,9 @@ namespace Golden.Editor
             internal Material Emissive { get; }
 
             internal Material Steel { get; }
+
+            /// <summary>Rule 3.18.4.9: the bottles' glass in <see cref="BottleGlass"/>'s order.</summary>
+            internal Material[] Bottles { get; }
         }
     }
 }

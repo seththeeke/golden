@@ -11,7 +11,7 @@ namespace Golden.Editor
     /// Builds the garage west of the kitchen (docs/specs/23-house-graybox.md rules 3.23 and 3.24): its shell under <c>House/Garage</c>
     /// with the closed 18 ft sectional garage door in the front wall, the empty opening to the garden in the north wall and the east
     /// wall north of the kitchen; its pieces under the root <c>GarageFurniture</c> (the sports car, the shelving and cabinet run on the
-    /// west wall, the workbench and pegboard, the storage bins and two bikes hung on the north wall); and its recessed lights under
+    /// west wall, the bins, shelving, cabinet, workbench and pegboard on the east wall, and two bikes hung on the north wall); and its recessed lights under
     /// <c>Lighting/Garage</c>. Every piece is a root holding <see cref="DecorAuthoring"/> of the garage, built of primitives a Blender
     /// skin replaces later; a piece the player could walk into holds one <c>BoxCollider</c> on its root, and every part is collider-less.
     /// </summary>
@@ -34,7 +34,7 @@ namespace Golden.Editor
         private const float West = -43.0f;
         private const float East = -30.68f;
         private const float South = -9.144f;
-        private const float North = 8.5f;
+        private const float North = 2.5f;
         private const float Height = 3.6576f;
 
         /// <summary>The kitchen's north wall's outer face: the east wall north of the kitchen starts here (rule 3.18.1).</summary>
@@ -42,7 +42,7 @@ namespace Golden.Editor
 
         // Rule 3.23.5: the working doors' openings, to the kitchen in the kitchen's west wall and to the garden in this north wall.
         private const float KitchenDoorZ = -6.0f;
-        private const float GardenDoorX = -34.5f;
+        private const float GardenDoorX = -39.0f;
         private const float CasingDepth = 0.02f;
 
         // Rule 3.24.1: the closed sectional garage door, 18 by 8 ft, centered at x -36.84, four rows of sections, the top row glazed.
@@ -65,11 +65,12 @@ namespace Golden.Editor
         private const float RailLength = 3.0f;
         private const float MotorY = 3.3f;
 
-        // Rule 3.24.2: the sports car, a low wedge 4.5 by 2.0 by 1.15 m, its front toward local +z, parked facing the garage door.
+        // Rule 3.24.2: the sports car, a low wedge 4.5 by 2.0 by 1.15 m, its front toward local +z, parked facing the garage door
+        // with 1.25 m clear between its nose and the door.
         private const float CarLength = 4.5f;
         private const float CarWidth = 2.0f;
         private const float CarHeight = 1.15f;
-        private const float CarZ = -5.9f;
+        private const float CarZ = -5.645f;
         private const float BodyWidth = 1.94f;
         private const float SillY = 0.12f;
         private const float BeltY = 0.45f;
@@ -95,11 +96,11 @@ namespace Golden.Editor
         private const float BinHeight = 0.36f;
         private const float LidThickness = 0.02f;
 
-        // Rule 3.24.2: the workbench on the east wall north of the kitchen, and the pegboard above it.
+        // Rule 3.24.2: the workbench on the east wall north of the kitchen door, and the pegboard above it.
         private const float BenchLength = 2.4f;
         private const float BenchDepth = 0.75f;
         private const float BenchHeight = 0.95f;
-        private const float BenchZ = 2.2f;
+        private const float BenchZ = -1.4f;
         private const float PegboardBottom = 1.15f;
         private const float PegboardHeight = 1.2f;
 
@@ -155,7 +156,7 @@ namespace Golden.Editor
 
         /// <summary>Rule 3.18.5: the downlights' rows on a 2 m pitch, south first, centered on the room and 1.822 m from the north and south walls.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly float[] LightRows = { -7.322f, -5.322f, -3.322f, -1.322f, 0.678f, 2.678f, 4.678f, 6.678f };
+        private static readonly float[] LightRows = { -7.322f, -5.322f, -3.322f, -1.322f, 0.678f };
 
         /// <summary>Replaces <c>House/Garage</c>, the root <c>GarageFurniture</c> and <c>Lighting/Garage</c> with rule 3.24's.</summary>
         internal static void Build(Scene scene)
@@ -370,14 +371,18 @@ namespace Golden.Editor
             StorageBins(root, "StorageBins1", new Vector3(West, 0f, -0.45f), 90f, m);
             StorageBins(root, "StorageBins2", new Vector3(West, 0f, 1.15f), 90f, m);
 
-            // The east wall north of the kitchen faces west (local +z toward -x).
+            // The east wall faces west (local +z toward -x): bins south of the kitchen door; shelving, a cabinet, the workbench and
+            // bins north of it, every piece clear of the door's 1.2 m approach.
+            StorageBins(root, "StorageBins3", new Vector3(East, 0f, -8.2f), -90f, m);
+            Shelving(root, "Shelving5", new Vector3(East, 0f, -4.4f), -90f, m);
+            TallCabinet(root, "Cabinet4", new Vector3(East, 0f, -3.35f), -90f, m);
             Workbench(root, new Vector3(East, 0f, BenchZ), -90f, m);
             Pegboard(root, new Vector3(East, 0f, BenchZ), -90f, m);
-            StorageBins(root, "StorageBins3", new Vector3(East, 0f, 5.4f), -90f, m);
+            StorageBins(root, "StorageBins4", new Vector3(East, 0f, 1.5f), -90f, m);
 
-            // The bikes on the north wall face south (local +z toward -z), west of the garden door.
-            Bike(root, "Bike1", new Vector3(-40.6f, 0f, North), m.BikeFrame, m);
-            Bike(root, "Bike2", new Vector3(-38.3f, 0f, North), m.Paint, m);
+            // The bikes on the north wall face south (local +z toward -z), side by side east of the garden door.
+            Bike(root, "Bike1", new Vector3(-37.0f, 0f, North), m.BikeFrame, m);
+            Bike(root, "Bike2", new Vector3(-35.0f, 0f, North), m.Paint, m);
         }
 
         /// <summary>

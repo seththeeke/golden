@@ -70,8 +70,8 @@ namespace Golden.Editor
         private const float ToolsYaw = 180f;
 
         // Rule 3.14.8: the dog, about 1.26 m long and 0.91 m high, its local +z toward (1, 0, -1).
-        private const float DogX = -2.8f;
-        private const float DogZ = -8.2f;
+        private const float DogX = -3.6f;
+        private const float DogZ = -7.6f;
         private const float DogYaw = 135f;
 
         /// <summary>The dog's size against its first 0.9 by 0.65 m graybox; the golden retriever model scales by it too (docs/specs/26-house-art.md section 4.10).</summary>

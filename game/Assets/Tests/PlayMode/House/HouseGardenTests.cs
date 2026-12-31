@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md leg HOUSE-18: the outdoor walled garden of rule 3.25.</summary>
+    /// <summary>docs/specs/23-house-graybox.md legs HOUSE-18 and HOUSE-19: the outdoor walled garden of rule 3.25, grown over the garage's old ground.</summary>
     public sealed class HouseGardenTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -21,14 +21,14 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.23.2: the garden's bounds.
         private const float West = -51.0f;
-        private const float East = -31.2f;
-        private const float South = 8.7f;
+        private const float East = -35.2f;
+        private const float South = 2.7f;
         private const float North = 29.7f;
         private const float CenterX = (West + East) / 2f;
         private const float CenterZ = (South + North) / 2f;
 
         // Rule 3.23.5: the garage door's center along the south side and the pool door's along the east side.
-        private const float GarageDoorX = -34.5f;
+        private const float GarageDoorX = -39.0f;
         private const float PoolDoorZ = 24.0f;
 
         // Rule 3.25.1: the border hedge and its 1.6 m door gaps.
@@ -53,32 +53,32 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.25.2: the fountain, the benches and the topiaries.
         private const float BasinDiameter = 4.0f;
-        private const int LeastBenches = 4;
-        private const int MostBenches = 6;
-        private const int LeastTopiaries = 4;
-        private const int MostTopiaries = 8;
+        private const int LeastBenches = 5;
+        private const int MostBenches = 8;
+        private const int LeastTopiaries = 6;
+        private const int MostTopiaries = 10;
         private const float LeastTopiaryHeight = 2.5f;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
-        /// <summary>The walk from the garage door: north through the gap, west along the south band, north up the west band and in at the ring's west gap.</summary>
+        /// <summary>The walk from the garage door: north through the gap, west along the south lane, north up the west band and in at the ring's west gap.</summary>
         private static Vector3[] GaragePath() => new[]
         {
-            new Vector3(GarageDoorX, 0f, 9.2f),
-            new Vector3(GarageDoorX, 0f, 11.7f),
-            new Vector3(-48.3f, 0f, 11.7f),
-            new Vector3(-48.3f, 0f, CenterZ),
-            new Vector3(-44.0f, 0f, CenterZ),
+            new Vector3(GarageDoorX, 0f, 3.2f),
+            new Vector3(GarageDoorX, 0f, 5.65f),
+            new Vector3(-49.05f, 0f, 5.65f),
+            new Vector3(-49.05f, 0f, CenterZ),
+            new Vector3(-46.0f, 0f, CenterZ),
         };
 
-        /// <summary>The walk from the pool door: west through the gap, north up the east band, west along the north band and in at the ring's north gap.</summary>
+        /// <summary>The walk from the pool door: west through the gap, north past the cross hedge's east end, west along the north lane and south through the cross's and the ring's north gaps.</summary>
         private static Vector3[] PoolPath() => new[]
         {
-            new Vector3(-31.8f, 0f, PoolDoorZ),
-            new Vector3(-33.9f, 0f, PoolDoorZ),
-            new Vector3(-33.9f, 0f, 26.7f),
-            new Vector3(CenterX, 0f, 26.7f),
-            new Vector3(CenterX, 0f, 22.1f),
+            new Vector3(-35.8f, 0f, PoolDoorZ),
+            new Vector3(-37.25f, 0f, PoolDoorZ),
+            new Vector3(-37.25f, 0f, 27.1f),
+            new Vector3(CenterX, 0f, 27.1f),
+            new Vector3(CenterX, 0f, 19.1f),
         };
 
         public override void Setup()
@@ -136,8 +136,8 @@ namespace Golden.Runtime.Tests.House
             Assert.Greater(bounds.max.y, GroundTop + Tolerance, "the lawn's top stands above the exterior ground");
             Assert.AreEqual(DecorKind.GROUND, lawn.GetComponent<DecorAuthoring>().Kind, "the lawn's kind");
             Assert.AreEqual(Room, lawn.GetComponent<DecorAuthoring>().RoomId, "the lawn's room");
-            Assert.AreEqual(0f, TopAt(-48.3f, 11.7f), Tolerance, "the lawn in the south-west corner of the walk");
-            Assert.AreEqual(0f, TopAt(-33.9f, 26.7f), Tolerance, "the lawn in the north-east corner of the walk");
+            Assert.AreEqual(0f, TopAt(-49.05f, 5.65f), Tolerance, "the lawn in the south-west corner of the walk");
+            Assert.AreEqual(0f, TopAt(-37.25f, 27.1f), Tolerance, "the lawn in the north-east corner of the walk");
         }
 
         [UnityTest]

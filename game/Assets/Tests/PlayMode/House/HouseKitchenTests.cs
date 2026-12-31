@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8 and legs HOUSE-11 and HOUSE-15: the grand kitchen of rule 3.18.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8 and legs HOUSE-11, HOUSE-15 and HOUSE-19: the grand kitchen of rule 3.18.</summary>
     public sealed class HouseKitchenTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -106,6 +106,14 @@ namespace Golden.Runtime.Tests.House
         private const float CasingWidth = 0.08f;
         private const float CasingDepth = 0.02f;
 
+        // Rule 3.18.4.9: the wine cellar in the north-east corner, the kitchen door's opening it keeps 1.2 m clear in front of, and its renderer budget.
+        private const string CellarName = "WineCellar";
+        private const float CellarWest = -15.9f;
+        private const float CellarSouth = -4.4f;
+        private const float DoorClearance = 1.2f;
+        private const int CellarRendererLimit = 600;
+        private const float WalkSeconds = 2.5f;
+
         /// <summary>Rule 3.18.5: the downlights' height and their least distance from every wall.</summary>
         private const float DownlightY = 3.6376f;
         private const float WallClearance = 0.6f;
@@ -114,10 +122,14 @@ namespace Golden.Runtime.Tests.House
         /// <summary>The height of the rays from each chair toward the table: inside the table's top, which spans y 0.71 to 0.76.</summary>
         private const float TopRayHeight = 0.74f;
 
-        /// <summary>A point in the room's open east end, under the ceiling, south of the bare north wall and north of the table.</summary>
-        private static Vector3 Middle => new Vector3(-13.5f, 3.0f, -4.0f);
+        /// <summary>
+        /// A point between the island and the wine cellar, above the cabinets' 3.45 m tops and under the ceiling, south of the cellar's
+        /// front and north of the garage opening, so its rays meet every wall's face.
+        /// </summary>
+        private static Vector3 Middle => new Vector3(-17.0f, 3.55f, -5.0f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
+        private Keyboard _keyboard = null!;
 
         /// <summary>Rule 3.18.2: each window's name and center along x.</summary>
         private static (string Name, float X)[] Windows() => new[]
@@ -155,6 +167,7 @@ namespace Golden.Runtime.Tests.House
             ("KitchenChair4", FurnitureKind.DINING_CHAIR),
             ("KitchenChair5", FurnitureKind.DINING_CHAIR),
             ("KitchenChair6", FurnitureKind.DINING_CHAIR),
+            (CellarName, FurnitureKind.KITCHEN_WINE_CELLAR),
         };
 
         /// <summary>Rules 3.18.4.5 to 3.18.4.8: the collider-less dressing pieces, the chandelier and the pictures.</summary>
@@ -181,7 +194,7 @@ namespace Golden.Runtime.Tests.House
         public override void Setup()
         {
             base.Setup();
-            InputSystem.AddDevice<Keyboard>();
+            _keyboard = InputSystem.AddDevice<Keyboard>();
             InputSystem.AddDevice<Mouse>();
             _player = new PlayerTestSupport();
         }
@@ -365,8 +378,8 @@ namespace Golden.Runtime.Tests.House
                 Assert.IsFalse(colliders[0].isTrigger, name);
                 AssertInsideRoom(colliders[0].bounds, name);
 
-                // Nothing in the kitchen reaches into the crown's band (rule 3.9.3).
-                foreach (var renderer in piece.GetComponentsInChildren<Renderer>())
+                // Nothing in the kitchen reaches into the crown's band (rule 3.9.3) but the floor-to-ceiling wine cellar, checked on its own.
+                foreach (var renderer in piece.GetComponentsInChildren<Renderer>().Where(_ => name != CellarName))
                 {
                     Assert.LessOrEqual(renderer.bounds.max.y, UpperTop + Tolerance, $"{name}/{renderer.name} reaches into the crown: {renderer.bounds}");
                 }
@@ -632,6 +645,91 @@ namespace Golden.Runtime.Tests.House
                 Assert.IsTrue(Physics.Raycast(origin, front, out var hit, 2f, 1 << EnvironmentLayer, QueryTriggerInteraction.Ignore), $"a ray along {name}'s front meets nothing");
                 Assert.AreSame(table, hit.collider, $"a ray along {name}'s front meets {hit.collider.name}, not the table");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheWineCellarFillsTheNorthEastCornerClearOfTheCabinetsTheIslandAndTheDoorway()
+        {
+            yield return _player.Load(Scene, false);
+            var cellar = ColliderBounds(CellarName);
+            AssertInsideRoom(cellar, CellarName);
+            Assert.AreEqual(North, cellar.max.z, Tolerance, $"the cellar does not touch the north wall: {cellar}");
+            Assert.AreEqual(East, cellar.max.x, Tolerance, $"the cellar does not touch the east wall: {cellar}");
+            Assert.AreEqual(CellarWest, cellar.min.x, Tolerance, $"the cellar's west front: {cellar}");
+            Assert.AreEqual(CellarSouth, cellar.min.z, Tolerance, $"the cellar's south front: {cellar}");
+            Assert.AreEqual(0f, cellar.min.y, Tolerance, $"the cellar stands on the floor: {cellar}");
+            Assert.AreEqual(Height, cellar.max.y, Tolerance, $"the cellar reaches the ceiling: {cellar}");
+            Assert.Greater(cellar.min.x, RunEast, $"the cellar reaches the cabinet run: {cellar}");
+            foreach (var (name, _) in FurniturePieces().Where(p => p.Name != CellarName))
+            {
+                Assert.IsFalse(cellar.Intersects(ColliderBounds(name)), $"the cellar overlaps {name}: {cellar}");
+            }
+
+            // The 1.2 m in front of the kitchen door's opening and casing stays clear.
+            var doorway = new Bounds(
+                new Vector3(East - (DoorClearance / 2f), OpeningHeight / 2f, KitchenDoorZ),
+                new Vector3(DoorClearance, OpeningHeight, 2f * DoorCasingHalfWidth));
+            Assert.IsFalse(cellar.Intersects(doorway), $"the cellar reaches the kitchen door's clearance: {cellar}");
+
+            // Glass in a black frame on its open sides, dark-wood racks, bottles of three glasses, and no collider but the root's.
+            var piece = Find($"{FurniturePath}/{CellarName}");
+            var renderers = piece.GetComponentsInChildren<Renderer>();
+            Assert.Less(renderers.Length, CellarRendererLimit, "the cellar's renderers");
+            var materials = renderers.Select(r => r.sharedMaterial.name).Distinct().ToArray();
+            foreach (var material in new[] { "Glass", "Soot", "DarkWood", "Steel", "BottleGreen", "BottleAmber", "BottleRed" })
+            {
+                Assert.Contains(material, materials, $"the cellar has no {material} part");
+            }
+
+            foreach (var pane in renderers.Where(r => r.sharedMaterial.name == "Glass"))
+            {
+                Assert.AreEqual(ShadowCastingMode.Off, pane.shadowCastingMode, $"{pane.name} casts a shadow");
+            }
+
+            foreach (var bottles in renderers.Where(r => r.sharedMaterial.name.StartsWith("Bottle")))
+            {
+                Assert.IsTrue(cellar.Contains(bottles.bounds.min) && cellar.Contains(bottles.bounds.max), $"{bottles.name} stands outside the cellar: {bottles.bounds}");
+                Assert.Greater(bottles.GetComponent<MeshFilter>().sharedMesh.vertexCount, 0, $"{bottles.name} holds no bottles");
+            }
+
+            Assert.AreEqual(1, piece.GetComponentsInChildren<Collider>(true).Length, "the cellar's colliders");
+
+            // Only the glass front reaches the ceiling; the racks and bottles top out under the crown on the walls behind them.
+            foreach (var renderer in renderers.Where(r => !r.name.StartsWith("Front")))
+            {
+                Assert.LessOrEqual(renderer.bounds.max.y, CrownBottom + Tolerance, $"{renderer.name} reaches into the crown: {renderer.bounds}");
+            }
+
+            // No downlight or picture ends up inside it.
+            foreach (Transform fixture in Find(LightsPath).transform)
+            {
+                var spot = fixture.position;
+                Assert.IsFalse(spot.x > cellar.min.x && spot.z > cellar.min.z, $"{fixture.name} hangs inside the wine cellar at {spot}");
+            }
+
+            foreach (var picture in Find(FurniturePath).GetComponentsInChildren<DecorAuthoring>().Where(d => d.Kind == DecorKind.PICTURE))
+            {
+                Assert.IsFalse(cellar.Intersects(RendererBounds(picture.gameObject)), $"{picture.name} hangs inside the wine cellar");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingNorthIntoTheWineCellarsGlassStopsThePlayer()
+        {
+            yield return _player.Load(Scene, false);
+            var start = new Vector3(-14.6f, 0f, -5.6f);
+            yield return _player.Settle(start);
+            _player.Look.LookAt(new Vector3(start.x, 1.5f, North));
+            yield return null;
+            Press(_keyboard.wKey);
+            yield return PlayerTestSupport.Hold(WalkSeconds, _ => { });
+            Release(_keyboard.wKey);
+            yield return PlayerTestSupport.Hold(0.3f, _ => { });
+
+            var position = _player.Motor.transform.position;
+            var radius = _player.Motor.GetComponent<CharacterController>().radius;
+            Assert.Less(position.z, CellarSouth - (radius * 0.9f), $"the player walked into the wine cellar's glass: {position}");
+            Assert.Greater(position.z, CellarSouth - radius - 0.1f, $"the player did not reach the wine cellar: {position}");
         }
 
         [UnityTest]

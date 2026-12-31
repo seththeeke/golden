@@ -36,7 +36,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 12. `HOUSE-14`: the Great Room's starting hair (rule 3.21).
 13. `HOUSE-15` to `HOUSE-17`: a grander kitchen and master bedroom, and trim in every room (rules 3.18, 3.19 and 3.22).
 14. `HOUSE-18`: the rest of the house but the dog's bedroom (rules 3.23 to 3.30).
-15. Out of scope: hair outside the Great Room, room unlocks, the garage, the other rooms of the drawing, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
+15. `HOUSE-19`: the owner's revisions of 2026-12-31: a wider pool room, a shorter garage and a larger garden, a full-size Jack and Jill bath, an expansive art studio, a smooth slide, the kitchen's wine cellar, the dog moved clear of the entry wall, and the C key for the primary use (`docs/specs/02-player-controller.md`).
+16. Out of scope: hair outside the Great Room, room unlocks, the dog's bedroom, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
 
 ## 3. Rules
 
@@ -171,7 +172,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 5. `EntryChandelier` (`CHANDELIER`): hangs from the entry ceiling's center (0, 6.096, -10.8204) on a 1.2 m rod; two tiers of rings (0.9 and 0.6 m across) with eight arms, in `Frame.mat`, with no light and no emission.
 6. `RingChandelier1` to `RingChandelier5` (`RING_CHANDELIER`), mirrored about x 0: over the living room at (0, -0.6); over the dining table at (-7.0, -0.6) and its twin at (7.0, -0.6); over the pantry and bin corner at (-7.8, -7.0) and its twin at (7.8, -7.0); each a 3.6 m ring (radius 1.8 m) in `Frame.mat` hung 2.4 m below the ceiling by three cables, carrying 24 `HouseEmissive.mat` bulbs and one point light at the ring's center: warm white, range 10, intensity 4, no shadows.
 7. `FireplaceTools` (`FIREPLACE_TOOLS`): a stand 0.3 by 0.8 by 0.3 m on the floor east of the base and clear of the hearth at (2.95, 0, 4.6), with a base plate, a post, a top bar and three hanging tools, in `Frame.mat`.
-8. `Dog` (`DOG`): a placeholder dog of boxes (body, head, snout, ears, four legs, tail), at `HouseHanging.DogScale` (1.4) times its unit size, about 1.26 m long and 0.91 m high, in `DogCoat.mat` (`#C8914A`), standing past the entry on the left at (-2.8, 0, -8.2), facing south-east toward the player coming in.
+8. `Dog` (`DOG`): a placeholder dog of boxes (body, head, snout, ears, four legs, tail), at `HouseHanging.DogScale` (1.4) times its unit size, about 1.26 m long and 0.91 m high, in `DogCoat.mat` (`#C8914A`), standing past the entry on the left at (-3.6, 0, -7.6), clear of the entry's west wall from the doorway, facing south-east toward the player coming in.
 9. Pictures (`PICTURE`), `Picture<Wall><n>`: framed rectangles 0.04 m deep in a 0.08 m `Frame.mat` border with a `Canvas.mat` face, 1.8 to 3.0 m wide and 1.2 to 1.8 m high, centered 1.9 m above the floor, hung where the walls are bare: on the Great Room's west wall between its two doors, on its east wall between and beside the doors, and on its south wall's west half below the high window, at least 0.3 m from any door casing, window or wall end. The progress appendix lists each one's position and size.
 
 ### 3.15 Dining
@@ -214,6 +215,7 @@ Builds the production house, room by room, as primitive geometry that functions 
    6. A coffee bar on the counter between the sink and the range: a coffee maker, a canister set and a fruit bowl; a runner rug under the island in `Fabric`-style cloth.
    7. `IslandChandelier`: a linear chandelier over the island, a 2.8 by 0.5 m frame hung on four rods from the ceiling, its bottom at 2.3 m, with three rows of hanging crystal drops (collider-less, no shadow) and three warm point lights (range 5 m, intensity 2, no shadows).
    8. At least four pictures as rule 3.14.9 on the kitchen's walls (`KitchenPicture1` and on), `DecorAuthoring` kind `PICTURE` with room `house-kitchen`, clear of the doors, windows and cabinets.
+   9. `WineCellar` (added 2026-12-31): a glass-walled wine room filling the empty floor on the right of a player walking in from the Great Room, between the doorway and the north cabinet run. Floor-to-ceiling wine racks of dark wood fill its walls, rows of bottles on every shelf, behind a full-height glass front in a black metal frame with a glass door that stays shut; one `Environment` box collider encloses it. `FurnitureKind.KITCHEN_WINE_CELLAR`.
 5. Kitchen recessed lights: downlights as rule 3.7 on a grid of 4 by 2 m inside the room, at least 0.6 m from every wall, under `Lighting/Kitchen`.
 6. Kitchen pieces use `DecorAuthoring` or `FurnitureAuthoring` with room `house-kitchen`, and names a Blender skin replaces later.
 
@@ -277,9 +279,9 @@ Builds the production house, room by room, as primitive geometry that functions 
 |---|---|---|---|---|
 | West hall | `house-hall-west` | `HallWest` | -23.4 to -10.868 | 1.4 to 3.8 |
 | Pool hall | `house-hall-pool` | `HallPool` | -23.4 to -21.0 | 3.8 to 13.6 |
-| Pool | `house-pool` | `Pool` | -31.0 to -19.0 | 13.8 to 26.4 |
-| Garage | `house-garage` | `Garage` | -43.0 to -30.68 | -9.144 to 8.5 |
-| Garden (outdoors) | `house-garden` | `Garden` | -51.0 to -31.2 | 8.7 to 29.7 |
+| Pool | `house-pool` | `Pool` | -35.0 to -19.0 | 13.8 to 29.7 |
+| Garage | `house-garage` | `Garage` | -43.0 to -30.68 | -9.144 to 2.5 |
+| Garden (outdoors) | `house-garden` | `Garden` | -51.0 to -35.2 | 2.7 to 29.7 |
 | Game room | `house-game-room` | `GameRoom` | -20.8 to 6.4 | 6.6 to 13.4 |
 | Weight room | `house-gym` | `Gym` | -1.4 to 12.0 | 13.6 to 21.2 |
 | East hall | `house-hall-east` | `HallEast` | 10.868 to 35.1 | 1.6 to 4.2 |
@@ -287,7 +289,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 | North hall | `house-hall-north` | `HallNorth` | 8.2 to 22.9 | 10.8 to 13.4 |
 | Boy's bedroom | `house-kid-boy` | `KidBoy` | 24.2 to 33.3 | 4.4 to 13.4 |
 | Girl's bedroom | `house-kid-girl` | `KidGirl` | 15.4 to 33.3 | 13.6 to 21.0 |
-| Jack and Jill bath | `house-kids-bath` | `KidsBath` | 33.5 to 37.7 | 9.6 to 17.0 |
+| Jack and Jill bath | `house-kids-bath` | `KidsBath` | 33.5 to 39.5 | 9.6 to 21.0 |
 
 3. Wall ownership, so no wall is built twice: walls already built (the Great Room's, the kitchen's west wall, the master suite's) are never rebuilt; a hall owns every wall it shares with a room; between the boy's and the girl's rooms the boy's room owns the wall; the Jack and Jill bath owns its west wall; the weight room owns the wall it shares with the game room; the pool owns its west wall to the garden; the garage owns its north wall to the garden. Halls that meet are open to each other where they meet (the west and pool halls; the east, kids' and north halls).
 4. `RoomPlan` (Editor) holds a room's id, display name, root, interior bounds, ceiling, doors (wall side, center along the wall, casing half width) and open spans (wall side, from, to). `HouseTrim` builds every plan's trim and `RoomAuthoring` from the plan, so rule 3.22 holds for each new room by construction, and `HouseLevel.asset` lists every plan's room.
@@ -298,9 +300,9 @@ Builds the production house, room by room, as primitive geometry that functions 
 | `house-door-west-hall` | `house-great-room` | `house-hall-west` | x -10.768 | z 2.57, blocked by `house-gr-pile-west-hall` |
 | `house-door-east-hall` | `house-great-room` | `house-hall-east` | x 10.768 | z 3.05, blocked by `house-gr-drift-northeast` |
 | `house-door-garage` | `house-kitchen` | `house-garage` | x -30.58 | z -6.0 |
-| `house-door-garden` | `house-garage` | `house-garden` | z 8.6 | x -34.5 |
+| `house-door-garden` | `house-garage` | `house-garden` | z 2.6 | x -39.0 |
 | `house-door-pool` | `house-hall-pool` | `house-pool` | z 13.7 | x -22.2 |
-| `house-door-pool-garden` | `house-pool` | `house-garden` | x -31.1 | z 24.0 |
+| `house-door-pool-garden` | `house-pool` | `house-garden` | x -35.1 | z 24.0 |
 | `house-door-game-room` | `house-hall-pool` | `house-game-room` | x -20.9 | z 11.6 |
 | `house-door-gym` | `house-hall-north` | `house-gym` | z 13.5 | x 9.75 |
 | `house-door-game-gym` | `house-game-room` | `house-gym` | z 13.5 | x 0.4 |
@@ -316,6 +318,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 
 1. A plain three-bay garage. The south wall, on the house's front, holds one closed sectional garage door 18 by 8 ft (5.4864 by 2.4384 m) centered at x -36.84, its top row of panels glazed, solid with an `Environment` collider; it never opens.
 2. `SportsCar`, a low wedge supercar placeholder 4.5 by 2.0 by 1.15 m with wheels, a glass canopy and lights, parked facing the door; storage: a run of metal shelving and cabinets along the west wall, a workbench, and bins; two bikes hung on the north wall. Concrete-gray floor.
+3. The garage is 11.64 m deep (revised 2026-12-31 from 17.6 m, which left it mostly empty); the ground it gave up belongs to the garden.
 
 ### 3.25 The Garden
 
@@ -325,8 +328,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 ### 3.26 The Pool Room
 
 1. An indoor pool room: floor-to-ceiling windows on every wall that is not shared with the house (the north wall, the east wall, the west wall beside its door, and the south wall west of the pool hall).
-2. `Pool`, 8 by 4.5 m of water sunk into the floor, its surface 0.15 m below the deck, 1.2 to 2.7 m deep, with coping. The water is a height-field wave simulation (`PoolWater` in Presentation, a grid of at most 96 by 64 points stepped on the CPU, raindrop-like disturbances and wakes where things enter, the mesh's normals rebuilt each frame) in a transparent water material. An invisible `Environment` box over the water stops the player at the pool's edge.
-3. A diving board at the deep end and a slide into the shallow end; loungers and chairs around the deck; storage bins; a small bar in one corner with stools and backlit shelves of cocktail bottles behind it.
+2. `Pool`, 8 by 4.5 m of water centered in the room at (-27.0, 21.75), with at least 4 m of deck on every side (revised 2026-12-31 so the deck is easy to walk), sunk into the floor, its surface 0.15 m below the deck, 1.2 to 2.7 m deep, with coping. The water is a height-field wave simulation (`PoolWater` in Presentation, a grid of at most 96 by 64 points stepped on the CPU, raindrop-like disturbances and wakes where things enter, the mesh's normals rebuilt each frame) in a transparent water material. An invisible `Environment` box over the water stops the player at the pool's edge.
+3. A diving board at the deep end and a slide into the shallow end, its chute one smooth curve from the platform to the water with no kink and no dip below the deck; loungers and chairs around the deck; storage bins; a small bar in one corner with stools and backlit shelves of cocktail bottles behind it.
 
 ### 3.27 Halls
 
@@ -344,8 +347,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 
 1. Each bedroom holds a full-size bed, nightstands, a dresser, a desk and a closet built against one wall with sliding doors, and windows on its exterior walls.
 2. The boy's room is superhero-themed: a round star shield, a hammer like the dev tool's model, an armored helmet and other hero props placed on shelves, the desk and the walls, with hero posters.
-3. The girl's room is arts-and-crafts themed with color-splash posters, and holds a small studio corner: two easels with canvases, a craft table, a painting station with paint jars and brushes, and yarn baskets and supply shelves.
-4. The Jack and Jill bath is a plain shared bathroom: a double vanity, a tub with shower, a toilet and towel bars.
+3. The girl's room is arts-and-crafts themed with color-splash posters, and holds an expansive studio in its north-west corner (revised 2026-12-31): a continuous run of desks along the west and north walls under and between the windows, wrapping the whole corner, on large colorful rugs, crowded with supplies (paint jars, brushes, paper stacks, markers, yarn, fabric, clay); easels with canvases, a craft table, a painting station, and floor-to-ceiling supply shelves.
+4. The Jack and Jill bath is a plain shared bathroom at full adult size (revised 2026-12-31): a double vanity at least 2.4 m long with two mirrors, a full tub, a separate glass shower, a toilet, a linen cabinet and towel bars.
 
 ## 4. Types
 
@@ -629,6 +632,14 @@ None. The playground does not change; the house is a second consumer of the same
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: With hair off, walk every hall into every room; the pool's water ripples; the dog's bedroom door stays shut.
 
+### HOUSE-19: Revisions to the rest of the house
+
+1. Requires: HOUSE-18.
+2. Build: the revised rows of rule 3.23.2 and 3.23.5; rules 3.24.3, 3.26.2, 3.26.3, 3.30.3, 3.30.4, 3.18.4.9 and 3.14.8; the `UsePrimary` C binding.
+3. Tests: the room fixtures follow the new bounds; the slide's chute never dips below the deck and turns one way only; the wine cellar stands in the kitchen clear of the doorway; pressing C with the tweezers collects as a click does.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: With hair off, walk the pool deck round the pool, the shorter garage and the larger garden; slide's chute reads as one curve; the girl's studio wraps her north-west corner; press C to pinch.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HOUSE-1: `HouseBuilder` builds `House.unity` with `House/GreatRoom` and `House/Entry`, the arched window with its two spandrels and half-disc glass (`Assets/Art/Generated/House/Spandrel.asset`, `ArchGlass.asset`), the closed front doors, the spawn, `HouseLevel.asset` and `HouseBalance.asset`, and adds the scene to the Editor's scene list. The house loads `Grid`, `Wall`, `Door`, `Glass` and `Frame` from `Assets/Art/Placeholder` as they are and wires only the scene's player instance (`PlaygroundBuilder.WirePlayerInstance`), so building the house changes no playground asset. `LevelConfig`'s setters are internal to `Golden.Config`, so `HouseBuilder` writes the level through `SerializedObject`. `PlayerTestSupport.Load(string scene)` loads any scene by name. `HouseShellTests` (7) pass; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 202 of 202, build passes.
@@ -696,3 +707,11 @@ House PlayMode tests 67 of 67 pass in the Editor; batch verify: EditMode 381 of 
 5. The pool's slide falls by its flat path length, so the chute stays above the deck until the coping. The two low north windows of the Great Room face the game room's south wall, and `HouseFireplaceTests` checks sunlight through the two high ones only.
 6. House PlayMode tests 181 of 181 pass in the Editor.
 7. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 394 of 394, build passes.
+
+2026-12-31, HOUSE-19:
+1. The pool room is 16 by 15.9 m with the pool centered at (-27.0, 21.75), 4 m of deck west and east and 5.7 m north and south; its slide is one quarter circle of 2.6 m radius in 24 segments turning 3.75 degrees each, falling at a constant grade to 0.3 m above the water. The exterior ground's hole runs 0.6 m past the basin under the deck.
+2. The garage is 11.64 m deep with 15 downlights, its car 1.25 m from the garage door; the garden fills x -51.0 to -35.2, z 2.7 to 29.7 around its fountain at (-43.1, 16.2), with 16 maze hedges, 6 benches and 9 topiaries.
+3. The Jack and Jill bath is 6.0 by 11.4 m with a 2.6 m double vanity, a 1.8 m tub, a 1.2 m glass shower, a linen cabinet and 12 downlights, and owns the whole east wall of the girl's room; the girl's studio runs desks along her north and west walls on three rugs.
+4. `WineCellar` fills x -15.9 to -10.868, z -4.4 to -0.6096 in the kitchen; its 576 bottles are four generated meshes in `Assets/Art/Generated/House/`. Two kitchen downlights and pictures 3 and 4 moved clear of it.
+5. The house holds 222 lights. House PlayMode tests 186 of 186 pass in the Editor.
+6. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 400 of 400, build passes.

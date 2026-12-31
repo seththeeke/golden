@@ -30,9 +30,9 @@ namespace Golden.Runtime.Tests.House
         {
             ("house-hall-west", -23.4f, -10.868f, 1.4f, 3.8f, false),
             ("house-hall-pool", -23.4f, -21.0f, 3.8f, 13.6f, false),
-            ("house-pool", -31.0f, -19.0f, 13.8f, 26.4f, false),
-            ("house-garage", -43.0f, -30.68f, -9.144f, 8.5f, false),
-            ("house-garden", -51.0f, -31.2f, 8.7f, 29.7f, true),
+            ("house-pool", -35.0f, -19.0f, 13.8f, 29.7f, false),
+            ("house-garage", -43.0f, -30.68f, -9.144f, 2.5f, false),
+            ("house-garden", -51.0f, -35.2f, 2.7f, 29.7f, true),
             ("house-game-room", -20.8f, 6.4f, 6.6f, 13.4f, false),
             ("house-gym", -1.4f, 12.0f, 13.6f, 21.2f, false),
             ("house-hall-east", 10.868f, 35.1f, 1.6f, 4.2f, false),
@@ -40,7 +40,7 @@ namespace Golden.Runtime.Tests.House
             ("house-hall-north", 8.2f, 22.9f, 10.8f, 13.4f, false),
             ("house-kid-boy", 24.2f, 33.3f, 4.4f, 13.4f, false),
             ("house-kid-girl", 15.4f, 33.3f, 13.6f, 21.0f, false),
-            ("house-kids-bath", 33.5f, 37.7f, 9.6f, 17.0f, false),
+            ("house-kids-bath", 33.5f, 39.5f, 9.6f, 21.0f, false),
         };
 
         private PlayerTestSupport _player = new PlayerTestSupport();

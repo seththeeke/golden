@@ -19,6 +19,7 @@ namespace Golden.Runtime.Tests.Collection
         private static Vector3 PileTop => new Vector3(2f, 0.3f, -3f);
 
         private Mouse _mouse = null!;
+        private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
         private HudController _hud = null!;
         private CollectionDriver _driver = null!;
@@ -26,7 +27,7 @@ namespace Golden.Runtime.Tests.Collection
         public override void Setup()
         {
             base.Setup();
-            InputSystem.AddDevice<Keyboard>();
+            _keyboard = InputSystem.AddDevice<Keyboard>();
             _mouse = InputSystem.AddDevice<Mouse>();
             _player = new PlayerTestSupport();
         }
@@ -79,6 +80,24 @@ namespace Golden.Runtime.Tests.Collection
             }
 
             Assert.AreEqual(10, _player.Session.Container.ContentsHair, 1e-9);
+        }
+
+        [UnityTest]
+        public IEnumerator PressingCUsesTheToolAsAClickDoes()
+        {
+            // docs/specs/02-player-controller.md rule 3.1: UsePrimary is the left mouse button or the C key.
+            yield return Load(PileTop);
+            for (var i = 0; i < 3; i++)
+            {
+                Press(_keyboard.cKey);
+                yield return null;
+                Release(_keyboard.cKey);
+                yield return null;
+                Assert.AreEqual(CollectionOutcome.COLLECTED, _driver.LastResult.Outcome, $"press {i}");
+                yield return Wait(0.3f);
+            }
+
+            Assert.AreEqual(6, _player.Session.Container.ContentsHair, 1e-9);
         }
 
         [UnityTest]

@@ -37,7 +37,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
    | `Gameplay` | `Sprint` | Button | Left Shift |
    | `Gameplay` | `Jump` | Button | Space |
    | `Gameplay` | `Interact` | Button | E |
-   | `Gameplay` | `UsePrimary` | Button | Left mouse button |
+   | `Gameplay` | `UsePrimary` | Button | Left mouse button, or the C key (added 2026-12-31) |
    | `Gameplay` | `UseSecondary` | Button | Right mouse button |
    | `Gameplay` | `EquipSlot1` to `EquipSlot8` | Button | Keys 1 to 8 |
    | `Gameplay` | `EquipNext` | Button | Mouse scroll down |

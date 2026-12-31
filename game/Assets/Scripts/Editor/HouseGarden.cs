@@ -13,7 +13,9 @@ namespace Golden.Editor
     /// <summary>
     /// Builds the outdoor walled garden of docs/specs/23-house-graybox.md rule 3.25 under the scene root <c>Garden</c>: the walkable
     /// lawn, the 1.8 m border hedge broken only at the garage and pool doors, the tiered fountain at the center, a maze of 1.2 m
-    /// hedges with paths at least 1.6 m wide from both doors to the fountain, benches and large topiary shrubs. The garden lies
+    /// hedges with paths at least 1.6 m wide from both doors to the fountain, benches and large topiary shrubs. Revised 2026-12-31
+    /// (leg HOUSE-19): the garden takes the ground the shorter garage gave up and runs from the garage's north wall to the pool's
+    /// west wall, so the border also closes the open ground west of the garage and south of the pool. The garden lies
     /// outdoors, so it has no walls, ceiling, trim or lights.
     /// </summary>
     /// <remarks>
@@ -22,13 +24,13 @@ namespace Golden.Editor
     /// </remarks>
     internal static class HouseGarden
     {
-        /// <summary>Rule 3.23.2: the garden's bounds; its doors are the garage's (z 8.6, x -34.5) and the pool's (x -31.1, z 24.0).</summary>
+        /// <summary>Rule 3.23.2: the garden's bounds; its doors are the garage's (z 2.6, x -39.0) and the pool's (x -35.1, z 24.0).</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static readonly RoomPlan Plan = new RoomPlan(
-            "house-garden", "Garden", "Garden", -51.0f, -31.2f, 8.7f, 29.7f, outdoors: true,
+            "house-garden", "Garden", "Garden", -51.0f, -35.2f, 2.7f, 29.7f, outdoors: true,
             doors: new[]
             {
-                new RoomDoorGap(WallSide.SOUTH, -34.5f, HouseSideWalls.CasingHalfWidth),
+                new RoomDoorGap(WallSide.SOUTH, -39.0f, HouseSideWalls.CasingHalfWidth),
                 new RoomDoorGap(WallSide.EAST, 24.0f, HouseSideWalls.CasingHalfWidth),
             });
 
@@ -106,49 +108,58 @@ namespace Golden.Editor
         private const float ConeTipDiameter = 0.2f;
 
         /// <summary>
-        /// Rule 3.25.2: the maze's 1.2 m hedges, 0.6 m deep, as offsets from the garden's center: a square ring around the fountain's
-        /// plaza open to the north and the west, cross hedges closing the east band south of the pool door and the west band north
-        /// of the ring's west gap, and spurs that turn the bands into a winding walk. Every path between them is at least 1.6 m wide.
+        /// Rule 3.25.2: the maze's 1.2 m hedges, 0.6 m deep, as offsets from the garden's center (the border's inner faces stand at
+        /// dx -6.9 and 6.9, dz -12.5 and 12.5): a ring 10 by 12 m around the fountain's plaza open to the north and the west; cross
+        /// hedges that close the east band south of the pool door, the west band north of the ring's west gap, the south ground into
+        /// a lane from the garage door that turns west, and the north ground into a lane from the pool door that turns north; and
+        /// spurs that make the lanes wind. Every path between them is at least 1.6 m wide.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, float Dx0, float Dx1, float Dz0, float Dz1)[] Maze =
         {
-            ("MazeRingSouth", -5.5f, 5.5f, -5.5f, -4.9f),
-            ("MazeRingNorthWest", -5.5f, -1.0f, 4.9f, 5.5f),
-            ("MazeRingNorthEast", 1.0f, 5.5f, 4.9f, 5.5f),
-            ("MazeRingEast", 4.9f, 5.5f, -4.9f, 4.9f),
-            ("MazeRingWestSouth", -5.5f, -4.9f, -4.9f, -1.0f),
-            ("MazeRingWestNorth", -5.5f, -4.9f, 1.0f, 4.9f),
-            ("MazeCrossEast", 5.5f, 8.9f, -2.5f, -1.9f),
-            ("MazeCrossWest", -8.9f, -5.5f, 3.5f, 4.1f),
-            ("MazeSpurSouthRing", 2.8f, 3.4f, -6.6f, -5.5f),
-            ("MazeSpurSouthBorder", -3.7f, -3.1f, -9.5f, -8.4f),
-            ("MazeSpurNorthRing", 3.3f, 3.9f, 5.5f, 6.6f),
-            ("MazeSpurNorthBorder", -3.7f, -3.1f, 8.4f, 9.5f),
-            ("MazeSpurWestBorder", -8.9f, -8.1f, -4.0f, -3.4f),
+            ("MazeRingSouth", -5.0f, 5.0f, -6.0f, -5.4f),
+            ("MazeRingNorthWest", -5.0f, -1.0f, 5.4f, 6.0f),
+            ("MazeRingNorthEast", 1.0f, 5.0f, 5.4f, 6.0f),
+            ("MazeRingEast", 4.4f, 5.0f, -5.4f, 5.4f),
+            ("MazeRingWestSouth", -5.0f, -4.4f, -5.4f, -1.0f),
+            ("MazeRingWestNorth", -5.0f, -4.4f, 1.0f, 5.4f),
+            ("MazeCrossEast", 5.0f, 6.9f, -2.5f, -1.9f),
+            ("MazeCrossWest", -6.9f, -5.0f, 3.5f, 4.1f),
+            ("MazeCrossSouth", -3.0f, 6.9f, -9.5f, -8.9f),
+            ("MazeCrossNorthWest", -5.0f, -1.0f, 8.9f, 9.5f),
+            ("MazeCrossNorthEast", 1.0f, 4.8f, 8.9f, 9.5f),
+            ("MazeSpurNorthLane", 2.4f, 3.0f, 6.0f, 8.9f),
+            ("MazeSpurSouthRing", 2.0f, 2.6f, -7.1f, -6.0f),
+            ("MazeSpurSouthCross", -1.0f, -0.4f, -8.9f, -7.8f),
+            ("MazeSpurSouthBorder", -1.0f, -0.4f, -12.5f, -11.6f),
+            ("MazeSpurNorthBorder", -1.6f, -1.0f, 11.4f, 12.5f),
         };
 
-        /// <summary>Rule 3.25.2: the benches as offsets from the center and their yaw; a bench faces local -z.</summary>
+        /// <summary>Rule 3.25.2: the benches as offsets from the center and their yaw; a bench faces local -z, its back on local +z.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, float Dx, float Dz, float Yaw)[] Benches =
         {
-            ("BenchPlazaSouth", 0f, -4.5f, 180f),
-            ("BenchPlazaEast", 4.55f, 0f, 90f),
-            ("BenchSouthWalk", 0f, -9.1f, 180f),
-            ("BenchNorthWalk", 3.1f, 9.1f, 0f),
-            ("BenchWestNook", -8.5f, 6.8f, -90f),
+            ("BenchPlazaSouth", 0f, -5.05f, 180f),
+            ("BenchPlazaEast", 4.05f, 0f, 90f),
+            ("BenchSouthNook", -2.0f, -8.55f, 180f),
+            ("BenchSouthLane", -3.5f, -12.15f, 180f),
+            ("BenchNorthWalk", -3.5f, 12.15f, 0f),
+            ("BenchWestNook", -6.55f, 7.45f, -90f),
         };
 
         /// <summary>Rule 3.25.2: the topiaries as offsets from the center, ball or cone.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, float Dx, float Dz, bool Cone)[] Topiaries =
         {
-            ("TopiaryPlazaSouthWest", -3.7f, -3.7f, false),
-            ("TopiaryPlazaSouthEast", 3.7f, -3.7f, true),
-            ("TopiaryPlazaNorthWest", -3.7f, 3.7f, true),
-            ("TopiaryPlazaNorthEast", 3.7f, 3.7f, false),
-            ("TopiaryEastBand", 7.6f, -4.4f, true),
-            ("TopiaryNorthWestCorner", -5.9f, 8.4f, false),
+            ("TopiaryPlazaSouthWest", -3.4f, -4.4f, false),
+            ("TopiaryPlazaSouthEast", 3.4f, -4.4f, true),
+            ("TopiaryPlazaNorthWest", -3.4f, 4.4f, true),
+            ("TopiaryPlazaNorthEast", 3.4f, 4.4f, false),
+            ("TopiaryEastBand", 5.95f, -4.4f, true),
+            ("TopiaryNorthWestCorner", -5.9f, 11.6f, false),
+            ("TopiarySouthEastCorner", 5.9f, -11.6f, true),
+            ("TopiaryNorthLane", -3.5f, 7.45f, false),
+            ("TopiaryPoolDoor", 4.0f, 7.45f, true),
         };
 
         private static float CenterX => (Plan.MinX + Plan.MaxX) / 2f;
@@ -481,7 +492,14 @@ namespace Golden.Editor
             return existing != null ? existing : PlaygroundBuilder.LitMaterial(name, PlaygroundBuilder.Hex(rgb));
         }
 
-        /// <summary>The garden's materials: the placeholder greens and light stone, created when missing, and the existing wood and mirror.</summary>
+        /// <summary>The material at <c>Assets/Art/Placeholder/&lt;name&gt;.mat</c>, or <paramref name="fallback"/>'s when it is missing.</summary>
+        private static Material PlaceholderOr(string name, string fallback)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>($"{PlaygroundBuilder.ArtFolder}/{name}.mat");
+            return existing != null ? existing : Placeholder(fallback);
+        }
+
+        /// <summary>The garden's materials: the placeholder greens and light stone, created when missing, the existing wood, and the pool's water or the mirror.</summary>
         private sealed class Palette
         {
             public readonly Material Hedge = Ensure("Hedge", 0x2F5A2A);
@@ -490,8 +508,8 @@ namespace Golden.Editor
             public readonly Material Wood = Placeholder("Wood");
             public readonly Material Trunk = Placeholder("DarkWood");
 
-            /// <summary>The fountain's still water: the mirror's reflective surface reads as calm water.</summary>
-            public readonly Material Water = Placeholder("Mirror");
+            /// <summary>The fountain's still water: the pool's water material when the pool builder has made it, else the mirror's reflective surface.</summary>
+            public readonly Material Water = PlaceholderOr("PoolWater", "Mirror");
         }
     }
 }

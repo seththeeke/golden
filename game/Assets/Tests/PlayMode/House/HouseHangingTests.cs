@@ -35,7 +35,7 @@ namespace Golden.Runtime.Tests.House
             ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.8f, Ceiling, -7.0f), false),
             ("RingChandelier5", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(7.8f, Ceiling, -7.0f), false),
             ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.95f, 0f, 4.6f), true),
-            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-2.8f, 0f, -8.2f), true),
+            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-3.6f, 0f, -7.6f), true),
         };
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
