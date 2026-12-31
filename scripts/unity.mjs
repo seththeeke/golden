@@ -12,8 +12,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./lib/config.mjs";
 
-export const GATES = ["compile", "test:edit", "coverage", "test:play", "build", "verify"];
-export const VERIFY_ORDER = ["compile", "test:edit", "coverage", "test:play", "build"];
+export const GATES = ["compile", "test:edit", "coverage", "test:play", "build", "smoke", "verify"];
+export const VERIFY_ORDER = ["compile", "test:edit", "coverage", "test:play", "build", "smoke"];
+export const SMOKE_SCENARIO = "phase1-loop";
+export const SMOKE_TIMEOUT_MS = 300_000;
+/** The folders whose changes make the development build stale (docs/specs/11-playground.md rule 3.5.1). */
+export const BUILD_INPUTS = ["Assets", "Packages", "ProjectSettings"];
 export const COVERAGE_ASSEMBLIES = ["Golden.Core", "Golden.Config"];
 export const COVERAGE_MINIMUM = 90;
 export const OPEN_EDITOR_MESSAGE = "not run: the Editor has game/ open; run the suite from Window > General > Test Runner";
@@ -33,6 +37,8 @@ export function paths(root) {
     playModeXml: join(out, "playmode.xml"),
     coverage: join(out, "coverage"),
     app: join(root, "game", "Builds", "Development", "Golden.app"),
+    binary: join(root, "game", "Builds", "Development", "Golden.app", "Contents", "MacOS", "Golden"),
+    smokeLog: join(out, "smoke.log"),
   };
 }
 
@@ -57,6 +63,34 @@ export function gateArgs(gate, p) {
     default:
       return null;
   }
+}
+
+/** The player arguments of the smoke gate (rule 3.5.2). */
+export function smokeArgs(p) {
+  return ["-batchmode", "-scenario", SMOKE_SCENARIO, "-quit-on-complete", "-logFile", p.smokeLog];
+}
+
+/** True when the development player is missing or older than the newest file under game/Assets, Packages or ProjectSettings. */
+export function buildStale(fs, p) {
+  if (!fs.existsSync(p.binary)) return true;
+  const built = fs.statSync(p.binary).mtimeMs;
+  return BUILD_INPUTS.some((folder) => listFiles(fs, join(p.project, folder)).some((path) => fs.statSync(path).mtimeMs > built));
+}
+
+/** Runs the development player on the smoke scenario and reads its verdict from the log (rules 3.5.2 and 3.5.3). */
+export function runSmoke({ cli, fs, root, run }) {
+  const p = paths(root);
+  if (buildStale(fs, p)) {
+    const built = runGate("build", { cli, fs, root, run });
+    if (built.code !== EXIT.pass) return { code: built.code, detail: `rebuild failed: ${built.detail}` };
+  }
+  fs.rmSync(p.smokeLog, { force: true });
+  const { exitCode, timedOut } = run(p.binary, smokeArgs(p), { timeoutMs: SMOKE_TIMEOUT_MS });
+  const log = fs.existsSync(p.smokeLog) ? fs.readFileSync(p.smokeLog, "utf8") : "";
+  const line = /\[Scenario\][^\n]*/.exec(log)?.[0]?.trim() ?? "no [Scenario] line in the log";
+  if (timedOut) return { code: EXIT.fail, detail: `killed after ${SMOKE_TIMEOUT_MS / 1000} s; ${line}` };
+  const passed = exitCode === 0 && log.includes(`[Scenario] PASS ${SMOKE_SCENARIO}`);
+  return { code: passed ? EXIT.pass : EXIT.fail, detail: passed ? line : `exit ${exitCode}; ${line}` };
 }
 
 /** Parses a CLI JSON envelope; a missing or broken document yields null. */
@@ -144,7 +178,7 @@ function cliResult(result) {
  * existsSync, readFileSync, readdirSync, statSync, mkdirSync and rmSync.
  * Returns `{ code, detail }` with code 0 pass, 1 fail, 3 not run.
  */
-export function runGate(gate, { cli, fs, root = ROOT }) {
+export function runGate(gate, { cli, fs, root = ROOT, run = realRun }) {
   const p = paths(root);
   if (gate === "coverage") {
     const { ok, detail } = checkCoverage(fs, p);
@@ -161,6 +195,7 @@ export function runGate(gate, { cli, fs, root = ROOT }) {
     return result;
   }
   if (open) return { code: EXIT.notRun, detail: OPEN_EDITOR_MESSAGE };
+  if (gate === "smoke") return runSmoke({ cli, fs, root, run });
   if (gate === "test:edit") fs.rmSync(p.coverage, { recursive: true, force: true });
   const result = cli([...gateArgs(gate, p), ...COMMON]);
   if (gate === "test:edit") return testResult(result, fs, p.editModeXml);
@@ -177,7 +212,7 @@ export function summary(gate, { code, detail }, seconds) {
 }
 
 /** Runs the requested gates and returns the process exit code. */
-export function main(argv, { cli, fs, root = ROOT, out = process.stdout, err = process.stderr, now = () => Date.now() }) {
+export function main(argv, { cli, fs, root = ROOT, run = realRun, out = process.stdout, err = process.stderr, now = () => Date.now() }) {
   const [gate, ...rest] = argv;
   if (!GATES.includes(gate) || rest.length > 0) {
     err.write(`usage: node scripts/unity.mjs <${GATES.join("|")}>\n`);
@@ -185,7 +220,7 @@ export function main(argv, { cli, fs, root = ROOT, out = process.stdout, err = p
   }
   for (const name of gate === "verify" ? VERIFY_ORDER : [gate]) {
     const start = now();
-    const result = runGate(name, { cli, fs, root });
+    const result = runGate(name, { cli, fs, root, run });
     out.write(`${summary(name, result, (now() - start) / 1000)}\n`);
     if (result.code !== EXIT.pass) return result.code;
   }
@@ -198,6 +233,12 @@ export function realCli(args) {
   const local = join(homedir(), ".unity", "bin", "unity");
   const result = spawnSync(existsSync(local) ? local : "unity", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
   return { exitCode: result.status ?? 1, stdout: result.stdout ?? "" };
+}
+
+/** Runs a program to completion, killing it after `timeoutMs`. */
+export function realRun(command, args, { timeoutMs }) {
+  const result = spawnSync(command, args, { stdio: "ignore", timeout: timeoutMs, killSignal: "SIGKILL" });
+  return { exitCode: result.status ?? 1, timedOut: result.error?.code === "ETIMEDOUT" };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

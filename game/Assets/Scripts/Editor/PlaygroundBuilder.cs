@@ -1007,6 +1007,7 @@ namespace Golden.Editor
             SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.ServiceList>(), ("document", document));
             SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.FpsOverlay>(), ("document", document));
             devRoot.AddComponent<Golden.DevTools.Overlays.PresentationToggle>();
+            SetFields(devRoot.AddComponent<Golden.DevTools.Scenarios.ScenarioBoot>(), ("library", AssetDatabase.LoadAssetAtPath<Golden.DevTools.Scenarios.ScenarioLibrary>("Assets/DevTools/Scenarios/ScenarioLibrary.asset")));
             var roots = scene.GetRootGameObjects();
             var player = roots.FirstOrDefault(go => go.name == "Player");
             var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
