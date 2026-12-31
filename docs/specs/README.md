@@ -20,6 +20,8 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `11-playground.md` | `PG` | 1 | Starting clearing, layout, balance profile, scenarios, smoke gate, Phase 1 acceptance | Draft |
 | `12-audio-feedback.md` | `SND` | 1 | Cue framework, a sound for every action, generated placeholder clips | Draft |
 | `13-doors.md` | `DOOR` | 1 | Doors between rooms, hair-blocked doors, the north room | Approved |
+| `14-furniture.md` | `FURN` | 1 | Fixed blocking furniture and hair draped over it | Approved |
+| `15-lighting.md` | `LIGHT` | 1 | A pinned sun through windows, shadow-casting rooms, and fixed indoor lights | Approved |
 
 ## 2. Execution Order
 
@@ -31,10 +33,11 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
 | 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2` |
 | 1c. Doors | `DOOR-1`, `DOOR-2` |
-| 1d. Pause, tools and save | `PLR-3`, `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
-| 1e. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
+| 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `LIGHT-1`, `LIGHT-2` |
+| 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
+| 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 
-Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable. Phase 1c adds doors and the north room. Phase 1d adds pause, the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them.
 
 ## 3. Planned Specs
 
@@ -42,15 +45,15 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `14-equipment-tiers.md` | 2 | The final tool list on the click and hold primitives, with distinct behaviors (lint roller, broom, long-range attraction, multi-pile extraction, black hole pull), secondary use, special abilities |
-| `15-container-tiers.md` | 2 | All six containers, including effectively unlimited dimensional storage, and a container model in view |
-| `16-rooms-and-unlocks.md` | 2 | Room thresholds and an acyclic unlock graph on the Phase 1 doors and hair blocking |
-| `17-timers-and-speedruns.md` | 2 | Campaign, session and speed-run timers, milestones, eligibility, separate speed-run saves |
-| `18-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |
-| `19-menus-and-settings.md` | 2 | Main menu, continue and new game, pause menu, settings (audio, sensitivity, graphics, resolution, key rebinding) |
-| `20-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
-| `21-house-graybox.md` | 3 | The production house as primitive geometry with its rooms, zones, unlock path, and `HouseBalance` |
-| `22-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions; adds `art-source/` |
+| `16-equipment-tiers.md` | 2 | The final tool list on the click and hold primitives, with distinct behaviors (lint roller, broom, long-range attraction, multi-pile extraction, black hole pull), secondary use, special abilities |
+| `17-container-tiers.md` | 2 | All six containers, including effectively unlimited dimensional storage, and a container model in view |
+| `18-rooms-and-unlocks.md` | 2 | Room thresholds and an acyclic unlock graph on the Phase 1 doors and hair blocking |
+| `19-timers-and-speedruns.md` | 2 | Campaign, session and speed-run timers, milestones, eligibility, separate speed-run saves |
+| `20-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |
+| `21-menus-and-settings.md` | 2 | Main menu, continue and new game, settings on the Phase 1 pause menu (audio, sensitivity, graphics, resolution, key rebinding) |
+| `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
+| `23-house-graybox.md` | 3 | The production house as primitive geometry with its rooms, zones, unlock path, and `HouseBalance` |
+| `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions; adds `art-source/` |
 | `30-golden-retriever.md` | 4 | Model, rig, animation, expressions, appearances, barks |
 | `40-final-boss.md` | 5 | The Ultimate Shedder: five phases on the collection framework, victory sequence |
 | `50-presentation-polish.md` | 6 | Art direction, lighting, materials, VFX, equipment models, UI styling |

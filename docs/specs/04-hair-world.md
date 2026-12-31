@@ -280,7 +280,7 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 | `pg-pile-05` | `PILE` | (-2, 0, 6) | 2.0 m | 300 |
 
 1. The piles sit north of the spawn point (0, 0, -8), clear of the test features at x = 13 and of each other.
-2. The five piles hold 590 hair. `DOOR-2` adds `pg-pile-06` to `pg-pile-09` (`docs/specs/13-doors.md` section 5), for 1,120 in all.
+2. The five piles hold 590 hair. `DOOR-2` adds `pg-pile-06` to `pg-pile-09` (`docs/specs/13-doors.md` section 5), for 1,120 in all; `FURN-2` adds three drape zones (`docs/specs/14-furniture.md` section 5), for 1,270.
 
 ## 8. Tests
 

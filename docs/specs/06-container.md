@@ -19,7 +19,7 @@ Builds the one container the player carries: a capacity in hair, contents filled
 1. `CTR-1`: container definitions, state, `ContainerSystem`, config and the `SmallBag` asset.
 2. `CTR-2`: `ContainerMessages`.
 3. `CTR-3`: the `LaundrySack` asset.
-3. Out of scope: a container model in view (`15-container-tiers.md`, Phase 2), the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
+3. Out of scope: a container model in view (`17-container-tiers.md`, Phase 2), the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
 
 ## 3. Rules
 

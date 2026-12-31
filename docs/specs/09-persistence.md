@@ -106,7 +106,7 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 ### 3.7 Shell
 
 1. `GameRoot` step 3 becomes: create `FileSaveStorage`, call `SaveLoader.Load`, and use its state. After step 4 it publishes `GameLoaded(slot, outcome)` and, for `RESTORED_BACKUP` and `NEW_AFTER_CORRUPTION`, shows `GameText.SaveRestored` (`Your last save could not be read. Restored the previous save.`) or `GameText.SaveReset` (`Your save could not be read. Started a new game. The damaged file was kept.`) through `ShowMessage`.
-2. `SaveLifecycle` calls `Flush()` in `LateUpdate`; `RequestSave(PAUSE)` on `PauseController.Paused`; `SaveNow(FOCUS_LOST)` on `OnApplicationFocus(false)`; `SaveNow(QUIT)` on `OnApplicationQuit`.
+2. `SaveLifecycle` calls `Flush()` in `LateUpdate`; `RequestSave(PAUSE)` on `PauseController.Paused`; `SaveNow(QUIT)` on `PauseController.Exiting`; `SaveNow(FOCUS_LOST)` on `OnApplicationFocus(false)`; `SaveNow(QUIT)` on `OnApplicationQuit`.
 3. On `SaveFailed`, `SaveLifecycle` shows `GameText.SaveFailed` (`Could not save progress.`), at most once per 60 s.
 4. `GameServices` gains the storage; services in `GameRoot` step 1 use `FileSaveStorage`.
 

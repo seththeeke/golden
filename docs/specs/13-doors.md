@@ -21,7 +21,7 @@ Builds doors between rooms: a door the player opens with E, which then stays ope
 
 1. `DOOR-1`: `DoorId`, `DoorDefinition`, `LevelDefinition.Doors`, `GameState.OpenDoors`, `DoorSystem`, `DoorOpened`, `DoorRefusal`, the validator's door rules, and `TestDefinitions` doors.
 2. `DOOR-2`: the north room, the doorways, two doors and four piles in the playground; `DoorAuthoring`, `DoorRegistry`, `DoorStation`, `DoorView`, `Door.mat`; the `DOOR_OPEN` cue.
-3. Out of scope: saving open doors (`docs/specs/09-persistence.md` `SAVE-1` adds `openDoors` to save v1), the developer panel's door command (`docs/specs/10-hud-and-devtools.md` `HUD-2`), room cleanliness thresholds and the unlock graph (`16-rooms-and-unlocks.md`, Phase 2).
+3. Out of scope: saving open doors (`docs/specs/09-persistence.md` `SAVE-1` adds `openDoors` to save v1), the developer panel's door command (`docs/specs/10-hud-and-devtools.md` `HUD-2`), room cleanliness thresholds and the unlock graph (`18-rooms-and-unlocks.md`, Phase 2).
 
 ## 3. Rules
 

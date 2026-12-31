@@ -86,6 +86,14 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 1. The game's title in builds, windows and the Unity product name is Golden until the owner renames it.
 2. Keyboard and mouse are the only input devices. Gamepad support is a later spec if wanted.
 3. The player cannot crouch.
+4. The arrow keys look around as well as the mouse.
+5. Esc opens the pause menu: Resume, Help (the controls) and Save and Exit.
+
+### Lighting
+
+1. The sun is pinned at one place in the sky and lights rooms through their windows, casting shadows.
+2. Indoor lights are recessed downlights, ceiling fixtures (a fan light and a chandelier) and lamps.
+3. Lighting is fixed when the game starts; no light turns on, off or changes.
 
 ### Hair and Movement
 
@@ -95,6 +103,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 4. Cleanliness is measured by amount of hair removed, so a big pile counts more than a small one.
 5. Doors join rooms. The player opens a door by looking at it and pressing E; an open door stays open for the rest of the game, and its state is saved.
 6. A hair pile in front of a door holds it shut, showing `Blocked by hair`, until the pile stops blocking. A door slides into the wall when it opens.
+7. Furniture is fixed in place and blocks the player. Hair can lie on furniture as a fur layer over its top and edges; it is collected like a pile and never blocks, because the furniture already does.
 
 ### Equipment
 
