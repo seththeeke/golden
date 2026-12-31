@@ -1,15 +1,19 @@
 using System;
 using System.Numerics;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Containers;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
+using Golden.Core.Market;
+using Golden.Core.Market.Offers;
 using Golden.Core.Services;
 using Golden.Core.Services.Fakes;
 using Golden.Core.Session;
 using Golden.Core.State;
+using Golden.Core.Stats;
 
 namespace Golden.Core.Testing
 {
@@ -28,9 +32,10 @@ namespace Golden.Core.Testing
             GroundAccelerationMetersPerSecond2: 40,
             AirControl: 0.3,
             InteractDistanceMeters: 2.5,
-            LookSensitivityDegreesPerCount: 0.1064,
+            LookSensitivityDegreesPerCount: 0.2128,
             StrideMeters: 1.6,
-            CoyoteTimeSeconds: 0.1);
+            CoyoteTimeSeconds: 0.1,
+            KeyLookDegreesPerSecond: 120);
 
         /// <summary>The room "room-a", "Room A".</summary>
         public static RoomDefinition Room() => new RoomDefinition(new RoomId("room-a"), "Room A");
@@ -51,7 +56,31 @@ namespace Golden.Core.Testing
             Rooms(Room()),
             Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5)),
             new EquipmentId("tweezers"),
-            new ContainerId("small-bag"));
+            new ContainerId("small-bag"),
+            Doors());
+
+        /// <summary>A door catalog.</summary>
+        public static Catalog<DoorId, DoorDefinition> Doors(params DoorDefinition[] doors) => new Catalog<DoorId, DoorDefinition>(doors, door => door.Id);
+
+        /// <summary>The room "north-room", which the doors of <see cref="DoorLevel"/> lead to.</summary>
+        public static RoomDefinition NorthRoom() => new RoomDefinition(new RoomId("north-room"), "North Room");
+
+        /// <summary>"pg-door-west", "West Door", "room-a" to "north-room", never blocked.</summary>
+        public static DoorDefinition WestDoor() => new DoorDefinition(new DoorId("pg-door-west"), "West Door", new RoomId("room-a"), new RoomId("north-room"), null);
+
+        /// <summary>"pg-door-east", "East Door", "room-a" to "north-room", blocked by "pg-pile-06".</summary>
+        public static DoorDefinition EastDoor() => new DoorDefinition(new DoorId("pg-door-east"), "East Door", new RoomId("room-a"), new RoomId("north-room"), new ZoneId("pg-pile-06"));
+
+        /// <summary><see cref="Level"/> with <see cref="NorthRoom"/>, the zone "pg-pile-06" (150 hair in "room-a" at x 6, z 9) and both doors.</summary>
+        public static LevelDefinition DoorLevel() => Level() with
+        {
+            Rooms = Rooms(Room(), NorthRoom()),
+            Zones = Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5), Zone("pg-pile-06", 150, 6, 9)),
+            Doors = Doors(WestDoor(), EastDoor()),
+        };
+
+        /// <summary><see cref="Game"/> on <see cref="DoorLevel"/>.</summary>
+        public static GameDefinition DoorGame() => Game() with { Level = DoorLevel() };
 
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);
@@ -60,9 +89,9 @@ namespace Golden.Core.Testing
         public static EquipmentDefinition Tweezers() => new EquipmentDefinition(
             new EquipmentId("tweezers"), "Tweezers", "Plucks a few hairs per click.", 1, Targeting.TARGETED, Activation.CLICK, 2, 0, 3.0, 0, 0.25);
 
-        /// <summary>Tier 2, area, click: 6 per use, 2.0 m, radius 1.2 m, 0.6 s cooldown.</summary>
-        public static EquipmentDefinition Broom() => new EquipmentDefinition(
-            new EquipmentId("broom"), "Broom", "Sweeps an area per swing.", 2, Targeting.AREA, Activation.CLICK, 6, 0, 2.0, 1.2, 0.6);
+        /// <summary>Tier 2, area, click: 6 per use, 3.0 m, radius 0.5 m, 0.4 s cooldown.</summary>
+        public static EquipmentDefinition LintRoller() => new EquipmentDefinition(
+            new EquipmentId("lint-roller"), "Lint Roller", "Rolls up hair from every pile under it.", 2, Targeting.AREA, Activation.CLICK, 6, 0, 3.0, 0.5, 0.4);
 
         /// <summary>Tier 3, targeted, hold: 30 per second, 2.5 m.</summary>
         public static EquipmentDefinition HandheldVacuum() => new EquipmentDefinition(
@@ -92,12 +121,51 @@ namespace Golden.Core.Testing
         /// <summary>10 hair per coin, starting at 0 coins.</summary>
         public static EconomyDefinition Economy() => new EconomyDefinition(10, 0m, "coins");
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers and <see cref="Economy"/>.</summary>
+        /// <summary>A market catalog.</summary>
+        public static Catalog<CatalogItemId, IMarketOffer> Market(params IMarketOffer[] offers) =>
+            new Catalog<CatalogItemId, IMarketOffer>(offers, offer => offer.Common.Id);
+
+        /// <summary>Common offer values with no prerequisite.</summary>
+        public static OfferCommon Common(string id, string name, string description, string category, int order, params decimal[] costs) =>
+            new OfferCommon(new CatalogItemId(id), name, description, category, order, costs, Array.Empty<Prerequisite>());
+
+        /// <summary>"lint-roller": grants <see cref="LintRoller"/> for 1 coin, Utensils, order 1.</summary>
+        public static EquipmentOffer BuyLintRoller() => new EquipmentOffer(
+            Common("lint-roller", "Lint Roller", "Rolls up hair from every pile under it.", "Utensils", 1, 1m),
+            new EquipmentId("lint-roller"));
+
+        /// <summary>"laundry-sack": grants <see cref="LaundrySack"/> for 1 coin, Bags, order 2.</summary>
+        public static ContainerOffer BuyLaundrySack() => new ContainerOffer(
+            Common("laundry-sack", "Laundry Sack", "A bigger bag: holds 500 hair.", "Bags", 2, 1m),
+            new ContainerId("laundry-sack"));
+
+        /// <summary>"comfy-slippers": +10% move speed per level, three levels of 1 coin, Upgrades, order 3.</summary>
+        public static StatUpgradeOffer ComfySlippers() => new StatUpgradeOffer(
+            Common("comfy-slippers", "Comfy Slippers", "Walk faster.", "Upgrades", 3, 1m, 1m, 1m),
+            "Move speed", new[] { new StatModifier(StatId.MOVE_SPEED, ModifierKind.PERCENT, 0.10) }, null);
+
+        /// <summary>"long-reach": +20% collection range per level, three levels of 1 coin, Upgrades, order 4.</summary>
+        public static StatUpgradeOffer LongReach() => new StatUpgradeOffer(
+            Common("long-reach", "Long Reach", "Collect from farther away.", "Upgrades", 4, 1m, 1m, 1m),
+            "Reach", new[] { new StatModifier(StatId.COLLECTION_RANGE, ModifierKind.PERCENT, 0.20) }, null);
+
+        /// <summary>"wide-sweep": +25% collection radius per level, three levels of 1 coin, Upgrades, order 5.</summary>
+        public static StatUpgradeOffer WideSweep() => new StatUpgradeOffer(
+            Common("wide-sweep", "Wide Sweep", "Area tools such as the lint roller cover more ground.", "Upgrades", 5, 1m, 1m, 1m),
+            "Area", new[] { new StatModifier(StatId.COLLECTION_RADIUS, ModifierKind.PERCENT, 0.25) }, null);
+
+        /// <summary>"bigger-tweezers": +2 flat collection rate while tweezers are equipped, one level of 1 coin, Upgrades, order 6. Not in the playground.</summary>
+        public static StatUpgradeOffer BiggerTweezers() => new StatUpgradeOffer(
+            Common("bigger-tweezers", "Bigger Tweezers", "Each pinch takes more hair.", "Upgrades", 6, 1m),
+            "Hair per pinch", new[] { new StatModifier(StatId.COLLECTION_RATE, ModifierKind.FLAT, 2) }, new EquipmentId("tweezers"));
+
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers, <see cref="Economy"/> and the five playground offers.</summary>
         public static GameDefinition Game() => new GameDefinition(
             Level(), Player(), HairWorld(),
-            Equipment(Tweezers(), Broom(), HandheldVacuum(), BackpackVacuum()),
+            Equipment(Tweezers(), LintRoller(), HandheldVacuum(), BackpackVacuum()),
             Containers(SmallBag(), LaundrySack()), ContainerRules(),
-            Economy());
+            Economy(),
+            Market(BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()));
 
         /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
         public static GameServices Services(RecordingGameLog? log = null) =>

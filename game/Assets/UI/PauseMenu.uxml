@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="PauseMenu.uss" />
+    <ui:VisualElement name="pause-screen" class="pause-screen">
+        <ui:VisualElement name="pause-main" class="pause-page">
+            <ui:Label name="title" class="pause-text pause-title" />
+            <ui:Button name="resume" class="pause-button" />
+            <ui:Button name="help" class="pause-button" />
+            <ui:Button name="save-and-exit" class="pause-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="pause-help" class="pause-page">
+            <ui:Label name="help-title" class="pause-text pause-title" />
+            <ui:VisualElement name="help-lines" class="pause-help-lines" />
+            <ui:Button name="back" class="pause-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,3 +1,4 @@
+using Golden.Core.Doors;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 
@@ -11,8 +12,10 @@ namespace Golden.Core.Definitions
     /// <param name="Zones">The level's hair zones.</param>
     /// <param name="StartingEquipmentId">The tool a new game owns and equips.</param>
     /// <param name="StartingContainerId">The container a new game carries, empty.</param>
+    /// <param name="Doors">The level's doors (docs/specs/13-doors.md).</param>
     public sealed record LevelDefinition(
         LevelId Id, string DisplayName, string SaveSlot,
         Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones,
-        EquipmentId StartingEquipmentId, ContainerId StartingContainerId);
+        EquipmentId StartingEquipmentId, ContainerId StartingContainerId,
+        Catalog<DoorId, DoorDefinition> Doors);
 }

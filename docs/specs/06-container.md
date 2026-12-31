@@ -19,7 +19,7 @@ Builds the one container the player carries: a capacity in hair, contents filled
 1. `CTR-1`: container definitions, state, `ContainerSystem`, config and the `SmallBag` asset.
 2. `CTR-2`: `ContainerMessages`.
 3. `CTR-3`: the `LaundrySack` asset.
-3. Out of scope: a container model in view (`14-container-tiers.md`, Phase 2), the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
+3. Out of scope: a container model in view (`17-container-tiers.md`, Phase 2), the HUD container bar (`docs/specs/10-hud-and-devtools.md`), buying containers (`docs/specs/08-pantry-and-upgrades.md`), depositing (`docs/specs/07-economy-and-disposal.md`).
 
 ## 3. Rules
 
@@ -173,3 +173,4 @@ No new objects.
 
 1. 2026-12-30, CTR-1: Sections 4.1 and 4.2, the `SmallBag` asset, `PlaygroundBalance.containers` and `containerWarningThresholds`, and `PlaygroundLevel.startingContainer`. `ContainerChanged` publishes before any `ContainerThresholdReached` of the same change. Validator paths: `Container.<id>.CapacityHair` `must be finite and above 0`, `Container.<id>.Tier` `must be 1 or more`, `Container.<id>.DisplayName` `is empty`, `ContainerRules.WarningThresholds[i]` `must be within 0 (exclusive) and 1 and above the previous`, `Level.StartingContainerId` `unknown container <id>`. 216 EditMode tests pass in the Editor.
 2. 2026-12-30, CTR-2: Section 4.3 following rule 10. `PlaygroundBuilder.WirePlayer` adds `ContainerMessages` to the `Player.prefab` root, and the scene instance points `hud` at the playground `Hud`. `GameText.ContainerWarning` came with `HUD-1`. The 3 `ContainerFeedbackTests` pass in the Editor.
+3. 2026-12-30, CTR-3: The `LaundrySack` asset (`laundry-sack`, tier 2, 500 hair) in `PlaygroundBalance.containers`; `CommittedConfigTests.PlaygroundOffersTheLaundrySack` passes.

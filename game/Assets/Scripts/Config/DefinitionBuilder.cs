@@ -1,22 +1,28 @@
+using System;
 using System.Collections.Generic;
 using Golden.Core.Containers;
-using System;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
+using Golden.Core.Market;
 
 namespace Golden.Config
 {
     /// <summary>Converts configuration assets into a <see cref="GameDefinition"/>.</summary>
     public static class DefinitionBuilder
     {
-        /// <summary>Converts <paramref name="level"/> and its balance profile with no zones.</summary>
-        public static GameDefinition Build(LevelConfig level) => Build(level, new List<HairZoneDefinition>());
+        /// <summary>Converts <paramref name="level"/> and its balance profile with no zones and no doors.</summary>
+        public static GameDefinition Build(LevelConfig level) => Build(level, new List<HairZoneDefinition>(), new List<DoorDefinition>());
 
-        /// <summary>Converts <paramref name="level"/>, its balance profile and <paramref name="sceneZones"/>; collects every problem, then throws one <see cref="ConfigException"/>.</summary>
-        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones)
+        /// <summary>Converts <paramref name="level"/>, its balance profile and <paramref name="sceneZones"/> with no doors.</summary>
+        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones) =>
+            Build(level, sceneZones, new List<DoorDefinition>());
+
+        /// <summary>Converts <paramref name="level"/>, its balance profile, <paramref name="sceneZones"/> and <paramref name="sceneDoors"/>; collects every problem, then throws one <see cref="ConfigException"/>.</summary>
+        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones, IReadOnlyList<DoorDefinition> sceneDoors)
         {
             var problems = new List<ConfigProblem>();
             if (!IdFormat.IsValid(level.LevelId))
@@ -62,6 +68,20 @@ namespace Golden.Config
                 }
             }
 
+            var doors = new List<DoorDefinition>();
+            var doorIds = new HashSet<DoorId>();
+            foreach (var door in sceneDoors)
+            {
+                if (doorIds.Add(door.Id))
+                {
+                    doors.Add(door);
+                }
+                else
+                {
+                    problems.Add(new ConfigProblem($"{level.name}.doors", $"duplicate door id {door.Id}"));
+                }
+            }
+
             if (level.StartingEquipment == null)
             {
                 problems.Add(new ConfigProblem($"{level.name}.startingEquipment", "is not set"));
@@ -79,6 +99,7 @@ namespace Golden.Config
             var containers = new List<ContainerDefinition>();
             var thresholds = new List<double>();
             EconomyConfig? economy = null;
+            var offers = new List<IMarketOffer>();
             if (balance == null)
             {
                 problems.Add(new ConfigProblem($"{level.name}.balanceProfile", "is not set"));
@@ -153,6 +174,33 @@ namespace Golden.Config
                 {
                     thresholds.Add(Exact.Of(threshold));
                 }
+
+                var offerIds = new HashSet<string>();
+                for (var i = 0; i < balance.Market.Count; i++)
+                {
+                    var config = balance.Market[i];
+                    var path = $"{balance.name}.market[{i}]";
+                    if (config == null)
+                    {
+                        problems.Add(new ConfigProblem(path, "is not set"));
+                        continue;
+                    }
+
+                    var offer = config.ToOffer(path, problems);
+                    if (offer == null)
+                    {
+                        continue;
+                    }
+
+                    if (offerIds.Add(config.OfferId))
+                    {
+                        offers.Add(offer);
+                    }
+                    else
+                    {
+                        problems.Add(new ConfigProblem(path, $"duplicate id {config.OfferId}"));
+                    }
+                }
             }
 
             var starting = level.StartingEquipment;
@@ -177,13 +225,15 @@ namespace Golden.Config
                 new Catalog<RoomId, RoomDefinition>(rooms, room => room.Id),
                 new Catalog<ZoneId, HairZoneDefinition>(zones, zone => zone.Id),
                 new EquipmentId(starting!.EquipmentId),
-                new ContainerId(startingContainer!.ContainerId));
+                new ContainerId(startingContainer!.ContainerId),
+                new Catalog<DoorId, DoorDefinition>(doors, door => door.Id));
             return new GameDefinition(
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),
                 new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id),
                 new ContainerRules(thresholds),
-                new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName));
+                new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName),
+                new Catalog<CatalogItemId, IMarketOffer>(offers, item => item.Common.Id));
         }
     }
 }

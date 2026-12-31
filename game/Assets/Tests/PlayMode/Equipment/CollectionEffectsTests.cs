@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Equipment
 {
-    /// <summary>docs/specs/05-collection-and-equipment.md section 8: the held tool and its effects (the COL-4 cases); docs/specs/22-art-pipeline.md section 8: the hands and tweezers models.</summary>
+    /// <summary>docs/specs/05-collection-and-equipment.md section 8: the held tool and its effects (the COL-4 cases); docs/specs/25-art-pipeline.md section 8: the hands and tweezers models.</summary>
     public sealed class CollectionEffectsTests
     {
         private const string PresentationAssembly = "Golden.Presentation";

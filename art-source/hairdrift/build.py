@@ -1,4 +1,4 @@
-"""Builds the HairDrift hair pile model, shown for more than 250 hair: a towering fluffy drift with three lobes (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairDrift hair pile model, shown for more than 250 hair: a towering fluffy drift with three lobes (docs/specs/25-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairdrift/build.py [-- --preview <png>]
 Writes art-source/hairdrift/HairDrift.blend and game/Assets/Art/Models/HairDrift/HairDrift.fbx.

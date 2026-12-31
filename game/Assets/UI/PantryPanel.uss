@@ -1,0 +1,165 @@
+/* The pantry panel of docs/specs/08-pantry-and-upgrades.md section 4.5. */
+
+.pantry-screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.pantry {
+    display: none;
+    width: 760px;
+    height: 520px;
+    flex-direction: column;
+    background-color: rgba(32, 32, 32, 0.95);
+    border-radius: 4px;
+    padding: 16px 20px;
+}
+
+.pantry-text {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 0.15px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.pantry-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 10px;
+}
+
+.pantry-title {
+    font-size: 26px;
+}
+
+.pantry-balance {
+    -unity-text-align: middle-right;
+}
+
+.pantry-tabs {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.pantry-tab-list {
+    flex-direction: row;
+}
+
+.pantry-tab {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(58, 58, 58);
+    border-width: 0;
+    border-radius: 4px;
+    padding: 6px 14px;
+    margin: 0 8px 0 0;
+}
+
+.pantry-tab:hover {
+    background-color: rgb(80, 80, 80);
+}
+
+.pantry-tab--selected {
+    background-color: rgb(110, 110, 110);
+}
+
+.pantry-rows {
+    flex-grow: 1;
+    border-top-width: 1px;
+    border-top-color: rgb(68, 68, 68);
+}
+
+.pantry-row-list {
+    flex-direction: column;
+}
+
+.pantry-row {
+    flex-direction: column;
+    padding: 10px 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(68, 68, 68);
+}
+
+.pantry-row-main {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pantry-row-info {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.pantry-row-side {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.pantry-row-name {
+    margin-bottom: 2px;
+}
+
+.pantry-row-description {
+    color: rgb(220, 220, 220);
+}
+
+.pantry-row-detail {
+    color: rgb(220, 220, 220);
+}
+
+.pantry-row-status {
+    color: rgb(255, 179, 0);
+}
+
+.pantry-row-price {
+    margin-bottom: 4px;
+}
+
+.pantry-buy {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(58, 125, 68);
+    border-width: 0;
+    border-radius: 4px;
+    padding: 4px 18px;
+    margin: 0;
+}
+
+.pantry-buy:hover {
+    background-color: rgb(72, 150, 84);
+}
+
+.pantry-buy:disabled {
+    background-color: rgb(70, 70, 70);
+    color: rgb(158, 158, 158);
+}
+
+.pantry-row-failure {
+    color: rgb(229, 57, 53);
+    margin-top: 4px;
+}
+
+.pantry-footer {
+    flex-shrink: 0;
+    font-size: 16px;
+    color: rgb(158, 158, 158);
+    margin-top: 8px;
+    -unity-text-align: middle-center;
+}

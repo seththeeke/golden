@@ -11,7 +11,8 @@ namespace Golden.Core.Tests.Containers
     {
         private static string[] Problems(GameDefinition game) => ConfigValidator.Validate(game).Select(p => p.Path + ": " + p.Message).ToArray();
 
-        private static GameDefinition With(ContainerDefinition bag) => TestDefinitions.Game() with { Containers = TestDefinitions.Containers(bag) };
+        private static GameDefinition With(ContainerDefinition bag) =>
+            TestDefinitions.Game() with { Containers = TestDefinitions.Containers(bag), Market = TestDefinitions.Market() };
 
         [TestCase(0.0)]
         [TestCase(double.NaN)]

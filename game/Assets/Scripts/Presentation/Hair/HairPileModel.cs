@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>One hair pile model and the most hair it shows (docs/specs/22-art-pipeline.md section 4.4).</summary>
+    /// <summary>One hair pile model and the most hair it shows (docs/specs/25-art-pipeline.md section 4.4).</summary>
     [Serializable]
     public sealed class HairPileModel
     {

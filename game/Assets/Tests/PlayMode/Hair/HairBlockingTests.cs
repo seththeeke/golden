@@ -103,10 +103,10 @@ namespace Golden.Runtime.Tests.Hair
             yield return _player.Settle(_bigCenter);
             _player.Session.Hair.DevRefillAll();
             yield return PlayerTestSupport.Hold(0.2f, _ => { });
-            Assert.IsFalse(zone.BlockerCollider.enabled);
+            Assert.IsFalse(zone.BlockerCollider!.enabled);
             _player.Motor.Teleport(new Vector3(-2f, 0f, 2f));
             yield return PlayerTestSupport.Hold(0.2f, _ => { });
-            Assert.IsTrue(zone.BlockerCollider.enabled);
+            Assert.IsTrue(zone.BlockerCollider!.enabled);
         }
 
         private void HairZoneAuthoringFor(Golden.Runtime.Hair.HairZoneRegistry registry, out Golden.Runtime.Hair.HairZoneAuthoring zone)

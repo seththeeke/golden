@@ -76,7 +76,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 3. The production house is a separate level that consumes the same simulation, configuration types and shell components as the playground. It adds data and art, never new gameplay code paths.
 4. Gameplay is independent of presentation. Art, audio, VFX and UI styling are layers added on top of a stable simulation and can change without changing a gameplay rule.
 5. The roadmap phases of `docs/initial-spec.md` section 18 hold, with the playground loop as Phase 1 and progression systems also built in the playground in Phase 2.
-6. An art track runs beside the phases on its own machine: Blender models in `art-source/` replace primitive placeholders one model at a time, through `Golden.Presentation` and art assets only, following `docs/specs/22-art-pipeline.md`. A model never changes a gameplay rule, a configuration value or a simulation type.
+6. An art track runs beside the phases on its own machine: Blender models in `art-source/` replace primitive placeholders one model at a time, through `Golden.Presentation` and art assets only, following `docs/specs/25-art-pipeline.md`. A model never changes a gameplay rule, a configuration value or a simulation type.
 7. Every model is independent: its own Blender file, build script, FBX and materials, so a change touches one model.
 
 ### Owner
@@ -88,6 +88,14 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 1. The game's title in builds, windows and the Unity product name is Golden until the owner renames it.
 2. Keyboard and mouse are the only input devices. Gamepad support is a later spec if wanted.
 3. The player cannot crouch.
+4. The arrow keys look around as well as the mouse.
+5. Esc opens the pause menu: Resume, Help (the controls) and Save and Exit.
+
+### Lighting
+
+1. The sun is pinned at one place in the sky and lights rooms through their windows, casting shadows.
+2. Indoor lights are recessed downlights, ceiling fixtures (a fan light and a chandelier) and lamps.
+3. Lighting is fixed when the game starts; no light turns on, off or changes.
 
 ### Hair and Movement
 
@@ -95,13 +103,19 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 2. A hair area stops blocking when its remaining hair drops below a configured fraction of its starting amount (0.10 in the playground). The leftover hair stays to collect.
 3. Blocking hair reaches the ceiling, so jumping never bypasses it.
 4. Cleanliness is measured by amount of hair removed, so a big pile counts more than a small one.
+5. Doors join rooms. The player opens a door by looking at it and pressing E; an open door stays open for the rest of the game, and its state is saved.
+6. A hair pile in front of a door holds it shut, showing `Blocked by hair`, until the pile stops blocking. A door slides into the wall when it opens.
+7. Furniture is fixed in place and blocks the player. Hair can lie on furniture as a fur layer over its top and edges; it is collected like a pile and never blocks, because the furniture already does.
 
 ### Equipment
 
 1. Every tool is built from two primitives: targeting (one pile or an area) and activation (one use per click with a cooldown, or continuous while held).
-2. Tweezers collect one pluck per click. Other click tools, such as a broom, use the same primitive.
+2. Tweezers collect one pluck per click. Other click tools, such as the lint roller, use the same primitive.
 3. The right mouse button does nothing in Phase 1. Secondary actions are designed in the Phase 2 equipment spec.
 4. The container's fill never changes movement speed.
+5. A tool always performs its motion when used, on a pile or not; it collects only when the crosshair is filled.
+6. The lint roller is the tier 2 tool: an area tool used per click whose hair visibly builds up on the roll.
+7. Upgrades apply to every tool or to one named tool. Each tool's attributes (amount per use, reach, area) can be upgraded separately, for example `Bigger Tweezers` taking 4 hair per pinch instead of 2.
 
 ### Economy
 
@@ -110,6 +124,8 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 3. The game keeps running while the pantry panel is open.
 4. Purchases are permanent; nothing sells back.
 5. The pantry is a cabinet next to the garbage bin, used from outside.
+6. The pantry sells from a market of offers. Each kind of offer is a plug-in with a price per level and an outcome, and a new offer joins the market with no change to the market or the pantry.
+7. Every playground offer costs 1 coin per level, for development.
 
 ### Saves
 
@@ -117,7 +133,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 ### Audio
 
-1. Every player action has a sound through one cue framework: footsteps, jumps and landings, collecting, container warnings, depositing, purchases and rejections, and panels.
+1. Every player action has a sound through one cue framework: footsteps, jumps and landings, every tool use, collecting, container warnings, depositing, purchases and rejections, and panels.
 2. In Phase 1 every tool shares one collection sound; each tool can get its own later by configuration.
 3. Phase 1 sounds are generated placeholders; final audio replaces them in Phase 6.
 

@@ -4,6 +4,7 @@ using System.Numerics;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
+using Golden.Core.Market;
 
 namespace Golden.Core.Definitions
 {
@@ -24,6 +25,8 @@ namespace Golden.Core.Definitions
             ValidateEquipment(definition, problems);
             ValidateContainers(definition, problems);
             ValidateEconomy(definition.Economy, problems);
+            ValidateMarket(definition, problems);
+            ValidateDoors(definition.Level, problems);
             return problems;
         }
 
@@ -43,6 +46,44 @@ namespace Golden.Core.Definitions
             Positive(problems, nameof(player.LookSensitivityDegreesPerCount), player.LookSensitivityDegreesPerCount);
             Positive(problems, nameof(player.StrideMeters), player.StrideMeters);
             Positive(problems, nameof(player.CoyoteTimeSeconds), player.CoyoteTimeSeconds);
+            Positive(problems, nameof(player.KeyLookDegreesPerSecond), player.KeyLookDegreesPerSecond);
+        }
+
+        private static void ValidateDoors(LevelDefinition level, List<ConfigProblem> problems)
+        {
+            foreach (var door in level.Doors.Items)
+            {
+                var path = $"Level.Doors[{door.Id}]";
+                if (string.IsNullOrWhiteSpace(door.DisplayName))
+                {
+                    problems.Add(new ConfigProblem(path, "display name is empty"));
+                }
+
+                foreach (var room in new[] { door.FromRoom, door.ToRoom })
+                {
+                    if (!level.Rooms.TryGet(room, out _))
+                    {
+                        problems.Add(new ConfigProblem(path, $"unknown room {room}"));
+                    }
+                }
+
+                if (door.FromRoom == door.ToRoom)
+                {
+                    problems.Add(new ConfigProblem(path, $"joins room {door.FromRoom} to itself"));
+                }
+
+                if (door.BlockedBy is ZoneId zone)
+                {
+                    if (!level.Zones.TryGet(zone, out var blocking))
+                    {
+                        problems.Add(new ConfigProblem(path, $"unknown zone {zone}"));
+                    }
+                    else if (blocking.RoomId != door.FromRoom)
+                    {
+                        problems.Add(new ConfigProblem(path, $"blocking zone {zone} is not in room {door.FromRoom}"));
+                    }
+                }
+            }
         }
 
         private static void ValidateLevel(LevelDefinition level, List<ConfigProblem> problems)
@@ -198,6 +239,104 @@ namespace Golden.Core.Definitions
             {
                 problems.Add(new ConfigProblem("Economy.CurrencyName", "is empty"));
             }
+        }
+
+        private static void ValidateMarket(GameDefinition definition, List<ConfigProblem> problems)
+        {
+            var offers = definition.Market;
+            foreach (var offer in offers.Items)
+            {
+                var common = offer.Common;
+                var path = $"Market[{common.Id}]";
+                if (string.IsNullOrWhiteSpace(common.DisplayName))
+                {
+                    problems.Add(new ConfigProblem(path, "display name is empty"));
+                }
+
+                if (string.IsNullOrWhiteSpace(common.Category))
+                {
+                    problems.Add(new ConfigProblem(path, "category is empty"));
+                }
+
+                if (common.CostsCoins.Count == 0)
+                {
+                    problems.Add(new ConfigProblem(path, "has no cost"));
+                }
+
+                for (var i = 0; i < common.CostsCoins.Count; i++)
+                {
+                    var cost = common.CostsCoins[i];
+                    if (!(cost > 0) || decimal.Truncate(cost) != cost)
+                    {
+                        problems.Add(new ConfigProblem(path, $"cost {i} must be a whole number above 0"));
+                    }
+                }
+
+                for (var i = 0; i < common.Prerequisites.Count; i++)
+                {
+                    var prerequisite = common.Prerequisites[i];
+                    if (prerequisite.OfferId == common.Id)
+                    {
+                        problems.Add(new ConfigProblem(path, $"prerequisite {i} names the offer itself"));
+                    }
+                    else if (!offers.TryGet(prerequisite.OfferId, out var required))
+                    {
+                        problems.Add(new ConfigProblem(path, $"prerequisite {i} names unknown offer {prerequisite.OfferId}"));
+                    }
+                    else if (prerequisite.MinLevel < 1 || prerequisite.MinLevel > required.Common.CostsCoins.Count)
+                    {
+                        problems.Add(new ConfigProblem(path, $"prerequisite {i} level must be within 1 and {required.Common.CostsCoins.Count}"));
+                    }
+                }
+            }
+
+            var visiting = new HashSet<CatalogItemId>();
+            var done = new HashSet<CatalogItemId>();
+            var reported = new HashSet<CatalogItemId>();
+            foreach (var offer in offers.Items)
+            {
+                FindCycles(offers, offer.Common.Id, visiting, done, reported, problems);
+            }
+
+            foreach (var offer in offers.Items)
+            {
+                offer.Validate(definition, $"Market[{offer.Common.Id}]", problems);
+            }
+        }
+
+        private static void FindCycles(
+            Catalog<CatalogItemId, IMarketOffer> offers, CatalogItemId id,
+            HashSet<CatalogItemId> visiting, HashSet<CatalogItemId> done, HashSet<CatalogItemId> reported, List<ConfigProblem> problems)
+        {
+            if (done.Contains(id))
+            {
+                return;
+            }
+
+            visiting.Add(id);
+            foreach (var prerequisite in offers[id].Common.Prerequisites)
+            {
+                var next = prerequisite.OfferId;
+                if (next == id || !offers.Contains(next))
+                {
+                    continue;
+                }
+
+                if (visiting.Contains(next))
+                {
+                    if (reported.Add(next))
+                    {
+                        problems.Add(new ConfigProblem("Market", $"prerequisite cycle through {next}"));
+                    }
+                }
+                else
+                {
+                    FindCycles(offers, next, visiting, done, reported, problems);
+                }
+            }
+
+            visiting.Remove(id);
+            done.Add(id);
         }
 
         private static void PositiveAt(List<ConfigProblem> problems, string path, double value)

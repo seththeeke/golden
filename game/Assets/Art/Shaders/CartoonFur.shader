@@ -1,4 +1,4 @@
-// Cartoon fur for the hair pile models (docs/specs/22-art-pipeline.md section 4.5).
+// Cartoon fur for the hair pile models (docs/specs/25-art-pipeline.md section 4.5).
 // Vertex color R is baked occlusion (1 open, 0 buried); G is thinness (1 lets light through).
 // Lighting: a toon ramp with wrap, warm shade color, light passing through thin fur from behind,
 // a soft rim, baked and screen-space ambient occlusion, cast and received shadows, alpha-cut tufts.

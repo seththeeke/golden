@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Golden.Core.Equipment;
+using Golden.Core.Market;
 
 namespace Golden.Runtime.Text
 {
@@ -15,6 +17,60 @@ namespace Golden.Runtime.Text
 
         /// <summary>Why the bin cannot be used (docs/specs/07-economy-and-disposal.md rule 3.4.1).</summary>
         public const string ContainerEmpty = "Container is empty";
+
+        /// <summary>The pantry's prompt (docs/specs/08-pantry-and-upgrades.md rule 3.3.1).</summary>
+        public const string OpenPantry = "Open pantry";
+
+        /// <summary>The pantry panel's footer (docs/specs/08-pantry-and-upgrades.md section 4.5).</summary>
+        public const string PantryClose = "Esc or E to close";
+
+        /// <summary>The pantry panel's title (docs/specs/08-pantry-and-upgrades.md section 4.5).</summary>
+        public const string PantryTitle = "Pantry";
+
+        /// <summary>The price line of a one-level offer at its maximum (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public const string Owned = "Owned";
+
+        /// <summary>The price line of a multi-level offer at its maximum (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public const string Maxed = "Maxed";
+
+        /// <summary>The pantry row's buy button (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public const string Buy = "Buy";
+
+        /// <summary>A closed door's prompt (docs/specs/13-doors.md rule 3.4.2).</summary>
+        public const string OpenDoor = "Open door";
+
+        /// <summary>Why a door held shut by hair does not open (docs/specs/13-doors.md rule 3.4.2).</summary>
+        public const string DoorBlocked = "Blocked by hair";
+
+        /// <summary>The pause menu's title (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseTitle = "Paused";
+
+        /// <summary>The pause menu's resume button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseResume = "Resume";
+
+        /// <summary>The pause menu's help button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseHelp = "Help";
+
+        /// <summary>The pause menu's exit button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
+        public const string PauseSaveAndExit = "Save and Exit";
+
+        /// <summary>The help page's heading (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public const string HelpTitle = "Controls";
+
+        /// <summary>The help page's button back to the pause menu (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public const string HelpBack = "Back";
+
+        /// <summary>The help page's lines, in order (docs/specs/02-player-controller.md rule 3.5.4).</summary>
+        public static IReadOnlyList<string> HelpLines => new[]
+        {
+            "Move: W, A, S, D",
+            "Look: mouse or arrow keys",
+            "Sprint: Shift. Jump: Space",
+            "Use tool: left mouse button",
+            "Interact, open doors, empty the bag: E",
+            "Switch tools: 1 to 8 or mouse wheel",
+            "Pause: Esc",
+        };
 
         /// <summary>Absorbs binary rounding, so 0.29 x 100 floors to 29, not 28.</summary>
         private const double FloorTolerance = 1e-9;
@@ -67,10 +123,85 @@ namespace Golden.Runtime.Text
         /// <summary>The prompt under the crosshair for a usable station: <c>E  &lt;prompt&gt;</c> (docs/specs/03-interaction.md rule 5).</summary>
         public static string InteractPrompt(string prompt) => "E  " + prompt;
 
+        /// <summary><c>Level &lt;level&gt;/&lt;max&gt;</c> (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public static string LevelLine(int level, int maxLevel) =>
+            string.Format(CultureInfo.InvariantCulture, "Level {0}/{1}", level, maxLevel);
+
+        /// <summary><c>Requires &lt;name&gt;</c>, a locked row's status line (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public static string Requires(string prerequisiteName) => "Requires " + prerequisiteName;
+
+        /// <summary><c>&lt;cost&gt; coin</c> for 1 and <c>&lt;cost&gt; coins</c> otherwise (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public static string Price(decimal costCoins)
+        {
+            var amount = costCoins.ToString("0.##", CultureInfo.InvariantCulture);
+            return costCoins == 1m ? amount + " coin" : amount + " coins";
+        }
+
+        /// <summary>An offer's effect line, each number with up to one decimal; empty for <see cref="EffectUnit.NONE"/> (docs/specs/08-pantry-and-upgrades.md rule 3.3.7).</summary>
+        public static string EffectLine(OfferEffect effect)
+        {
+            if (effect == null)
+            {
+                throw new ArgumentNullException(nameof(effect));
+            }
+
+            switch (effect.Unit)
+            {
+                case EffectUnit.NONE:
+                    return string.Empty;
+                case EffectUnit.PERCENT:
+                    return string.Format(CultureInfo.InvariantCulture, "{0} +{1}% to +{2}%", effect.Label, OneDecimal(effect.Before), OneDecimal(effect.After));
+                case EffectUnit.FLAT:
+                    return string.Format(CultureInfo.InvariantCulture, "{0} +{1} to +{2}", effect.Label, OneDecimal(effect.Before), OneDecimal(effect.After));
+                case EffectUnit.COUNT:
+                    return string.Format(CultureInfo.InvariantCulture, "{0} {1} to {2}", effect.Label, OneDecimal(effect.Before), OneDecimal(effect.After));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(effect), effect.Unit, "unknown effect unit");
+            }
+        }
+
+        /// <summary>Why an offer cannot be applied; empty for <see cref="OfferRefusal.NONE"/> (docs/specs/08-pantry-and-upgrades.md rule 3.3.8).</summary>
+        public static string Refusal(OfferRefusal refusal)
+        {
+            switch (refusal)
+            {
+                case OfferRefusal.NONE:
+                    return string.Empty;
+                case OfferRefusal.ALREADY_OWNED:
+                    return "Already owned.";
+                case OfferRefusal.NOT_AN_UPGRADE:
+                    return "Your bag is already this big.";
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "unknown refusal");
+            }
+        }
+
+        /// <summary>Why a purchase failed; empty for a purchase that succeeded (docs/specs/08-pantry-and-upgrades.md rule 3.3.8).</summary>
+        public static string PurchaseFailure(PurchaseResult result, string prerequisiteName)
+        {
+            switch (result.Outcome)
+            {
+                case PurchaseOutcome.PURCHASED:
+                    return string.Empty;
+                case PurchaseOutcome.MAX_LEVEL:
+                    return "Already at max level.";
+                case PurchaseOutcome.NOT_APPLICABLE:
+                    return Refusal(result.Refusal);
+                case PurchaseOutcome.PREREQUISITE_MISSING:
+                    return "Requires " + prerequisiteName + ".";
+                case PurchaseOutcome.INSUFFICIENT_FUNDS:
+                    return string.Format(CultureInfo.InvariantCulture, "Need {0} more coins.", result.ShortfallCoins.ToString("#,##0.0", CultureInfo.InvariantCulture));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "unknown purchase outcome");
+            }
+        }
+
         /// <summary>A fraction from 0 to 1 as a whole percent, rounded down.</summary>
         internal static double WholePercent(double fraction) => Floor(fraction * 100);
 
         private static double Floor(double value) => Math.Floor(value + FloorTolerance);
+
+        private static string OneDecimal(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
         private static string TargetingName(Targeting targeting)
         {

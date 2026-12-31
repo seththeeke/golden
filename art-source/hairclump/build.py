@@ -1,4 +1,4 @@
-"""Builds the HairClump hair pile model, shown for up to 50 hair: a small puffy clump (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairClump hair pile model, shown for up to 50 hair: a small puffy clump (docs/specs/25-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairclump/build.py [-- --preview <png>]
 Writes art-source/hairclump/HairClump.blend and game/Assets/Art/Models/HairClump/HairClump.fbx.

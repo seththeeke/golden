@@ -3,6 +3,7 @@ using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
+using Golden.Core.Market;
 
 namespace Golden.Core.Definitions
 {
@@ -14,9 +15,11 @@ namespace Golden.Core.Definitions
     /// <param name="Containers">Every container.</param>
     /// <param name="ContainerRules">Rules shared by every container.</param>
     /// <param name="Economy">The economy's values.</param>
+    /// <param name="Market">Every offer the pantry sells.</param>
     public sealed record GameDefinition(
         LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld,
         Catalog<EquipmentId, EquipmentDefinition> Equipment,
         Catalog<ContainerId, ContainerDefinition> Containers, ContainerRules ContainerRules,
-        EconomyDefinition Economy);
+        EconomyDefinition Economy,
+        Catalog<CatalogItemId, IMarketOffer> Market);
 }

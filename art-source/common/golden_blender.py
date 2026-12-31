@@ -1,4 +1,4 @@
-"""Shared conventions for every Golden model built in Blender (docs/specs/22-art-pipeline.md section 3).
+"""Shared conventions for every Golden model built in Blender (docs/specs/25-art-pipeline.md section 3).
 
 Model scripts describe geometry in Unity coordinates: meters, +Y up, +Z forward, +X right.
 `to_blender` converts a Unity point to the Blender point that the FBX export below

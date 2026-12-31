@@ -33,7 +33,7 @@ namespace Golden.Config.Tests
         [Test]
         public void ToDefinitionConvertsExactly()
         {
-            foreach (var tool in new[] { TestDefinitions.Tweezers(), TestDefinitions.Broom(), TestDefinitions.HandheldVacuum(), TestDefinitions.BackpackVacuum() })
+            foreach (var tool in new[] { TestDefinitions.Tweezers(), TestDefinitions.LintRoller(), TestDefinitions.HandheldVacuum(), TestDefinitions.BackpackVacuum() })
             {
                 var config = ConfigFixture.Create<EquipmentConfig>(_created, tool.DisplayName);
                 config.Configure(tool);
@@ -45,7 +45,7 @@ namespace Golden.Config.Tests
         public void TheCatalogAndStartingToolConvert()
         {
             var definition = DefinitionBuilder.Build(_level);
-            Assert.AreEqual(TestDefinitions.Tweezers(), definition.Equipment.Items.Single());
+            CollectionAssert.AreEqual(new[] { TestDefinitions.Tweezers(), TestDefinitions.LintRoller() }, definition.Equipment.Items);
             Assert.AreEqual("tweezers", definition.Level.StartingEquipmentId.Value);
         }
 

@@ -1,4 +1,4 @@
-"""Builds the HairTuft hair pile model, shown for up to 10 hair: a wisp of a few tufts on two small puffs (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairTuft hair pile model, shown for up to 10 hair: a wisp of a few tufts on two small puffs (docs/specs/25-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairtuft/build.py [-- --preview <png>]
 Writes art-source/hairtuft/HairTuft.blend and game/Assets/Art/Models/HairTuft/HairTuft.fbx.

@@ -1,4 +1,4 @@
-"""Builds the tweezers model (docs/specs/22-art-pipeline.md section 4.2).
+"""Builds the tweezers model (docs/specs/25-art-pipeline.md section 4.2).
 
 Run: blender -b --factory-startup --python art-source/tweezers/build.py [-- --preview <png>]
 Writes art-source/tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx.

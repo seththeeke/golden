@@ -15,8 +15,8 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 | `COL-1` | `LoadoutState`, `EquipmentEquipped`, `LevelDefinition.StartingEquipmentId` | Loadout save |
 | `CTR-1` | `ContainerState`, `LevelDefinition.StartingContainerId` | Container save |
 | `ECO-1` | `WalletState`, `HairDeposited` | Wallet save, trigger |
-| `UPG-1` | `GameState.UpgradeLevels`, `UpgradeDefinition.MaxLevel` | Upgrade save |
-| `UPG-2` | `ItemPurchased` | Trigger |
+| `UPG-1` | `GameState.OfferLevels`, `IMarketOffer.Common.CostsCoins.Count` (an offer's maximum level) | Market save |
+| `UPG-1` | `ItemPurchased` | Trigger |
 | `PLR-3` | `PauseController.Paused` event, `GameText` in `Golden.Runtime.Text` | Save on pause, messages |
 | `HUD-1` | `HudController.ShowMessage(string)` | Messages |
 | `HUD-2` | `IDevCommand`, `DevContext`, `DevCommandCatalog.All` | Save commands |
@@ -45,15 +45,16 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
      "lastSavedAtUtc": "2026-12-30T18:12:30+00:00",
      "activePlaytimeSeconds": 750.0,
      "wallet": { "balanceCoins": 42.35, "carryHair": 0.04 },
-     "loadout": { "owned": ["handheld-vacuum", "tweezers"], "equipped": "handheld-vacuum" },
+     "loadout": { "owned": ["lint-roller", "tweezers"], "equipped": "lint-roller" },
      "container": { "containerId": "small-bag", "contentsHair": 18.25 },
-     "upgradeLevels": { "steady-hands": 2 },
+     "offerLevels": { "long-reach": 2 },
      "zones": { "pg-pile-01": 0.0, "pg-pile-02": 87.5 },
+     "openDoors": ["pg-door-west"],
      "lifetime": { "hairCollected": 512.0, "hairDeposited": 494.0, "coinsEarned": 49.4, "coinsSpent": 15.0, "deposits": 6 }
    }
    ```
 
-3. `owned` is sorted ordinally; `upgradeLevels` and `zones` hold one entry per catalog upgrade and level zone, sorted ordinally by key.
+3. `owned` and `openDoors` are sorted ordinally; `offerLevels` and `zones` hold one entry per market offer and level zone, sorted ordinally by key.
 4. `SaveMapper.ToState(SaveMapper.ToSave(state, t), definition)` produces a state equal to `state` in every field.
 
 ### 3.2 Parsing and Migration
@@ -68,10 +69,10 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 `SaveValidator.Validate(data, definition)` returns `IsValid`, the problems, the fix log, and the fixed data. In order:
 
 1. Invalid: `levelId` differs from `definition.Level.Id`; `balanceCoins` below 0; `campaignId` not a GUID; any hair amount, carry or playtime negative, NaN or infinite; `equipped` not in `owned`.
-2. Dropped, each with a fix log line `Dropped unknown <kind> <id>`: `owned` ids missing from the equipment catalog, `upgradeLevels` keys missing from the upgrade catalog, `zones` keys missing from the level. An unknown `containerId` becomes the starting container, logged as `Replaced unknown container <id>`.
+2. Dropped, each with a fix log line `Dropped unknown <kind> <id>`: `owned` ids missing from the equipment catalog, `offerLevels` keys missing from the market, `zones` keys missing from the level, `openDoors` ids missing from the level's doors. An unknown `containerId` becomes the starting container, logged as `Replaced unknown container <id>`.
 3. The starting tool is added to `owned` when absent. When `equipped` was dropped, the starting tool is equipped.
 4. Zones missing from `zones` start at their initial hair, logged as `Added zone <id>`.
-5. Clamped, with a log line: zone remaining hair above initial to initial; container contents above capacity to capacity; upgrade levels above max to max and below 0 to 0.
+5. Clamped, with a log line: zone remaining hair above initial to initial; container contents above capacity to capacity; offer levels above max to max and below 0 to 0.
 6. Invalid documents are never repaired; the loader falls back (rule 3.5).
 
 ### 3.4 Storage
@@ -105,7 +106,7 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 ### 3.7 Shell
 
 1. `GameRoot` step 3 becomes: create `FileSaveStorage`, call `SaveLoader.Load`, and use its state. After step 4 it publishes `GameLoaded(slot, outcome)` and, for `RESTORED_BACKUP` and `NEW_AFTER_CORRUPTION`, shows `GameText.SaveRestored` (`Your last save could not be read. Restored the previous save.`) or `GameText.SaveReset` (`Your save could not be read. Started a new game. The damaged file was kept.`) through `ShowMessage`.
-2. `SaveLifecycle` calls `Flush()` in `LateUpdate`; `RequestSave(PAUSE)` on `PauseController.Paused`; `SaveNow(FOCUS_LOST)` on `OnApplicationFocus(false)`; `SaveNow(QUIT)` on `OnApplicationQuit`.
+2. `SaveLifecycle` calls `Flush()` in `LateUpdate`; `RequestSave(PAUSE)` on `PauseController.Paused`; `SaveNow(QUIT)` on `PauseController.Exiting`; `SaveNow(FOCUS_LOST)` on `OnApplicationFocus(false)`; `SaveNow(QUIT)` on `OnApplicationQuit`.
 3. On `SaveFailed`, `SaveLifecycle` shows `GameText.SaveFailed` (`Could not save progress.`), at most once per 60 s.
 4. `GameServices` gains the storage; services in `GameRoot` step 1 use `FileSaveStorage`.
 
@@ -126,8 +127,9 @@ public sealed class SaveData
     [JsonProperty("wallet")] public WalletSave Wallet { get; set; } = new();
     [JsonProperty("loadout")] public LoadoutSave Loadout { get; set; } = new();
     [JsonProperty("container")] public ContainerSave Container { get; set; } = new();
-    [JsonProperty("upgradeLevels")] public SortedDictionary<string, int> UpgradeLevels { get; set; } = new(StringComparer.Ordinal);
+    [JsonProperty("offerLevels")] public SortedDictionary<string, int> OfferLevels { get; set; } = new(StringComparer.Ordinal);
     [JsonProperty("zones")] public SortedDictionary<string, double> Zones { get; set; } = new(StringComparer.Ordinal);
+    [JsonProperty("openDoors")] public List<string> OpenDoors { get; set; } = new();   // GameState.OpenDoors (docs/specs/13-doors.md)
     [JsonProperty("lifetime")] public LifetimeSave Lifetime { get; set; } = new();
 }
 public sealed class WalletSave { [JsonProperty("balanceCoins")] public decimal BalanceCoins { get; set; } [JsonProperty("carryHair")] public double CarryHair { get; set; } }
@@ -308,7 +310,7 @@ The playground saves to slot `playground` in `Application.persistentDataPath/sav
 
 | Tier | Class | Cases |
 |---|---|---|
-| Unit (EditMode) | `SaveRoundTripTests` | A played state (hair removed, tools bought, coins 42.35, carry 0.04, contents 18.25, upgrades, playtime) round-trips to an equal state; serialized text equals the committed `v1.json` for the matching state; coins keep two decimals; keys are sorted |
+| Unit (EditMode) | `SaveRoundTripTests` | A played state (hair removed, tools bought, coins 42.35, carry 0.04, contents 18.25, offer levels, playtime) round-trips to an equal state; serialized text equals the committed `v1.json` for the matching state; coins keep two decimals; keys are sorted |
 | Unit (EditMode) | `SaveMigrationTests` | `v1.json` migrates to itself; missing, non-integer, 0 and 2 versions throw; malformed JSON and a missing property throw `SaveFormatException` |
 | Unit (EditMode) | `SaveValidatorTests` | Each invalid rule; each drop, add and clamp with its log line; an equipped tool dropped falls back to the starting tool |
 | Unit (EditMode) | `SaveStorageContractTests` | Every `SaveStorageContract` case on `InMemorySaveStorage` |

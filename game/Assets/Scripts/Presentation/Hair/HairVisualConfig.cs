@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>The hair pile models and the easing and carpet values of the hair visuals (docs/specs/04-hair-world.md rule 3.8, docs/specs/22-art-pipeline.md section 4.4).</summary>
+    /// <summary>The hair pile models and the easing and carpet values of the hair visuals (docs/specs/04-hair-world.md rule 3.8, docs/specs/25-art-pipeline.md section 4.4).</summary>
     [CreateAssetMenu(menuName = "Golden/Hair Visual Config")]
     public sealed class HairVisualConfig : ScriptableObject
     {

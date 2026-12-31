@@ -42,7 +42,7 @@ namespace Golden.Config.Tests
         public void CatalogThresholdsAndStartingContainerConvert()
         {
             var definition = DefinitionBuilder.Build(_level);
-            Assert.AreEqual(TestDefinitions.SmallBag(), definition.Containers.Items.Single());
+            CollectionAssert.AreEqual(new[] { TestDefinitions.SmallBag(), TestDefinitions.LaundrySack() }, definition.Containers.Items);
             CollectionAssert.AreEqual(new[] { 0.75, 0.90, 1.00 }, definition.ContainerRules.WarningThresholds);
             Assert.AreEqual("small-bag", definition.Level.StartingContainerId.Value);
         }

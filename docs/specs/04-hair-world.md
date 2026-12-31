@@ -80,7 +80,7 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 ### 3.8 Visuals
 
 1. Each visual keeps a displayed fraction that moves toward the zone's remaining fraction each frame: `displayed += (actual - displayed) x min(1, easeRate x Time.deltaTime)`. It starts equal to the actual fraction.
-2. `PILE`: one of the five hair pile models of `docs/specs/22-art-pipeline.md` section 4.4, chosen by the hair it shows, `displayed x initial hair`: the first model in `pileModels` whose `maxHair` holds it, or the last. Every model is instantiated once under the zone object, turned to a yaw of `360 x u` degrees with `u` from `SeededRandom(StableHash.Fnv1a32(zoneId))`, and only the chosen one draws.
+2. `PILE`: one of the five hair pile models of `docs/specs/25-art-pipeline.md` section 4.4, chosen by the hair it shows, `displayed x initial hair`: the first model in `pileModels` whose `maxHair` holds it, or the last. Every model is instantiated once under the zone object, turned to a yaw of `360 x u` degrees with `u` from `SeededRandom(StableHash.Fnv1a32(zoneId))`, and only the chosen one draws.
 3. `PILE` size: the chosen model is scaled evenly to `radius x sqrt(displayed)`, its footprint radius. A full pile covers its zone, and the area it covers follows the hair left.
 4. `CARPET`: a cylinder primitive without collider, material `HairCarpet.mat` (transparent), scaled to `(2 x radius, carpetHeight x displayed / 2, 2 x radius)`, its base on the zone center's y, with base color alpha `0.3 + 0.7 x displayed`.
 5. When `displayed` is below 0.001, every renderer of the visual is disabled.
@@ -220,7 +220,7 @@ public sealed class ClearAimedZoneCommand : IDevCommand { }
 [CreateAssetMenu(menuName = "Golden/Hair Visual Config")]
 public sealed class HairVisualConfig : ScriptableObject
 {
-    [SerializeField] private HairPileModel[] pileModels;   // docs/specs/22-art-pipeline.md section 4.4
+    [SerializeField] private HairPileModel[] pileModels;   // docs/specs/25-art-pipeline.md section 4.4
     [SerializeField] private float easeRate;
     [SerializeField] private float carpetHeight;
 }
@@ -280,7 +280,7 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 | `pg-pile-05` | `PILE` | (-2, 0, 6) | 2.0 m | 300 |
 
 1. The piles sit north of the spawn point (0, 0, -8), clear of the test features at x = 13 and of each other.
-2. Total playground hair is 590.
+2. The five piles hold 590 hair. `DOOR-2` adds `pg-pile-06` to `pg-pile-09` (`docs/specs/13-doors.md` section 5), for 1,120 in all; `FURN-2` adds three drape zones (`docs/specs/14-furniture.md` section 5), for 1,270.
 
 ## 8. Tests
 

@@ -1,4 +1,4 @@
-"""Builds the HairHeap hair pile model, shown for up to 250 hair: a lumpy fluffy heap with three lobes (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairHeap hair pile model, shown for up to 250 hair: a lumpy fluffy heap with three lobes (docs/specs/25-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairheap/build.py [-- --preview <png>]
 Writes art-source/hairheap/HairHeap.blend and game/Assets/Art/Models/HairHeap/HairHeap.fbx.

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Golden.Editor
 {
-    /// <summary>Import settings and material remaps for the Blender models in <c>Assets/Art/Models/</c> (docs/specs/22-art-pipeline.md section 3.3).</summary>
+    /// <summary>Import settings and material remaps for the Blender models in <c>Assets/Art/Models/</c> (docs/specs/25-art-pipeline.md section 3.3).</summary>
     public static class ArtModelImport
     {
         public const string ModelsFolder = "Assets/Art/Models";

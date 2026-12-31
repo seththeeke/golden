@@ -1,4 +1,4 @@
-"""Fluffy cartoon hair piles for the hair pile models (docs/specs/22-art-pipeline.md section 4.4).
+"""Fluffy cartoon hair piles for the hair pile models (docs/specs/25-art-pipeline.md section 4.4).
 
 A pile model is normalized: its footprint radius is 1 and it sits on y = 0, centered on the
 origin. HairPileVisual scales it evenly to the zone it shows. A pile is a puffy body (round

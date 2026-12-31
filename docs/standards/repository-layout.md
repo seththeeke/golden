@@ -25,13 +25,13 @@ golden/
     templates/              starting points for specs and runbooks
   scripts/                  repo scripts, the Unity gate runner, and their tests
   game/                     the Unity project (FND-1)
-  art-source/               Blender build scripts and .blend files (docs/specs/22-art-pipeline.md)
+  art-source/               Blender build scripts and .blend files (docs/specs/25-art-pipeline.md)
 ```
 
 ## 2. Rules
 
 1. Directory lock. Code goes only into the packages listed in `blueprint.config.json` `packages`, following that package's `README.md`. `scripts/check-layout.mjs` fails on any other top-level directory, on a configured package whose directory is missing, and on a package without a `README.md`.
-2. Adding a package (as `art-source/` was by `docs/specs/22-art-pipeline.md`): a spec states why, the package is added to `packages`, and its directory starts with a `README.md`. All three land in one commit before any content.
+2. Adding a package (as `art-source/` was by `docs/specs/25-art-pipeline.md`): a spec states why, the package is added to `packages`, and its directory starts with a `README.md`. All three land in one commit before any content.
 3. Unity's generated folders (`Library/`, `Temp/`, `Obj/`, `Logs/`, `UserSettings/`, `Builds/`) and IDE project files are git-ignored. Every other file Unity writes under `Assets/`, `Packages/` and `ProjectSettings/` is committed, including every `.meta` file.
 4. Binary assets (textures, models, audio, fonts) are stored with Git LFS per `.gitattributes`. Unity serializes scenes, prefabs and ScriptableObjects as text (Asset Serialization Mode: Force Text), so they diff and merge as text.
 

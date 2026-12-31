@@ -1,0 +1,74 @@
+/* The pause menu of docs/specs/02-player-controller.md rule 3.5. Text is 30 px or more, at least 24 px on a 720-pixel-high screen at any aspect. */
+
+.pause-screen {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.pause-page {
+    flex-direction: column;
+    align-items: center;
+}
+
+.pause-text {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 0.15px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+}
+
+.pause-title {
+    font-size: 44px;
+    margin-bottom: 28px;
+}
+
+.pause-help-lines {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.pause-help-line {
+    -unity-text-align: middle-left;
+    margin-bottom: 6px;
+}
+
+.pause-button {
+    width: 320px;
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(58, 58, 58);
+    border-width: 3px;
+    border-color: rgb(58, 58, 58);
+    border-radius: 4px;
+    padding: 10px 18px;
+    margin: 0 0 14px 0;
+    -unity-text-align: middle-center;
+}
+
+.pause-button:hover {
+    background-color: rgb(80, 80, 80);
+    border-color: rgb(80, 80, 80);
+}
+
+.pause-button:focus {
+    background-color: rgb(58, 125, 68);
+    border-color: rgb(255, 255, 255);
+}
+
+.pause-button:active {
+    background-color: rgb(72, 150, 84);
+}

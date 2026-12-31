@@ -16,7 +16,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | `COL-1` | `Loadout.Equipped`, `EquipmentEquipped`, `Loadout.Grant`, `GameDefinition.Equipment` | Equipment display and commands |
 | `CTR-1` | `ContainerSystem` (`Current`, `ContentsHair`, `CapacityHair`, `FillFraction`, `DevFill`, `Empty`, `Replace`), `ContainerChanged`, `GameDefinition.Containers` | Container display and commands |
 | `ECO-1` | `EconomySystem.BalanceCoins`, `DevAddCoins`, `DevSetCoins`, `BalanceChanged`, `CoinFormat.Format`, `EconomyDefinition.CurrencyName` | Coins display and commands |
-| `UPG-2` | `PurchaseSystem.DevSetUpgradeLevel`, `GameDefinition.Upgrades` | Pantry commands |
+| `UPG-1` | `MarketSystem.DevGrantFree(CatalogItemId)`, `MarketSystem.Level`, `GameDefinition.Market` | Pantry commands |
 | `SAVE-1` | `SaveMapper.ToSave`, `SaveJson.Serialize` | State inspector |
 | `SAVE-2` | `GameServices.SaveStorage` | Service list |
 | `HAIR-2` | `GameRoot.ZoneRegistry`, `HairZoneRegistry.TryGetZone(Collider, out ZoneId)` | Zone labels, `Clear aimed zone` |
@@ -43,7 +43,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | Prompt | `prompt` | 40 px below center | The prompt text, white when usable and `#9E9E9E` when not, hidden for null | `SetPrompt` |
 | Messages | `messages` | Center left | Up to `maxMessages` lines, newest at the bottom | `ShowMessage` and each frame |
 
-1. Text is the bundled Inter SemiBold (`Assets/UI/Fonts/Inter-SemiBold.ttf`, SIL Open Font License in `Inter-OFL.txt`), set on `:root` in `GoldenTheme.tss` so no UI Toolkit document falls back to a system font, 22 px bold, white with a 0.15 px black outline, on a `#000000` 60% backing with 6 by 10 px padding and 4 px corners. Bars are 260 px wide.
+1. Text is the bundled Inter SemiBold (`Assets/UI/Fonts/Inter-SemiBold.ttf`, SIL Open Font License in `Inter-LICENSE.txt`), set with `-unity-font` on `:root` in `GoldenTheme.tss` so no UI Toolkit document falls back to a system font, 22 px bold, white with a 0.15 px black outline, on a `#000000` 60% backing with 6 by 10 px padding and 4 px corners. Bars are 260 px wide.
 2. The container bar fill is `#DDDDDD` below `containerAmberAt`, `#FFB300` from `containerAmberAt`, and `#E53935` from `containerRedAt`.
 3. The whole HUD is hidden while the input reader has a UI owner, and shown otherwise.
 4. `PlaytimeFormat.Format(seconds)` gives `h:mm:ss` from the whole seconds rounded down: 0 gives `0:00:00`, 3725.9 gives `1:02:05`.
@@ -64,6 +64,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
    | Group | Name | Does |
    |---|---|---|
    | `Hair` | `Refill all zones` | `Hair.DevRefillAll()` |
+   | `Doors` | `Open all doors` | `Doors.DevOpenAll()` (`docs/specs/13-doors.md`) |
    | `Hair` | `Clear aimed zone` | `ClearAimedZoneCommand` of `docs/specs/04-hair-world.md` section 4.3 |
    | `Equipment` | `Grant all tools` | `Loadout.Grant` for every catalog tool in tier order, then `Equip` the starting tool |
    | `Container` | `Fill` | `Container.DevFill()` |
@@ -86,7 +87,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 3. Service list (`View` / `Toggle service list`): one line per service in `GameServices` as `<property name>: <implementation type name>, <Status.Detail>`. Off at start.
 4. FPS overlay (`View` / `Toggle FPS`): top right under the playtime, `<fps> FPS  worst <ms> ms` over the last 2 s, refreshed every 0.5 s. Off at start.
 5. Hide all presentation (`View` / `Toggle presentation`): disables every enabled `MonoBehaviour` in the loaded scenes whose type is in assembly `Golden.Presentation`, remembering them; toggling again re-enables exactly those. Every `Golden.Presentation` component hides every renderer, particle system, audio source and light it created or owns in `OnDisable` and restores them in `OnEnable`. Developer tools may search the scene; gameplay code never does.
-6. `HUD-3` commands: `Pantry` / `Max all upgrades` (`DevSetUpgradeLevel` to max for each), `Pantry` / `Reset upgrades` (to 0), and the toggles above.
+6. `HUD-3` commands: `Pantry` / `Grant everything` (`DevGrantFree` on each offer until it is at its maximum), and the toggles above.
 
 ## 4. Types
 

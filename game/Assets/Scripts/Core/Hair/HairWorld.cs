@@ -111,8 +111,12 @@ namespace Golden.Core.Hair
             }
         }
 
-        /// <summary>True while the zone's remaining fraction is at or above the blocking threshold.</summary>
-        public bool IsBlocking(ZoneId zone) => RemainingFraction(zone) >= _definition.HairWorld.BlockingThresholdFraction;
+        /// <summary>True while the zone's remaining fraction is at or above the blocking threshold; always false for a <c>DRAPE</c> zone (docs/specs/14-furniture.md rule 3.2.1).</summary>
+        public bool IsBlocking(ZoneId zone)
+        {
+            var fraction = RemainingFraction(zone);
+            return _definition.Level.Zones[zone].Shape != HairZoneShape.DRAPE && fraction >= _definition.HairWorld.BlockingThresholdFraction;
+        }
 
         /// <summary>1 minus the remaining fraction.</summary>
         public double ZoneCleanliness(ZoneId zone) => 1 - RemainingFraction(zone);

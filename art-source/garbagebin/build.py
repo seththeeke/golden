@@ -1,4 +1,4 @@
-"""Builds the garbage bin model (docs/specs/22-art-pipeline.md section 4.3).
+"""Builds the garbage bin model (docs/specs/25-art-pipeline.md section 4.3).
 
 Run: blender -b --factory-startup --python art-source/garbagebin/build.py [-- --preview <png>]
 Writes art-source/garbagebin/GarbageBin.blend and game/Assets/Art/Models/GarbageBin/GarbageBin.fbx.

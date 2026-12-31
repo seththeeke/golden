@@ -152,7 +152,7 @@ public sealed class GarbageBinFeedback : MonoBehaviour, IGameRootConsumer
 | `GarbageBinStation` | `Golden.Runtime` | `Scripts/Runtime/Stations/GarbageBinStation.cs` | Rules 3.4.1, 3.4.2 |
 | `GarbageBinFeedback` | `Golden.Presentation` | `Scripts/Presentation/Stations/GarbageBinFeedback.cs` | Rule 3.4.3 |
 
-`Assets/Prefabs/Stations/GarbageBin.prefab`: root `GarbageBin` on layer `Station` with `BoxCollider` center (0, 0.5, 0) size (0.6, 1.0, 0.6), `GarbageBinStation`, `GarbageBinFeedback` and `InteractableHighlight`; children `Body` and `Liner` at (0, 0, 0), drawing the `Body` and `Liner` meshes and materials of the `GarbageBin` model (`docs/specs/22-art-pipeline.md` section 4.3); child `LidHinge` at (0, 1.0, -0.3) holding `Lid` at local (0, 0.025, 0.3), drawing the model's `Lid`. None has a collider. `InteractableHighlight.renderers` lists `Body`, `Lid` and `Liner`.
+`Assets/Prefabs/Stations/GarbageBin.prefab`: root `GarbageBin` on layer `Station` with `BoxCollider` center (0, 0.5, 0) size (0.6, 1.0, 0.6), `GarbageBinStation`, `GarbageBinFeedback` and `InteractableHighlight`; children `Body` and `Liner` at (0, 0, 0), drawing the `Body` and `Liner` meshes and materials of the `GarbageBin` model (`docs/specs/25-art-pipeline.md` section 4.3); child `LidHinge` at (0, 1.0, -0.3) holding `Lid` at local (0, 0.025, 0.3), drawing the model's `Lid`. None has a collider. `InteractableHighlight.renderers` lists `Body`, `Lid` and `Liner`.
 
 ## 7. Playground
 

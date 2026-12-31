@@ -1,4 +1,4 @@
-"""Builds the hair tuft card texture (docs/specs/22-art-pipeline.md section 4.5).
+"""Builds the hair tuft card texture (docs/specs/25-art-pipeline.md section 4.5).
 
 Run: blender -b --factory-startup --python art-source/hairtuftcard/build.py [-- --preview <png>]
 Writes game/Assets/Art/Textures/HairTuftCard.png, 1024 by 1024 RGBA.

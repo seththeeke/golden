@@ -9,14 +9,14 @@ Builds sound as a primitive per action: every player action plays a named cue th
 | Leg | Provides | Used as |
 |---|---|---|
 | `ARC-1` | `GameSession` (`Events`, `Paused`), `IGameEvents.Subscribe<T>`, `IGameRootConsumer`, `PlayerDefinition.StrideMeters` | Events and binding |
-| `COL-2` | `ToolUsed`, `CollectingChanged`, `CollectionDenied` (with `EquipmentId`) | Collection cues |
+| `COL-2` | `ToolActivated`, `ToolUsed`, `CollectingChanged`, `CollectionDenied` (with `EquipmentId`) | Collection cues |
 | `CTR-1` | `ContainerThresholdReached(double Threshold)` | Warning cue |
 | `ECO-1` | `HairDeposited` | Deposit cue |
-| `UPG-2` | `ItemPurchased`, `PurchaseRejected` | Purchase cues |
+| `UPG-1` | `ItemPurchased`, `PurchaseRejected` | Purchase cues |
 | `PLR-2` | `PlayerMotor` grounded, jump and landing logic | Step, jump and land events |
-| `PLR-3` | `PauseController.Pause()`, `Resume()` | Pause panel cue |
+| `PLR-3` | `PauseController.Pause()`, `Resume()` | Pause panel cue, published when `PLR-3` lands |
 | `UPG-3` | `PantryPanel.Open()`, `Close()` | Pantry panel cues |
-| `HUD-2` | `DevPanel.Toggle()` | Developer panel cues |
+| `HUD-2` | `DevPanel.Toggle()` | Developer panel cues, published when `HUD-2` lands |
 
 ## 2. Scope
 
@@ -33,6 +33,7 @@ Builds sound as a primitive per action: every player action plays a named cue th
 | `FOOTSTEP` | `PlayerStepped` |
 | `JUMP` | `PlayerJumped` |
 | `LAND` | `PlayerLanded` with `FallMeters` above 0.5 |
+| `TOOL_SWING` | `ToolActivated`: every use of a tool, hit or miss |
 | `COLLECT_USE` | `ToolUsed` |
 | `COLLECT_LOOP` | Starts on `CollectingChanged` true, stops on `CollectingChanged` false |
 | `COLLECT_DENIED` | `CollectionDenied` |
@@ -42,6 +43,7 @@ Builds sound as a primitive per action: every player action plays a named cue th
 | `PURCHASE_DENIED` | `PurchaseRejected` |
 | `UI_OPEN` | `PanelToggled` with `IsOpen` true |
 | `UI_CLOSE` | `PanelToggled` with `IsOpen` false |
+| `DOOR_OPEN` | `DoorOpened`, added by `DOOR-2` (`docs/specs/13-doors.md` section 4.2) |
 
 1. `AudioCueRouter` subscribes to these events on `Bind` and disposes the subscriptions on destroy. It never reads input or state.
 2. For `COLLECT_USE` and `COLLECT_LOOP`, a bank override whose `equipmentId` equals the event's tool and that has clips replaces the cue's clips. Phase 1 has no overrides.
@@ -71,6 +73,7 @@ Builds sound as a primitive per action: every player action plays a named cue th
 | `FOOTSTEP` | 0.08 s | White noise through a one-pole low-pass (coefficient 0.2), decaying with time constant 0.02 s | 0.6 |
 | `JUMP` | 0.12 s | Sine sweeping 300 to 500 Hz, decaying with time constant 0.05 s | 0.5 |
 | `LAND` | 0.15 s | White noise through a one-pole low-pass (coefficient 0.08), decaying with time constant 0.04 s | 0.8 |
+| `TOOL_SWING` | 0.1 s | White noise minus its one-pole low-pass (coefficient 0.1), shaped by a half-sine envelope over the clip | 0.25 |
 | `COLLECT_USE` | 0.06 s | Sine at 1,200 Hz, decaying with time constant 0.015 s | 0.5 |
 | `COLLECT_LOOP` | 1.0 s | White noise minus its one-pole low-pass (coefficient 0.05), then low-passed (coefficient 0.5) | 0.35 |
 | `COLLECT_DENIED` | 0.15 s | Square wave at 110 Hz | 0.3 |
@@ -90,24 +93,14 @@ Builds sound as a primitive per action: every player action plays a named cue th
 public sealed record PanelToggled(string Panel, bool IsOpen);
 
 // Scripts/Presentation/Audio/AudioCueId.cs, namespace Golden.Presentation.Audio
-public enum AudioCueId { FOOTSTEP, JUMP, LAND, COLLECT_USE, COLLECT_LOOP, COLLECT_DENIED, CONTAINER_WARNING, DEPOSIT, PURCHASE, PURCHASE_DENIED, UI_OPEN, UI_CLOSE }
+public enum AudioCueId { FOOTSTEP, JUMP, LAND, TOOL_SWING, COLLECT_USE, COLLECT_LOOP, COLLECT_DENIED, CONTAINER_WARNING, DEPOSIT, PURCHASE, PURCHASE_DENIED, UI_OPEN, UI_CLOSE }
 
 // Scripts/Presentation/Audio/AudioCueEntry.cs, ToolCueOverride.cs
+// Both keep private serialized fields with getters and a constructor taking every field (NamingConventionTests).
 [Serializable] public sealed class AudioCueEntry
-{
-    public AudioCueId cue;
-    public AudioClip[] clips = Array.Empty<AudioClip>();
-    public float volume = 1f;
-    public float pitchMin = 1f;
-    public float pitchMax = 1f;
-    public float minIntervalSeconds;
-}
+{ AudioCueId cue; AudioClip[] clips; float volume = 1f; float pitchMin = 1f; float pitchMax = 1f; float minIntervalSeconds; }
 [Serializable] public sealed class ToolCueOverride
-{
-    public string equipmentId = "";
-    public AudioClip[] useClips = Array.Empty<AudioClip>();
-    public AudioClip[] loopClips = Array.Empty<AudioClip>();
-}
+{ string equipmentId = ""; AudioClip[] useClips; AudioClip[] loopClips; }
 
 // Scripts/Presentation/Audio/AudioCueBank.cs
 [CreateAssetMenu(menuName = "Golden/Audio Cue Bank")]
@@ -168,6 +161,7 @@ public sealed record PlayerLanded(double FallMeters);
 |---|---|---|---|
 | `FOOTSTEP` | 0.4 | 0.9 to 1.1 | 0.1 s |
 | `JUMP` | 0.5 | 1.0 to 1.0 | 0 |
+| `TOOL_SWING` | 0.4 | 0.9 to 1.1 | 0 |
 | `LAND` | 0.5 | 0.95 to 1.05 | 0.1 s |
 | `COLLECT_USE` | 0.6 | 0.95 to 1.05 | 0 |
 | `COLLECT_LOOP` | 0.5 | 1.0 to 1.0 | 0 |
@@ -188,7 +182,7 @@ public sealed record PlayerLanded(double FallMeters);
 | `AudioCuePlayer` | `Golden.Presentation` | `Scripts/Presentation/Audio/AudioCuePlayer.cs` | Rules 3.2 |
 | `AudioCueRouter` | `Golden.Presentation` | `Scripts/Presentation/Audio/AudioCueRouter.cs` | Rules 3.1 |
 | `PlayerMotor` changes | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerMotor.cs` | Rules 3.3.1, 3.3.2 |
-| Panel changes | `Golden.Runtime`, `Golden.DevTools` | `PantryPanel.cs`, `PauseController.cs`, `DevPanel.cs` | Rule 3.3.3 |
+| Panel changes | `Golden.Runtime` | `PantryPanel.cs`; `PauseController.cs` with `PLR-3` and `DevPanel.cs` with `HUD-2` | Rule 3.3.3 |
 
 ## 7. Playground
 
@@ -200,7 +194,7 @@ public sealed record PlayerLanded(double FallMeters);
 |---|---|---|
 | Unit (EditMode) | `StrideCounterTests` | 1.5 m gives 0 steps then 0.2 m gives 1; 3.3 m at once gives 2; `Reset` clears; negative and NaN throw |
 | Functional (PlayMode) | `AudioBankTests` | `CueBank.Validate()` is empty; every cue's placeholder has the length of its table row and a peak within 0.01 of its row |
-| Functional (PlayMode) | `AudioCueTests` | A tweezers click plays `COLLECT_USE`; holding the vacuum keeps one loop voice busy until release; a full-container click plays `COLLECT_DENIED` and a second within 0.5 s is skipped; `DevFill` plays three `CONTAINER_WARNING`s; a deposit plays `DEPOSIT`; a purchase plays `PURCHASE` and an unaffordable one `PURCHASE_DENIED`; opening and closing the pantry play `UI_OPEN` and `UI_CLOSE`; 13 simultaneous one-shots never exceed 12 voices; pausing sets `AudioListener.pause` |
+| Functional (PlayMode) | `AudioCueTests` | A tweezers click on nothing plays `TOOL_SWING` only; a tweezers click on a pile plays `TOOL_SWING` and `COLLECT_USE`; a lint roller roll plays `TOOL_SWING`; a full-container click plays `COLLECT_DENIED` and a second within 0.5 s is skipped; `DevFill` plays three `CONTAINER_WARNING`s; a deposit plays `DEPOSIT`; a purchase plays `PURCHASE` and an unaffordable one `PURCHASE_DENIED`; opening and closing the pantry play `UI_OPEN` and `UI_CLOSE`; 13 simultaneous one-shots never exceed 12 voices; setting the session paused sets `AudioListener.pause`. `COL-5` adds: holding the vacuum keeps one loop voice busy until release |
 | Functional (PlayMode) | `FootstepTests` | Walking for 2 s publishes 5 or 6 `PlayerStepped` (9 m at 4.5 m/s over a 1.6 m stride, less acceleration); sprinting for 2 s publishes more; a jump publishes `PlayerJumped`; landing from `BoxLow` publishes `PlayerLanded` with about 1.0 m and plays `LAND`; standing still publishes none |
 
 ## 9. Legs
@@ -208,10 +202,10 @@ public sealed record PlayerLanded(double FallMeters);
 ### SND-1: Cue framework
 
 1. Requires: UPG-3.
-2. Build: section 4.1 following rules 3.1, 3.2, 3.3.3 and 3.4; `CueBank.asset`; the `Audio` object; `PanelToggled` from the three panels.
+2. Build: section 4.1 following rules 3.1, 3.2, 3.3.3 and 3.4; `CueBank.asset`; the `Audio` object; `PanelToggled` from `PantryPanel`.
 3. Tests: `AudioBankTests`, `AudioCueTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Pluck, vacuum, fill the bag, deposit, and buy something, and hear a sound for each; open and close the pantry and F1 panel and hear the clicks.
+5. Playground check: Click at nothing and hear a swing; pluck, fill the bag, deposit, buy something and roll with the lint roller, and hear a sound for each; open and close the pantry and hear the clicks.
 
 ### SND-2: Footsteps
 
@@ -223,4 +217,5 @@ public sealed record PlayerLanded(double FallMeters);
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, SND-1: `AudioCueBank`, `AudioCuePlayer` (12 voices, minimum intervals, loops, listener pause), `AudioCueRouter` on every collection, container, deposit, purchase and pantry event, `TOOL_SWING` on every tool use, generated placeholder clips, `CueBank.asset` and the root `Audio` object; `PantryPanel` publishes `PanelToggled("pantry")`. `AudioBankTests` and `AudioCueTests` pass. Committed with SND-2, since the router subscribes to its events.
+2. 2026-12-30, SND-2: `StrideCounter`, `PlayerStepped`, `PlayerJumped`, `PlayerLanded`; `PlayerMotor` publishes a step every 1.6 m on the ground, the jump and the landing with its fall height. `StrideCounterTests` and `FootstepTests` pass; EditMode 357 of 357, PlayMode 135 of 135.

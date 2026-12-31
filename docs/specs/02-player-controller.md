@@ -33,6 +33,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
    |---|---|---|---|
    | `Gameplay` | `Move` | Value, Vector2 | W, A, S, D composite |
    | `Gameplay` | `Look` | Value, Vector2 | Mouse delta |
+   | `Gameplay` | `LookKeys` | Value, Vector2 | Up, Down, Left, Right arrow composite |
    | `Gameplay` | `Sprint` | Button | Left Shift |
    | `Gameplay` | `Jump` | Button | Space |
    | `Gameplay` | `Interact` | Button | E |
@@ -74,15 +75,30 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 
 1. Each frame, `Look` delta times `LookSensitivityDegreesPerCount` rotates the body around world y (yaw) and the camera around its local x (pitch).
 2. Pitch is clamped to plus or minus `pitchLimitDegrees` (85) on `PlayerLook`.
-3. Look is ignored while paused or while the reader has a UI owner.
+3. Each frame, `LookKeys` turns the view at `keyLookDegreesPerSecond` (`PlayerConfig`, 120 in `PlaygroundPlayer`) times `Time.deltaTime`: Left and Right turn yaw, Up looks up and Down looks down. Mouse and arrow look add together, and the pitch clamp applies to the sum.
+4. Look is ignored while paused or while the reader has a UI owner.
 
-### 3.5 Pause
+### 3.5 Pause Menu
 
-1. `Gameplay/Pause` while playing pauses: `session.Paused = true`, the current `Time.timeScale` is remembered and set to 0, `OpenUi(this)` is called, and the overlay shows `GameText.PauseOverlay` (`Paused. Esc to resume. Q to quit.`) centered in white on a translucent black backing.
-2. `UI/Cancel` while paused resumes: the overlay hides, `Time.timeScale` returns to the remembered value, `session.Paused = false`, and `CloseUi(this)` is called. Cancel while not paused does nothing in `PauseController`.
-3. `UI/Quit` while paused calls `Application.Quit()`, and in the Editor sets `EditorApplication.isPlaying = false`.
-4. `OnApplicationFocus(false)` pauses when not already paused.
-5. `PauseController` raises `Paused` and `Resumed` C# events for other shell components (`SAVE-4` saves on `Paused`).
+1. `Gameplay/Pause` while playing pauses: `session.Paused = true`, the current `Time.timeScale` is remembered and set to 0, `OpenUi(this)` is called, and the pause menu opens.
+2. The menu is a UI Toolkit panel, `PauseMenu.uxml` and `.uss`, on a root `PauseMenu` (sort order 20): a translucent black screen, the title `GameText.PauseTitle` (`Paused`), and three buttons stacked in the center, in this order: `Resume` (`GameText.PauseResume`), `Help` (`GameText.PauseHelp`), `Save and Exit` (`GameText.PauseSaveAndExit`). Text is at least 24 px against a 720 px screen.
+3. `Resume`, or `UI/Cancel` with the main page showing, resumes: the menu hides, `Time.timeScale` returns to the remembered value, `session.Paused = false`, and `CloseUi(this)` is called.
+4. `Help` replaces the buttons with the help page: the heading `GameText.HelpTitle` (`Controls`) and one line per entry of `GameText.HelpLines`, then a `Back` button (`GameText.HelpBack`). `Back` or `UI/Cancel` returns to the main page.
+
+   | Line |
+   |---|
+   | `Move: W, A, S, D` |
+   | `Look: mouse or arrow keys` |
+   | `Sprint: Shift. Jump: Space` |
+   | `Use tool: left mouse button` |
+   | `Interact, open doors, empty the bag: E` |
+   | `Switch tools: 1 to 8 or mouse wheel` |
+   | `Pause: Esc` |
+
+5. `Save and Exit` raises `Exiting`, then calls `Application.Quit()`, and in the Editor sets `EditorApplication.isPlaying = false`. `SAVE-4` saves on `Exiting`; until then the button only exits.
+6. Up and Down arrows, or the mouse, move focus between buttons; `UI/Submit` (Enter) presses the focused one. `Resume` has focus when the menu opens.
+7. `OnApplicationFocus(false)` pauses when not already paused.
+8. `PauseController` raises `Paused`, `Resumed` and `Exiting` C# events for other shell components (`SAVE-4` saves on `Paused` and `Exiting`).
 
 ## 4. Types
 
@@ -143,8 +159,13 @@ public sealed class PauseController : MonoBehaviour, IGameRootConsumer
     public bool IsPaused { get; }
     public event Action? Paused;
     public event Action? Resumed;
+    public event Action? Exiting;
     public void Pause();
     public void Resume();
+    public void ShowHelp();
+    public void ShowMain();
+    public void SaveAndExit();
+    public bool HelpShowing { get; }
 }
 ```
 
@@ -161,13 +182,13 @@ public sealed class PauseController : MonoBehaviour, IGameRootConsumer
 | `PlayerInputReader` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerInputReader.cs` | Rules 3.2 |
 | `PlayerMotor` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerMotor.cs` | Rules 3.3 |
 | `PlayerLook` | `Golden.Runtime` | `Scripts/Runtime/Player/PlayerLook.cs` | Rules 3.4 |
-| `PauseController` | `Golden.Runtime` | `Scripts/Runtime/Player/PauseController.cs` | Rules 3.5 |
+| `PauseController` | `Golden.Runtime` | `Scripts/Runtime/Player/PauseController.cs` | Rules 3.5, on the root `PauseMenu` |
 
-`Assets/Prefabs/Player/Player.prefab`: root `Player` on layer `Player` with `CharacterController`, `PlayerInputReader`, `PlayerMotor`, `PlayerLook`, `PauseController`; child `CameraPivot` at (0, 1.65, 0) holding `Camera` (field of view 75, near clip 0.05 m, tag `MainCamera`) and `AudioListener`. The prefab has no renderer.
+`Assets/Prefabs/Player/Player.prefab`: root `Player` on layer `Player` with `CharacterController`, `PlayerInputReader`, `PlayerMotor`, `PlayerLook`; child `CameraPivot` at (0, 1.65, 0) holding `Camera` (field of view 75, near clip 0.05 m, tag `MainCamera`) and `AudioListener`. The prefab has no renderer.
 
 ## 7. Playground
 
-1. `PLR-1` deletes the root `Main Camera`, places `Player.prefab` at (0, 0, -8) with yaw 0 (facing +z), and appends `PlayerMotor`, `PlayerLook` and `PauseController` to the `GameRoot` `consumers` array.
+1. `PLR-1` deletes the root `Main Camera`, places `Player.prefab` at (0, 0, -8) with yaw 0 (facing +z), and appends `PlayerMotor` and `PlayerLook` to the `GameRoot` `consumers` array. `PLR-3` adds the root `PauseMenu`, holding the menu's `UIDocument` and `PauseController` (with `input` set to the player's `PlayerInputReader`), and appends it to the `consumers` array.
 2. `PLR-2` extends `PlaygroundBuilder.Rebuild()` to create a root `TestFeatures` object on layer `Environment`, using `Wall.mat`, holding:
 
    | Object | Center | Size (x, y, z) |
@@ -186,7 +207,8 @@ public sealed class PauseController : MonoBehaviour, IGameRootConsumer
 | Unit (EditMode) | `CoyoteTimerTests` | Can jump while grounded; can jump within the window after leaving ground; cannot after the window; one jump per airtime; landing re-arms |
 | Functional (PlayMode) | `PlayerMoveTests` | Holding W for 1.0 s from rest moves `v - v^2 / (2a)` within 0.15 m, with `v` 4.5 and `a` 40; walking into `WallNorth` stops at it; with a stat source adding 100% `MOVE_SPEED`, the same hold moves within 0.15 m of the value for `v` 9 |
 | Functional (PlayMode) | `PlayerJumpTests` | Sprint plus W for 1.0 s moves the formula's value for `v` 7.2 within 0.15 m; the player climbs `Step1` to `Step5` by walking; jumping onto `BoxLow` succeeds; `BoxHigh` cannot be climbed; jump during the coyote window after walking off `BoxLow` succeeds |
-| Functional (PlayMode) | `PauseTests` | Esc pauses: playtime stops, W moves nothing, cursor free; Esc resumes; time scale returns to its value before the pause; focus loss pauses; `OpenUi` disables movement and frees the cursor, and `CloseUi` restores both |
+| Functional (PlayMode) | `PauseTests` | Esc pauses: playtime stops, W moves nothing, cursor free, the menu shows its three buttons readable with `Resume` focused; clicking `Resume` resumes; Esc on the main page resumes; time scale returns to its value before the pause; `Help` shows every help line readable and Esc or `Back` returns to the buttons; `SaveAndExit` raises `Exiting` once; focus loss pauses; `OpenUi` disables movement and frees the cursor, and `CloseUi` restores both |
+| Functional (PlayMode) | `KeyLookTests` | Holding Right for 1.0 s turns yaw by 120 degrees within 1; Up raises the view; Down past the limit stops at 85; arrows do nothing while paused |
 
 PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `Mouse` device added, set `Time.captureDeltaTime` to 1/60 s so every frame lasts the same on any machine (and restore it to 0 in `TearDown`), advance with `yield return null`, and measure time from `Time.deltaTime` sums.
 
@@ -208,16 +230,25 @@ PlayMode tests drive input through `InputTestFixture` with a `Keyboard` and a `M
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Sprint across the room with Shift; climb the steps; jump onto the low box; fail to get onto the high box.
 
-### PLR-3: Pause
+### PLR-3: Pause menu
 
-1. Requires: PLR-2.
-2. Build: `OpenUi` and `CloseUi` behavior of 3.2.3 in `PlayerInputReader`; `PauseController` with its overlay; add it to the `consumers` array; `public const string PauseOverlay = "Paused. Esc to resume. Q to quit.";` in `GameText` (`Scripts/Runtime/Text/GameText.cs`, `Golden.Runtime.Text`, created by `HUD-1`).
+1. Requires: PLR-2, HUD-1.
+2. Build: `OpenUi` and `CloseUi` behavior of 3.2.3 in `PlayerInputReader`; `PauseController` with the menu of rule 3.5; `PauseMenu.uxml` and `.uss`; add it to the `consumers` array; `PauseTitle`, `PauseResume`, `PauseHelp`, `PauseSaveAndExit`, `HelpTitle`, `HelpLines` and `HelpBack` in `GameText`.
 3. Tests: `PauseTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Esc pauses and frees the cursor; Esc resumes; Esc then Q leaves Play Mode; clicking another window pauses.
+5. Playground check: Esc opens the menu and frees the cursor; Resume or Esc resumes; Help lists the controls and Back returns; Save and Exit leaves Play Mode; clicking another window pauses.
+
+### PLR-4: Arrow-key look
+
+1. Requires: PLR-1.
+2. Build: the `LookKeys` action; `keyLookDegreesPerSecond` on `PlayerConfig` and `PlayerDefinition`, 120 in `PlaygroundPlayer`; rule 3.4.3 in `PlayerLook`.
+3. Tests: `KeyLookTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Look around with the arrow keys alone; the mouse still works.
 
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, PLR-1: `GoldenInput.inputactions` and its generated class, `MovementMath.TargetSpeed`, `Accelerate` and `ClampInput`, `PlayerInputReader` (the owner set of 3.2 is built here, because `PlayerMotor` and `PlayerLook` read `HasUiOwner`), `PlayerMotor` without sprint and jump, `PlayerLook`, `Player.prefab` at (0, 0, -8), and both consumers on `GameRoot`. `NamingConventionTests` skips the generated `GoldenInput`. `PlayerMoveTests` (walk distance, `WallNorth`, the `MOVE_SPEED` modifier, mouse look) and `MovementMathTests` pass in the Editor.
 2. 2026-12-30, PLR-2: `MovementMath.JumpVelocity`, `CoyoteTimer`, sprint, jump and the ceiling stop in `PlayerMotor`, and `TestFeatures` in `PlaygroundBuilder`, rebuilt into the scene. In the Editor: 18 PlayMode tests (including every `PlayerJumpTests` case) and every EditMode test pass.
 3. 2026-12-30, PLR-2 fix: batch-mode PlayMode runs exposed the controller's default min move distance and frame-rate-dependent test timing. The prefab now sets min move distance 0 and the movement tests pin frame time. `node scripts/unity.mjs verify` passes: 124 EditMode, coverage 100% for every gated class, 18 PlayMode, development build.
+4. 2026-12-30, PLR-4, PLR-3: PLR-4: the `Gameplay/LookKeys` arrow composite, `keyLookDegreesPerSecond` (120 in `PlaygroundPlayer`) on `PlayerConfig`, `PlayerDefinition` and `ConfigValidator`, and rule 3.4.3 in `PlayerLook`. PLR-3: `PauseController` on the root `PauseMenu` with `PauseMenu.uxml` and `.uss` (Resume, Help with the controls list, Save and Exit raising `Exiting` once through a quit seam tests replace), focus on Resume, and the pause and help text in `GameText`. Focus loss is ignored in batch mode so a batch test run never pauses itself. `KeyLookTests` (7) and `PauseTests` (8) pass; EditMode 376 of 376, PlayMode 167 of 167 in the Editor.

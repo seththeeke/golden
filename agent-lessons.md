@@ -222,7 +222,129 @@ A leg was reported as done with a HUD the player could not use, and the owner fo
 2. Treat text that is not crisp in a capture as a defect. Check it at the owner's real Game view size.
 3. Scale UI Toolkit panels from 1280 by 720 with match 0.5 (`docs/specs/10-hud-and-devtools.md`).
 
-# 15. Blend shapes need a rig to import as a skinned mesh
+# 15. A HUD that holds text can still draw nothing
+
+## Problem Statement
+
+The HUD tests read each label's `text` and passed, while the owner saw empty boxes. The panel's theme imported `unity-theme://default` and named no font, the panel settings had no text settings, and after an Editor restart no font resolved: `resolvedStyle.unityFont` and `unityFontDefinition` were both null, so every label held its string and drew no glyphs.
+
+## Why it was bad
+
+The owner found a broken HUD in a playtest for the second time, after the agent had reported it fixed. Tests that read strings cannot see a missing font.
+
+## What to do instead
+
+1. The theme `Assets/UI/GoldenTheme.tss` sets `-unity-font` on `:root` to the bundled `Assets/UI/Fonts/Inter-SemiBold.ttf`; never rely on an Editor or system font.
+2. `HudReadabilityTests` asserts that every corner label, the bin prompt and a help message resolve a font with a glyph for every character, measure a real width, sit on screen and draw at 14 pixels or more on a 720-pixel-high screen. Run it after every change that touches the scene, the prefabs, the UI or the panel settings, and before every leg commit.
+3. Never rebuild the playground while Play Mode runs: the prefab changes save and the scene does not, leaving `GameRoot.consumers` pointing at missing components. Check `Application.isPlaying` first and wait.
+
+# 16. Parallel legs staged outside the project merge cleanly
+
+## Problem Statement
+
+Seven legs were ready to build at once, and the Editor recompiles on every file written under `Assets/`. Writing several legs into the project in parallel would have recompiled and broken the owner's Play session over and over and mixed unfinished legs into each test run.
+
+## Why it was bad
+
+The owner was playtesting in the same Editor, so every half-written file risked a black screen or a failed domain reload in their session, and no leg could be tested on its own.
+
+## What to do instead
+
+1. Write one conventions file (the C# 9 and analyzer rules, assemblies, naming, files to read) and give each parallel agent its own staging folder that mirrors `game/Assets`, with no Unity commands and no edits in the repo.
+2. Have each agent return full new versions of the existing files it changes, the public API it adds to existing types, and the asset values to set, as Editor builder snippets instead of YAML.
+3. Merge in leg order, one staging folder at a time: copy, recompile, create the assets through `unity command script run`, rebuild the scene, run the tests, commit. Legs whose shared types compile only together share one commit with one progress entry each.
+
+# 17. Captured frame time does not advance unscaled time
+
+## Problem Statement
+
+`PantryTests` waited 0.5 s with `PlayerTestSupport.Hold`, which sums `Time.deltaTime` under `Time.captureDeltaTime`, and then expected the 0.3 s purchase flash to have ended. The flash counts `Time.unscaledDeltaTime` so it runs while paused, and test frames take about a millisecond of real time, so the flash was still running.
+
+## Why it was bad
+
+A correct panel failed its test, and the obvious fix, counting scaled time, would have broken the flash under pause.
+
+## What to do instead
+
+1. Wait with `PlayerTestSupport.Hold` for anything that counts `Time.deltaTime`.
+2. Wait with `new WaitForSecondsRealtime(seconds)` for anything that counts unscaled time, such as UI flashes and message timers.
+
+# 18. The batch test window is smaller than the Game view
+
+## Problem Statement
+
+`HudReadabilityTests` required 14 screen pixels per letter and passed in the Editor's Retina Game view, then failed in `node scripts/unity.mjs verify`, where the batch player window drew the same 22 px text at 12.8 pixels.
+
+## Why it was bad
+
+The gate failed on a screen size no player uses, and lowering the bar to pass it would have hidden a real defect at 720p.
+
+## What to do instead
+
+1. Judge UI sizes as a share of the screen: font size over the panel's root height, times 720, at 14 or more.
+2. Run every UI size test in both the Editor and the batch `test:play` gate before calling it done.
+
+# 19. A rebuild straight after a recompile can throw
+
+## Problem Statement
+
+`PlaygroundBuilder.Rebuild()` threw the first time it ran right after a recompile that added new scripts and assets, and passed unchanged a minute later. The first PlayMode run started in the same window ended with "An unexpected error happened while running tests".
+
+## Why it was bad
+
+A whole PlayMode run of about ten minutes was lost, and the error looked like a defect in the new code.
+
+## What to do instead
+
+1. After `unity command script recompile` reports completed, run `unity status --until-ready --project-path game` before the rebuild or a test run.
+2. When the rebuild throws once with no change to the code, run it once more before debugging; if it throws again, read the exception.
+
+# 20. A PlayMode run leaves a temporary scene in Assets
+
+## Problem Statement
+
+The leg script runs the HUD guard in the Editor and then `git add -A`. Unity had written `Assets/InitTestScene<guid>.unity` for the PlayMode run and had not yet deleted it, so the `DOOR-1` commit carried that scene and its meta file, and the next status showed them as deleted.
+
+## Why it was bad
+
+A commit held a generated file that no spec names, and removing it needed a second commit.
+
+## What to do instead
+
+1. `.gitignore` lists `game/Assets/InitTestScene*.unity` and its meta file.
+2. Read `git status --short` before every commit for files the leg does not name.
+
+# 21. Builder snippets pasted by text search carry their notes into code
+
+## Problem Statement
+
+A staged builder snippet held code blocks between `EDIT n.` headings and `Notes on EDIT n:` paragraphs. A merge script found blocks by searching for `EDIT 5.`, which also appeared inside an earlier note, so it pasted one block twice and a notes paragraph into `PlaygroundBuilder.cs`.
+
+## Why it was bad
+
+Three recompiles were spent on duplicate members and on prose parsed as C#.
+
+## What to do instead
+
+1. Staging agents put each builder edit in its own file, `stage-<name>/Scripts/Editor/edits/<n>-<what>.cs.txt`, holding only the code, and keep notes in `NOTES.md`.
+2. A merge script anchors on a line that occurs once and asserts the count before replacing.
+
+# 22. A config asset change was checked with PlayMode tests only
+
+## Problem Statement
+
+`lookSensitivity` in `PlaygroundPlayer.asset` was doubled and checked with the PlayMode look tests, then pushed. `CommittedConfigTests.PlaygroundPlayerMatchesTestDefinitions`, an EditMode test, requires every committed playground value to equal `TestDefinitions`, so the pushed commit failed `test:edit`.
+
+## Why it was bad
+
+A red commit reached origin, and the next leg's verify run found it.
+
+## What to do instead
+
+1. A change to any asset in `Assets/Config/` updates `TestDefinitions` in the same commit.
+2. Run the full EditMode suite before committing any change, however small; it takes under 20 seconds.
+
+# 23. Blend shapes need a rig to import as a skinned mesh
 
 ## Problem Statement
 
@@ -236,7 +358,7 @@ The import looked correct (the mesh reported one blend shape), and the cause onl
 
 Import every model with rig `Generic` and no avatar (`ArtModelImport.Configure`). A mesh with blend shapes then imports as a `SkinnedMeshRenderer`, and a model without them still imports as a `MeshRenderer` with no Animator.
 
-# 16. The playground rebuild rewrites every file ID
+# 24. The playground rebuild rewrites every file ID
 
 ## Problem Statement
 
@@ -252,7 +374,7 @@ A visual change became a whole-scene diff that conflicts with any other branch t
 2. Keep `PlaygroundBuilder` in step with the change, so a later full rebuild produces the same result.
 3. Read `git diff --stat` after any builder run, and revert files the change does not need.
 
-# 17. FBX material colors import in the wrong color space
+# 25. FBX material colors import in the wrong color space
 
 ## Problem Statement
 
@@ -264,9 +386,9 @@ The model looked wrong in the game while the Blender preview looked right.
 
 ## What to do instead
 
-Set each model material's color in its Unity `.mat` asset from the hex value in `docs/specs/22-art-pipeline.md` section 5. Never rely on the color an FBX carries.
+Set each model material's color in its Unity `.mat` asset from the hex value in `docs/specs/25-art-pipeline.md` section 5. Never rely on the color an FBX carries.
 
-# 18. FBX export drops unused material slots
+# 26. FBX export drops unused material slots
 
 ## Problem Statement
 
@@ -280,7 +402,7 @@ The script stopped halfway through the asset setup and had to run again.
 
 A material exists in Unity only when a face of the model uses it. Scripts that set model materials skip a material that a model does not have.
 
-# 19. ModelImporter has no sourceMaterials in Unity 6.7
+# 27. ModelImporter has no sourceMaterials in Unity 6.7
 
 ## Problem Statement
 
@@ -293,18 +415,3 @@ A recompile cycle was lost on an API that general Unity knowledge says exists.
 ## What to do instead
 
 List a model's material names from the renderers of the imported model (`AssetDatabase.LoadAssetAtPath<GameObject>(path)`), and check an importer API against the installed Editor with `script eval` reflection before writing code that depends on it.
-
-# 20. UI Toolkit text with no font falls back to system fonts
-
-## Problem Statement
-
-The HUD named no font and relied on the default runtime theme. Its labels resolved no font, so UI Toolkit drew them from macOS system fonts (`DynamicOS` font assets). On one Mac the glyphs came out giant and scrambled across the screen; clearing the font atlases did not help.
-
-## Why it was bad
-
-The HUD was unreadable, and the owner first took it for stray text in the scene. A release build would have depended on whatever fonts each player's PC has.
-
-## What to do instead
-
-1. Ship the UI font in the project and set it on `:root` in `GoldenTheme.tss` with `-unity-font-definition`.
-2. When text looks wrong, read a label's `resolvedStyle.unityFontDefinition` in Play Mode before changing atlases or styles: a null font means a system-font fallback.

@@ -1,4 +1,4 @@
-"""Builds the HairMound hair pile model, shown for up to 100 hair: a rounded fluffy mound (docs/specs/22-art-pipeline.md section 4.4).
+"""Builds the HairMound hair pile model, shown for up to 100 hair: a rounded fluffy mound (docs/specs/25-art-pipeline.md section 4.4).
 
 Run: blender -b --factory-startup --python art-source/hairmound/build.py [-- --preview <png>]
 Writes art-source/hairmound/HairMound.blend and game/Assets/Art/Models/HairMound/HairMound.fbx.

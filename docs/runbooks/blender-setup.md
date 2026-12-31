@@ -2,7 +2,7 @@
 
 Status: Runbook, 2026-12-30. Owner, once per machine that builds models.
 
-Blender builds every model in `art-source/` (`docs/specs/22-art-pipeline.md`). The build scripts run Blender without its window, so the owner needs Blender only to install it and, when wanted, to look at a model.
+Blender builds every model in `art-source/` (`docs/specs/25-art-pipeline.md`). The build scripts run Blender without its window, so the owner needs Blender only to install it and, when wanted, to look at a model.
 
 ## 1. Install
 

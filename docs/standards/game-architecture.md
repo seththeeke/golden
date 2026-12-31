@@ -58,5 +58,5 @@ A skin is anything a player sees or hears that the simulation does not need: mes
 
 1. Skins live in `Golden.Presentation` components and in prefabs and assets under `game/Assets/Art/` and `game/Assets/Audio/`.
 2. A visual reads simulation state or events through a narrow view interface (`IHairZoneView` reads one zone's remaining fraction). Replacing a primitive placeholder with a final mesh changes a prefab, not a system.
-3. Prototype visuals are Unity primitives with flat-color materials until the art track replaces them one model at a time (`docs/specs/22-art-pipeline.md`). An imported model lives in `game/Assets/Art/Models/<Model>/` with its source in `art-source/<model>/`.
+3. Prototype visuals are Unity primitives with flat-color materials until the art track replaces them one model at a time (`docs/specs/25-art-pipeline.md`). An imported model lives in `game/Assets/Art/Models/<Model>/` with its source in `art-source/<model>/`.
 4. A `Golden.Presentation` component hides every renderer, particle system, audio source and light it created or owns in `OnDisable`, and restores them in `OnEnable`, so the developer presentation toggle proves the game plays without skins.

@@ -68,7 +68,7 @@ The project pins Unity `6000.7.1f1` (LTS).
 
 | Tool | Needed from | Runbook |
 |---|---|---|
-| Blender | The art track (`docs/specs/22-art-pipeline.md`) | `docs/runbooks/blender-setup.md` |
+| Blender | The art track (`docs/specs/25-art-pipeline.md`) | `docs/runbooks/blender-setup.md` |
 | A Windows PC or a Windows virtual machine | Phase 6, to test Windows release builds | Written by the Phase 6 build spec |
 | Steamworks partner account and app | Phase 7 | `docs/runbooks/steamworks.md`, written by the Steam spec |
 

@@ -1,0 +1,34 @@
+using System;
+using System.Collections.Generic;
+using Golden.Core.Doors;
+using UnityEngine;
+
+namespace Golden.Runtime.Doors
+{
+    /// <summary>Every door in the scene, for the composition root (docs/specs/13-doors.md section 6).</summary>
+    public sealed class DoorRegistry : MonoBehaviour
+    {
+        [SerializeField] private DoorAuthoring[] doors = Array.Empty<DoorAuthoring>();
+
+        /// <summary>The authored doors.</summary>
+        public IReadOnlyList<DoorAuthoring> Doors => doors;
+
+        /// <summary>The definition of every authored door.</summary>
+        public IReadOnlyList<DoorDefinition> CollectDefinitions()
+        {
+            var definitions = new List<DoorDefinition>(doors.Length);
+            foreach (var door in doors)
+            {
+                if (door != null)
+                {
+                    definitions.Add(door.ToDefinition());
+                }
+            }
+
+            return definitions;
+        }
+
+        /// <summary>Sets the doors; for tests and the playground builder.</summary>
+        internal void SetDoors(DoorAuthoring[] authored) => doors = authored;
+    }
+}

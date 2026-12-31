@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>A cartoon hair pile sized and chosen by a <c>PILE</c> zone's remaining hair (docs/specs/04-hair-world.md rule 3.8, docs/specs/22-art-pipeline.md section 4.4).</summary>
+    /// <summary>A cartoon hair pile sized and chosen by a <c>PILE</c> zone's remaining hair (docs/specs/04-hair-world.md rule 3.8, docs/specs/25-art-pipeline.md section 4.4).</summary>
     /// <remarks>Sits on the zone object, whose position is the zone center. The models are instantiated on <see cref="Bind"/>, because their size comes from the zone definition.</remarks>
     public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
     {

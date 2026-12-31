@@ -44,3 +44,7 @@ build/
 *.local.json
 steam_appid.txt
 game/.vscode/
+
+# Unity creates a temporary scene while PlayMode tests run.
+game/Assets/InitTestScene*.unity
+game/Assets/InitTestScene*.unity.meta

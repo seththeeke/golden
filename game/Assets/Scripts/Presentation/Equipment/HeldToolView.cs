@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Golden.Core.Collection;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Ids;
 using Golden.Core.Session;
@@ -8,7 +9,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Equipment
 {
-    /// <summary>The first-person hands and the equipped tool's model in view, with the pinch and push of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4, docs/specs/22-art-pipeline.md section 6).</summary>
+    /// <summary>The first-person hands and the equipped tool's model in view, with the pinch, push and roll of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4 and 3.6.7, docs/specs/25-art-pipeline.md section 6).</summary>
     public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     {
         private const float OpenYawDegrees = 3f;
@@ -19,6 +20,12 @@ namespace Golden.Presentation.Equipment
         private const float PushMeters = 0.05f;
         private const float PushSeconds = 0.12f;
         private const float FallbackSize = 0.1f;
+        private const float StrokeMeters = 0.12f;
+        private const float StrokeOutSeconds = 0.15f;
+        private const float StrokeBackSeconds = 0.15f;
+        private const float StrokeTiltDegrees = 12f;
+        private const float DrumRadiusMeters = 0.03f;
+        private const float BuildupPerRoll = 0.15f;
         private const float FullBlendShape = 100f;
         private const string LogCategory = "Equipment";
         private const string PinchShape = "Pinch";
@@ -27,22 +34,32 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private GameObject? handsModel;
         [SerializeField] private GameObject? tweezersModel;
         [SerializeField] private Material? toolMaterial;
+        [SerializeField] private Material? rollerMaterial;
 
         private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
         private IDisposable? _equipped;
+        private IDisposable? _toolUsed;
+        private IDisposable? _deposited;
         private Transform? _model;
         private GameObject? _tweezers;
         private Transform? _armLeft;
         private Transform? _armRight;
         private Transform? _tweezersTip;
-        private GameObject? _fallback;
-        private Transform? _fallbackTip;
-        private Transform? _tip;
         private Transform? _rightHand;
         private SkinnedMeshRenderer? _gripSkin;
         private int _pinchShape = -1;
-        private bool _showsTweezers;
+        private GameObject? _lintRoller;
+        private Transform? _drum;
+        private Material? _rollMaterial;
+        private GameObject? _fallback;
+        private Transform? _fallbackTip;
+        private Transform? _tip;
+        private ToolModelKind? _shown;
+        private bool _rolling;
+        private float _rollSeconds;
+        private float _drumAngle;
+        private float _buildup;
         private float _armYaw = OpenYawDegrees;
         private bool _pinching;
         private float _pinchSeconds;
@@ -61,6 +78,18 @@ namespace Golden.Presentation.Equipment
         /// <summary>The right hand's <c>Pinch</c> blend shape weight: 0 with the arms open, 100 closed; -1 when the hands model has no such shape.</summary>
         public float PinchWeight => _gripSkin == null || _pinchShape < 0 ? -1f : _gripSkin.GetBlendShapeWeight(_pinchShape);
 
+        /// <summary>True from a lint roller <c>ToolActivated</c> until the stroke is back (rule 3.6.7).</summary>
+        public bool IsRolling => _rolling;
+
+        /// <summary>The drum's current turn around its axle, in degrees.</summary>
+        public float DrumAngleDegrees => _drumAngle;
+
+        /// <summary>How much hair shows on the roll: 0 clean, 1 golden.</summary>
+        public float RollerBuildup => _buildup;
+
+        /// <summary>The model kind shown for the equipped tool, or null for the fallback box.</summary>
+        public ToolModelKind? ShownKind => _shown;
+
         /// <inheritdoc/>
         public void Bind(GameSession session)
         {
@@ -70,20 +99,22 @@ namespace Golden.Presentation.Equipment
                 session.Services.Log.Error(LogCategory, $"{name}.{nameof(HeldToolView)} needs handsModel and tweezersModel");
             }
 
-            _toolActivated?.Dispose();
-            _equipped?.Dispose();
+            DisposeSubscriptions();
             _toolActivated = session.Events.Subscribe<ToolActivated>(OnToolActivated);
             _equipped = session.Events.Subscribe<EquipmentEquipped>(OnEquipped);
+            _toolUsed = session.Events.Subscribe<ToolUsed>(OnToolUsed);
+            _deposited = session.Events.Subscribe<HairDeposited>(_ => SetBuildup(0f));
             ShowModel(session.Loadout.Equipped.Id);
         }
 
         /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>
-        internal void Configure(ToolVisualCatalog? catalog, GameObject? handsModel, GameObject? tweezersModel, Material? toolMaterial)
+        internal void Configure(ToolVisualCatalog? catalog, GameObject? handsModel, GameObject? tweezersModel, Material? toolMaterial, Material? rollerMaterial = null)
         {
             this.catalog = catalog;
             this.handsModel = handsModel;
             this.tweezersModel = tweezersModel;
             this.toolMaterial = toolMaterial;
+            this.rollerMaterial = rollerMaterial;
         }
 
         private void Awake() => EnsureBuilt();
@@ -113,14 +144,22 @@ namespace Golden.Presentation.Equipment
                 _tweezersTip = tweezers.Find("ModelTip");
             }
 
+            var roller = PrimitiveFactory.Empty("LintRoller", _model, Vector3.zero);
+            _lintRoller = roller.gameObject;
+            Part(roller, "Handle", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.05f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.06f, 0.03f), toolMaterial);
+            Part(roller, "Arm", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0.12f), Vector3.zero, new Vector3(0.008f, 0.08f, 0.008f), toolMaterial);
+            _drum = PrimitiveFactory.Empty("Drum", roller, new Vector3(0f, 0.08f, 0.15f));
+            _rollMaterial = rollerMaterial != null ? new Material(rollerMaterial) : null;
+            Part(_drum, "Roll", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.06f, 0.06f, 0.06f), _rollMaterial);
+
             var fallback = PrimitiveFactory.Empty("Fallback", _model, Vector3.zero);
             _fallback = fallback.gameObject;
-            _renderers.Add(PrimitiveFactory.Create(PrimitiveType.Cube, "Box", fallback, toolMaterial, false));
-            _renderers[_renderers.Count - 1].transform.localScale = Vector3.one * FallbackSize;
+            Part(fallback, "Box", PrimitiveType.Cube, Vector3.zero, Vector3.zero, Vector3.one * FallbackSize, toolMaterial);
             _fallbackTip = PrimitiveFactory.Empty("ModelTip", fallback, new Vector3(0f, 0f, FallbackSize / 2f));
 
-            ShowTweezers(false);
+            Show(null);
             SetArmYaw(OpenYawDegrees);
+            SetBuildup(0f);
             SetRenderersEnabled(enabled);
         }
 
@@ -143,27 +182,41 @@ namespace Golden.Presentation.Equipment
             return instance.transform;
         }
 
-        private void ShowModel(EquipmentId id)
+        private void Part(Transform parent, string partName, PrimitiveType type, Vector3 position, Vector3 rotation, Vector3 scale, Material? material)
         {
-            ShowTweezers(catalog != null && catalog.TryGetKind(id, out var kind) && kind == ToolModelKind.TWEEZERS);
+            var part = PrimitiveFactory.Create(type, partName, parent, material, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(rotation);
+            part.transform.localScale = scale;
+            _renderers.Add(part);
         }
 
-        private void ShowTweezers(bool tweezers)
+        private void ShowModel(EquipmentId id)
         {
-            if (_fallback == null)
+            Show(catalog != null && catalog.TryGetKind(id, out var kind) ? kind : (ToolModelKind?)null);
+        }
+
+        private void Show(ToolModelKind? kind)
+        {
+            if (_fallback == null || _lintRoller == null)
             {
                 return;
             }
 
-            tweezers = tweezers && _tweezers != null;
-            _showsTweezers = tweezers;
-            if (_tweezers != null)
+            if (kind == ToolModelKind.TWEEZERS && _tweezers == null)
             {
-                _tweezers.SetActive(tweezers);
+                kind = null;
             }
 
-            _fallback.SetActive(!tweezers);
-            _tip = tweezers ? _tweezersTip : _fallbackTip;
+            _shown = kind;
+            if (_tweezers != null)
+            {
+                _tweezers.SetActive(kind == ToolModelKind.TWEEZERS);
+            }
+
+            _lintRoller.SetActive(kind == ToolModelKind.LINT_ROLLER);
+            _fallback.SetActive(kind == null);
+            _tip = kind == ToolModelKind.TWEEZERS ? _tweezersTip : kind == ToolModelKind.LINT_ROLLER ? _drum : _fallbackTip;
             ResetMotion();
         }
 
@@ -176,14 +229,46 @@ namespace Golden.Presentation.Equipment
                 return;
             }
 
+            if (_shown == ToolModelKind.LINT_ROLLER)
+            {
+                if (!_rolling)
+                {
+                    _rolling = true;
+                    _rollSeconds = 0f;
+                }
+
+                return;
+            }
+
             _pushing = true;
             _pushSeconds = 0f;
-            if (_showsTweezers && !_pinching)
+            if (_shown == ToolModelKind.TWEEZERS && !_pinching)
             {
                 _pinching = true;
                 _pinchSeconds = 0f;
             }
         }
+
+        private void OnToolUsed(ToolUsed used)
+        {
+            if (_shown == ToolModelKind.LINT_ROLLER)
+            {
+                SetBuildup(_buildup + (BuildupPerRoll * (1f - _buildup)));
+            }
+        }
+
+        private void SetBuildup(float buildup)
+        {
+            _buildup = Mathf.Clamp01(buildup);
+            if (_rollMaterial != null)
+            {
+                _rollMaterial.SetColor("_BaseColor", Color.Lerp(RollerClean, RollerGolden, _buildup));
+            }
+        }
+
+        private static Color RollerClean => new Color32(0xF4, 0xF1, 0xE8, 0xFF);
+
+        private static Color RollerGolden => new Color32(0xD9, 0xA4, 0x41, 0xFF);
 
         private void Update()
         {
@@ -193,6 +278,13 @@ namespace Golden.Presentation.Equipment
                 _pinchSeconds += deltaSeconds;
                 _pinching = _pinchSeconds < CloseSeconds + ClosedSeconds + OpenSeconds;
                 SetArmYaw(PinchYaw(_pinchSeconds));
+            }
+
+            if (_rolling && _lintRoller != null && _drum != null)
+            {
+                _rollSeconds += deltaSeconds;
+                _rolling = _rollSeconds < StrokeOutSeconds + StrokeBackSeconds;
+                SetStroke(_rolling ? StrokeFraction(_rollSeconds) : 0f);
             }
 
             if (_pushing && _model != null)
@@ -218,6 +310,27 @@ namespace Golden.Presentation.Equipment
             }
 
             return Mathf.Lerp(ClosedYawDegrees, OpenYawDegrees, (seconds - CloseSeconds - ClosedSeconds) / OpenSeconds);
+        }
+
+        /// <summary>0 at rest, 1 at the far end of the stroke, eased out and back.</summary>
+        private static float StrokeFraction(float seconds)
+        {
+            var t = seconds < StrokeOutSeconds ? seconds / StrokeOutSeconds : 1f - ((seconds - StrokeOutSeconds) / StrokeBackSeconds);
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+        }
+
+        private void SetStroke(float fraction)
+        {
+            if (_lintRoller == null || _drum == null)
+            {
+                return;
+            }
+
+            var distance = StrokeMeters * fraction;
+            _lintRoller.transform.localPosition = new Vector3(0f, 0f, distance);
+            _lintRoller.transform.localRotation = Quaternion.Euler(StrokeTiltDegrees * fraction, 0f, 0f);
+            _drumAngle = distance / DrumRadiusMeters * Mathf.Rad2Deg;
+            _drum.localRotation = Quaternion.Euler(_drumAngle, 0f, 0f);
         }
 
         private void SetArmYaw(float yaw)
@@ -255,7 +368,9 @@ namespace Golden.Presentation.Equipment
         {
             _pinching = false;
             _pushing = false;
+            _rolling = false;
             SetArmYaw(OpenYawDegrees);
+            SetStroke(0f);
             SetPush(0f);
         }
 
@@ -277,8 +392,19 @@ namespace Golden.Presentation.Equipment
 
         private void OnDestroy()
         {
+            DisposeSubscriptions();
+            if (_rollMaterial != null)
+            {
+                Destroy(_rollMaterial);
+            }
+        }
+
+        private void DisposeSubscriptions()
+        {
             _toolActivated?.Dispose();
             _equipped?.Dispose();
+            _toolUsed?.Dispose();
+            _deposited?.Dispose();
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Builds the first-person hands model (docs/specs/22-art-pipeline.md section 4.1).
+"""Builds the first-person hands model (docs/specs/25-art-pipeline.md section 4.1).
 
 Run: blender -b --factory-startup --python art-source/hands/build.py [-- --preview <png>]
 Writes art-source/hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx.

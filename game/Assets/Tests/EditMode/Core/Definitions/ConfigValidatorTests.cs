@@ -19,6 +19,7 @@ namespace Golden.Core.Tests.Definitions
             nameof(PlayerDefinition.LookSensitivityDegreesPerCount),
             nameof(PlayerDefinition.StrideMeters),
             nameof(PlayerDefinition.CoyoteTimeSeconds),
+            nameof(PlayerDefinition.KeyLookDegreesPerSecond),
         };
 
         private static PlayerDefinition With(string field, double value)
@@ -35,6 +36,7 @@ namespace Golden.Core.Tests.Definitions
                 case nameof(PlayerDefinition.LookSensitivityDegreesPerCount): return p with { LookSensitivityDegreesPerCount = value };
                 case nameof(PlayerDefinition.StrideMeters): return p with { StrideMeters = value };
                 case nameof(PlayerDefinition.CoyoteTimeSeconds): return p with { CoyoteTimeSeconds = value };
+                case nameof(PlayerDefinition.KeyLookDegreesPerSecond): return p with { KeyLookDegreesPerSecond = value };
                 default: throw new ArgumentException(field);
             }
         }

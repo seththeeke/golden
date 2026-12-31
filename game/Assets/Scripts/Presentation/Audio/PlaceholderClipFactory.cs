@@ -1,0 +1,258 @@
+using System;
+using UnityEngine;
+
+namespace Golden.Presentation.Audio
+{
+    /// <summary>Generates each cue's placeholder clip in code, the same every run (docs/specs/12-audio-feedback.md rule 3.4).</summary>
+    public static class PlaceholderClipFactory
+    {
+        /// <summary>Samples per second of every placeholder clip.</summary>
+        public const int SampleRate = 44100;
+
+        private const double FadeSeconds = 0.005;
+        private const double LoopCrossfadeSeconds = 0.010;
+
+        /// <summary>A new mono 44,100 Hz clip for <paramref name="cue"/>; the caller owns and destroys it.</summary>
+        public static AudioClip Create(AudioCueId cue)
+        {
+            var samples = Samples(cue);
+            var clip = AudioClip.Create($"Placeholder{cue}", samples.Length, 1, SampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        /// <summary>The clip's samples, shaped, faded and scaled to the cue's peak.</summary>
+        internal static float[] Samples(AudioCueId cue)
+        {
+            var random = new System.Random((int)cue);
+            var raw = cue switch
+            {
+                AudioCueId.FOOTSTEP => Decay(LowPass(Noise(random, Count(0.08)), 0.2), 0.02),
+                AudioCueId.JUMP => Decay(Sweep(Count(0.12), 300, 500), 0.05),
+                AudioCueId.LAND => LandSound(random, Count(0.15)),
+                AudioCueId.TOOL_SWING => HalfSine(HighPass(Noise(random, Count(0.1)), 0.1)),
+                AudioCueId.COLLECT_USE => Decay(Sine(Count(0.06), 1200), 0.015),
+                AudioCueId.COLLECT_LOOP => LoopSound(random),
+                AudioCueId.COLLECT_DENIED => Square(Count(0.15), 110),
+                AudioCueId.CONTAINER_WARNING => Decay(Sine(Count(0.2), 880), 0.08),
+                AudioCueId.DEPOSIT => Concat(Normalized(LandSound(random, Count(0.1))), Decay(Sweep(Count(0.3), 660, 990), 0.12)),
+                AudioCueId.PURCHASE => Concat(Decay(Sine(Count(0.15), 784), 0.06), Decay(Sine(Count(0.15), 1047), 0.06)),
+                AudioCueId.PURCHASE_DENIED => Square(Count(0.25), 110),
+                AudioCueId.UI_OPEN => Sine(Count(0.05), 1500),
+                AudioCueId.UI_CLOSE => Sine(Count(0.05), 1000),
+                AudioCueId.DOOR_OPEN => HalfSine(SweptLowPass(Noise(random, Count(0.4)), 0.05, 0.3)),
+                _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
+            };
+
+            if (cue != AudioCueId.COLLECT_LOOP)
+            {
+                Fade(raw);
+            }
+
+            return Scale(raw, Peak(cue));
+        }
+
+        private static double Peak(AudioCueId cue) => cue switch
+        {
+            AudioCueId.FOOTSTEP => 0.6,
+            AudioCueId.JUMP => 0.5,
+            AudioCueId.LAND => 0.8,
+            AudioCueId.TOOL_SWING => 0.25,
+            AudioCueId.COLLECT_USE => 0.5,
+            AudioCueId.COLLECT_LOOP => 0.35,
+            AudioCueId.COLLECT_DENIED => 0.3,
+            AudioCueId.CONTAINER_WARNING => 0.6,
+            AudioCueId.DEPOSIT => 0.8,
+            AudioCueId.PURCHASE => 0.6,
+            AudioCueId.PURCHASE_DENIED => 0.3,
+            AudioCueId.UI_OPEN or AudioCueId.UI_CLOSE => 0.4,
+            AudioCueId.DOOR_OPEN => 0.4,
+            _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
+        };
+
+        private static int Count(double seconds) => (int)Math.Round(seconds * SampleRate);
+
+        private static double[] LandSound(System.Random random, int count) => Decay(LowPass(Noise(random, count), 0.08), 0.04);
+
+        /// <summary>High-passed then low-passed noise whose tail crossfades into its head, so the clip loops without a click.</summary>
+        private static double[] LoopSound(System.Random random)
+        {
+            var length = Count(1.0);
+            var overlap = Count(LoopCrossfadeSeconds);
+            var extended = LowPass(HighPass(Noise(random, length + overlap), 0.05), 0.5);
+            var result = new double[length];
+            Array.Copy(extended, result, length);
+            for (var i = 0; i < overlap; i++)
+            {
+                var weight = (double)i / overlap;
+                result[i] = (extended[i] * weight) + (extended[length + i] * (1 - weight));
+            }
+
+            return result;
+        }
+
+        private static double[] Noise(System.Random random, int count)
+        {
+            var result = new double[count];
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = (random.NextDouble() * 2) - 1;
+            }
+
+            return result;
+        }
+
+        private static double[] LowPass(double[] input, double coefficient)
+        {
+            var result = new double[input.Length];
+            var state = 0.0;
+            for (var i = 0; i < input.Length; i++)
+            {
+                state += coefficient * (input[i] - state);
+                result[i] = state;
+            }
+
+            return result;
+        }
+
+        /// <summary>A one-pole low-pass whose coefficient rises linearly from <paramref name="fromCoefficient"/> to <paramref name="toCoefficient"/> over the clip.</summary>
+        private static double[] SweptLowPass(double[] input, double fromCoefficient, double toCoefficient)
+        {
+            var result = new double[input.Length];
+            var state = 0.0;
+            for (var i = 0; i < input.Length; i++)
+            {
+                var coefficient = fromCoefficient + ((toCoefficient - fromCoefficient) * i / input.Length);
+                state += coefficient * (input[i] - state);
+                result[i] = state;
+            }
+
+            return result;
+        }
+
+        private static double[] HighPass(double[] input, double coefficient)
+        {
+            var low = LowPass(input, coefficient);
+            var result = new double[input.Length];
+            for (var i = 0; i < input.Length; i++)
+            {
+                result[i] = input[i] - low[i];
+            }
+
+            return result;
+        }
+
+        private static double[] Decay(double[] input, double timeConstantSeconds)
+        {
+            for (var i = 0; i < input.Length; i++)
+            {
+                input[i] *= Math.Exp(-(double)i / SampleRate / timeConstantSeconds);
+            }
+
+            return input;
+        }
+
+        private static double[] HalfSine(double[] input)
+        {
+            for (var i = 0; i < input.Length; i++)
+            {
+                input[i] *= Math.Sin(Math.PI * i / input.Length);
+            }
+
+            return input;
+        }
+
+        private static double[] Sine(int count, double hertz)
+        {
+            var result = new double[count];
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = Math.Sin(2 * Math.PI * hertz * i / SampleRate);
+            }
+
+            return result;
+        }
+
+        private static double[] Sweep(int count, double fromHertz, double toHertz)
+        {
+            var result = new double[count];
+            var phase = 0.0;
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = Math.Sin(phase);
+                var hertz = fromHertz + ((toHertz - fromHertz) * i / count);
+                phase += 2 * Math.PI * hertz / SampleRate;
+            }
+
+            return result;
+        }
+
+        private static double[] Square(int count, double hertz)
+        {
+            var result = new double[count];
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = Math.Sin(2 * Math.PI * hertz * i / SampleRate) >= 0 ? 1 : -1;
+            }
+
+            return result;
+        }
+
+        private static double[] Concat(double[] first, double[] second)
+        {
+            var result = new double[first.Length + second.Length];
+            Array.Copy(first, result, first.Length);
+            Array.Copy(second, 0, result, first.Length, second.Length);
+            return result;
+        }
+
+        private static double[] Normalized(double[] input)
+        {
+            var max = MaxAbs(input);
+            if (max > 0)
+            {
+                for (var i = 0; i < input.Length; i++)
+                {
+                    input[i] /= max;
+                }
+            }
+
+            return input;
+        }
+
+        private static void Fade(double[] input)
+        {
+            var fade = Math.Min(Count(FadeSeconds), input.Length / 2);
+            for (var i = 0; i < fade; i++)
+            {
+                var weight = (double)i / fade;
+                input[i] *= weight;
+                input[input.Length - 1 - i] *= weight;
+            }
+        }
+
+        private static float[] Scale(double[] input, double peak)
+        {
+            var max = MaxAbs(input);
+            var factor = max > 0 ? peak / max : 0;
+            var result = new float[input.Length];
+            for (var i = 0; i < input.Length; i++)
+            {
+                result[i] = (float)(input[i] * factor);
+            }
+
+            return result;
+        }
+
+        private static double MaxAbs(double[] input)
+        {
+            var max = 0.0;
+            for (var i = 0; i < input.Length; i++)
+            {
+                max = Math.Max(max, Math.Abs(input[i]));
+            }
+
+            return max;
+        }
+    }
+}
