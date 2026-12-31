@@ -105,7 +105,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         /// <summary>The scene paths every renderer of which a skin draws over (docs/specs/26-house-art.md section 4.12); a room joins in the leg that models it.</summary>
-        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry" };
+        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen" };
 
         [UnityTest]
         public IEnumerator EveryRendererOfAModeledRoomDrawsThroughASkin()
