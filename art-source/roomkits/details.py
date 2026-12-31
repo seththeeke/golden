@@ -28,6 +28,17 @@ def pocket_door(b, parts):
             b.cylinder((cx + x * (w / 2 - 0.06), cy - h * 0.02, cz + side * (t / 2 + 0.002)), 0.03, 0.004, "Bronze", axis="z")
 
 
+def poster(b, parts):
+    """A framed poster: the graybox's flat colored sheet becomes a kit painting."""
+    for part in parts:
+        if part["mat"] != "Frame":
+            part = dict(part, mat="Canvas")
+        b.part(part)
+
+
 HOOKS = {
     ("Doors", "Panel"): pocket_door,
 }
+
+for _letter in ("", "B", "C", "D", "E", "F", "G"):
+    HOOKS[("GameRoom", "GamePoster" + _letter)] = poster
