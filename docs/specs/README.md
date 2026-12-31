@@ -36,7 +36,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
 | 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2` |
 | 1c. Doors | `DOOR-1`, `DOOR-2` |
-| 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `LIGHT-1`, `LIGHT-2` |
+| 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
 | 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5` |

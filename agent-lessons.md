@@ -476,7 +476,22 @@ The mirror looked like a window to the sky, and the cubemap had to be inspected 
 1. Before `Lightmapping.BakeReflectionProbe`, flag every object the probe should see with `StaticEditorFlags.ReflectionProbeStatic`, and bake after the last object exists.
 2. Check a baked cubemap by converting it (`sips -s format png <probe>.exr`) and looking at it before judging the material.
 
-# 32. A reopened Editor starts on an empty scene
+# 32. Each scene builder rewrites the prefabs the other scene uses
+
+## Problem Statement
+
+`PlaygroundBuilder.Rebuild` ran on its own for a playground change. It rewrote the shared `Player`, `GarbageBin` and furniture prefabs with new file IDs. `House.unity` still pointed at components inside those prefabs by the old IDs, so its `GameRoot.consumers` held missing entries, and all 67 house PlayMode tests failed on `GameRoot.consumers[6]: is not set`.
+
+## Why it was bad
+
+The playground tests passed, so nothing pointed at the house until the batch verify. The run lost a full verify cycle and an Editor restart to find it.
+
+## What to do instead
+
+1. After rebuilding either scene, rebuild the other one too: `PlaygroundBuilder.Rebuild()`, then `HouseBuilder.Rebuild()`, both with Play Mode stopped.
+2. Run the batch verify only after both rebuilds, because it is the only gate that runs both scenes' tests together.
+
+# 33. A reopened Editor starts on an empty scene
 
 ## Problem Statement
 
