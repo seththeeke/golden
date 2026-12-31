@@ -11,6 +11,9 @@ art-source/
   README.md
   common/golden_blender.py    Unity coordinates, materials, FBX export, preview renders
   common/golden_hair.py       fluffy pile bodies, tuft cards and baked occlusion for the five pile models
+  common/golden_shapes.py     boxes, cylinders, tori, tubes, lathes and extrusions for furniture and fixtures
+  housesurfaces/build.py      the house's tiling surface textures (docs/specs/26-house-art.md)
+  housetrim/build.py          the white baseboard and crown molding profiles
   hands/build.py              writes hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx
   tweezers/build.py           writes tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx
   garbagebin/build.py         writes garbagebin/GarbageBin.blend and .../GarbageBin/GarbageBin.fbx

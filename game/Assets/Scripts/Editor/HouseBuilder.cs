@@ -86,6 +86,7 @@ namespace Golden.Editor
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
             HouseStations.Build(scene);
+            HouseSkins.Build(scene);
             PlaygroundBuilder.BuildHud(scene);
             PlaygroundBuilder.BuildPauseMenu(scene);
             PlaygroundBuilder.BuildAudio(scene);

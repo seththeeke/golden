@@ -1,0 +1,91 @@
+# House Art
+
+Status: Approved, 2026-12-31.
+
+Draws the production house's Great Room, entry and front yard with Blender models and textured surfaces over the graybox of `docs/specs/23-house-graybox.md`. The graybox keeps every collider, material, bound and name its builders and tests rely on; a skin layer draws in its place. Every skin is a child of the root `Skins` with no collider, holding a `ModelSkin` that names the graybox renderers it draws in place of. `HouseBuilder.Rebuild` runs `HouseSkins.Build` last, so every rebuild draws the house the same way. The owner set the look on 2026-12-31: oak hardwood floors with visible plank seams, beige plaster walls, white trim, a white textured ceiling, modern carpets, white brick around the fireplace with a white tile surface, modeled furniture and fixtures, a golden retriever, a dry-erase board with the game's first instructions, a mirror that reads as a mirror, grand white front doors, plain shared interior doors, and grass and bushes outside.
+
+## 1. Dependencies
+
+| Leg | Provides | Used as |
+|---|---|---|
+| `HOUSE-10` | `House.unity` and its roots `House`, `Trim`, `Furniture`, `Decor`, `Exterior`, `Lighting`, `Stations`; every piece's name and pose of `docs/specs/23-house-graybox.md` | The graybox each skin draws over |
+| `HOUSE-1` | `HouseBuilder.Rebuild()`, `HouseBuilder.ScenePath` | Runs `HouseSkins.Build` last |
+| `ART-1` | `art-source/` conventions, `golden_blender`, `ArtModelImport` | Every model and its import |
+| `ART-4` | `Golden/CartoonFur`, `HairTuftCard` | The dog's coat |
+| `LIGHT-2` | `PlaygroundBuilder.Hex(int)` | Material colors |
+
+## 2. Scope
+
+1. `ModelSkin` and `HouseSkins`: the skin layer, surface copies with real-size texture tiling, and the material and texture settings.
+2. Surfaces: oak floors, plaster walls, a textured ceiling, white window frames, white brick and white tile on the fireplace.
+3. Models: white trim; the living room, dining and entry furniture; the fireplace's mantel, tile surround and tools; the pantry; the doors; the light fixtures; the mirror; the wall art and the dry-erase board; the carpets; the golden retriever; grass and bushes.
+4. Out of scope: hair, animation, other rooms, and any change to a collider, a material the graybox tests read, or a gameplay rule.
+
+## 3. Rules
+
+### 3.1 The Skin Layer
+
+1. `ModelSkin` (`Golden.Presentation`) runs in the Editor and in play. Enabled, it enables its own renderers and sets `forceRenderingOff` on each renderer in `replaced`; disabled, it reverses both, so the developer presentation toggle draws the graybox.
+2. Every skin sits under the root `Skins` at its graybox piece's world position and rotation, in a group by kind: `Surfaces`, `Trim`, `Fireplace`, `Furniture`, `Decor`, `Doors`, `Lights`, `Stations`, `Exterior`. A skin holds no collider, so physics, the focus ray and every graybox test see the graybox unchanged.
+3. A surface copy is the graybox box's own shape with UVs in world meters divided by the texture's real-world size, so planks, plaster, bricks and tiles keep their real size and run on across neighboring boxes. Its mesh is saved in `Assets/Art/Generated/HouseSkins/`.
+4. A model skin instantiates a model prefab from `Assets/Art/Models/` (or `Assets/Art/Characters/` for the dog) with every collider removed.
+5. Menu Golden > Art > Apply House Skins rebuilds the skins of `House.unity` and saves it, without rebuilding the graybox.
+
+### 3.2 Surfaces
+
+| Graybox | Surface | Texture size | Look |
+|---|---|---|---|
+| `House/*/Floor` | `OakFloor` | 2.4 m | Honey oak planks 0.15 m wide, 0.9 to 2.1 m long, along x, soft grain, dark seams |
+| `House/*/Wall*`, `House/Entry/FrontWall*` | `Plaster` | 2.0 m | Beige `#E3D8C6` plaster, faint mottling |
+| `House/*/Ceiling` | `Ceiling` | 1.5 m | White `#F2F0EA`, fine orange-peel texture |
+| Window sills, heads, jambs and mullions | `TrimWhite` | | White `#F4F2EC` semi-gloss |
+| `Fireplace/BaseWest`, `BaseEast`, `BaseLintel`, `Chimney` | `WhiteBrick` | 0.8 m | White painted brick in running bond, recessed mortar |
+| `Fireplace/Hearth` | `WhiteTile` | 0.6 m | Glossy white 0.15 m square tiles, grey grout |
+
+1. Textures are written by `art-source/housesurfaces/build.py` to `Assets/Art/Textures/House/`, each `<Name>_Albedo.png` and `<Name>_Normal.png`; materials are URP Lit in `Assets/Art/Materials/House/`.
+
+## 4. Models
+
+### 4.1 Textures
+
+`art-source/housesurfaces/build.py` also writes `CarpetLiving`, `CarpetDining`, `Lawn`, `GrassCard` and `LeafCard`.
+
+### 4.2 Trim
+
+`art-source/housetrim/build.py` writes `Baseboard` (5.25 in high, 0.75 in deep, a rounded top cap) and `CrownMolding` (an ogee face inside the graybox crown's 0.1 by 0.1 m triangle), each 1 m along x; each trim skin scales its model along x to its run's length.
+
+## 5. Configuration
+
+None. Colors, textures and smoothness are art values in the materials of `Assets/Art/Materials/House/` and of each model's `Materials` folder.
+
+## 6. Unity Components
+
+| Component | Assembly | File | Does |
+|---|---|---|---|
+| `ModelSkin` | `Golden.Presentation` | `Scripts/Presentation/Skins/ModelSkin.cs` | Rule 3.1.1; `Replaced`, `IsShowing`, internal `Configure(Renderer[])` |
+| `HouseSkins` | `Golden.Editor` | `Scripts/Editor/HouseSkins*.cs` | Builds every skin of sections 3 and 4 under `Skins`; `Build(Scene)`, `ApplyToHouse()` |
+
+## 7. Playground
+
+None. The playground does not change.
+
+## 8. Tests
+
+| Tier | Class | Cases |
+|---|---|---|
+| Functional (PlayMode) | `HouseSkinTests` | Every skin under `Skins` shows, draws with enabled renderers, holds no collider, and hides each graybox renderer it replaces; disabling a skin draws its graybox again; every floor, wall and ceiling of the entry and the Great Room is skinned |
+| Functional (PlayMode) | Every house test of `docs/specs/23-house-graybox.md` | Unchanged; they pass with the skins drawn |
+
+## 9. Legs
+
+### HART-1: Skin layer, surfaces and trim
+
+1. Requires: `HOUSE-10`, `ART-4`.
+2. Build: rules 3.1 and 3.2; section 4.2; `ModelSkin`; `HouseSkins`; the `HouseBuilder.Rebuild` call; `ArtModelImport` converts an imported material's color from linear to sRGB.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: open `House.unity` and press Play. Oak floors with visible plank lines, beige walls, white trim and window frames, a white ceiling, and a white brick fireplace on a white tile hearth.
+
+## Appendix: Implementation Progress
+
+1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.

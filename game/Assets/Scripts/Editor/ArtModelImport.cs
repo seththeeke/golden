@@ -90,6 +90,11 @@ namespace Golden.Editor
                     var source = embedded.FirstOrDefault(m => m.name == name);
                     material = source != null ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
                     material.name = name;
+                    if (source != null && material.HasProperty("_BaseColor"))
+                    {
+                        var linear = material.GetColor("_BaseColor");
+                        material.SetColor("_BaseColor", new Color(linear.r, linear.g, linear.b, linear.a).gamma);
+                    }
                     AssetDatabase.CreateAsset(material, materialPath);
                 }
 
