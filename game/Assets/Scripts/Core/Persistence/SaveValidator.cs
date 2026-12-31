@@ -80,8 +80,10 @@ namespace Golden.Core.Persistence
                 containerId = level.StartingContainerId.Value;
             }
 
+            // An upgrade retires the tool it replaces (docs/specs/16-equipment-tiers.md rule 3.2), so a save may rightly lack the
+            // starting tool; it is added back only when no owned tool survives.
             var starting = level.StartingEquipmentId.Value;
-            if (!owned.Contains(starting))
+            if (owned.Count == 0)
             {
                 owned.Add(starting);
                 log.Add($"Added starting tool {starting}");
@@ -90,8 +92,8 @@ namespace Golden.Core.Persistence
             var equipped = data.Loadout.Equipped;
             if (!owned.Contains(equipped))
             {
-                equipped = starting;
-                log.Add($"Equipped starting tool {starting}");
+                equipped = owned.Contains(starting) ? starting : owned[0];
+                log.Add(equipped == starting ? $"Equipped starting tool {starting}" : $"Equipped owned tool {equipped}");
             }
 
             foreach (var zone in level.Zones.Items)

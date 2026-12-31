@@ -69,7 +69,7 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 
 1. Invalid: `levelId` differs from `definition.Level.Id`; `balanceCoins` below 0; `campaignId` not a GUID; any hair amount, carry or playtime negative, NaN or infinite; `equipped` not in `owned`.
 2. Dropped, each with a fix log line `Dropped unknown <kind> <id>`: `owned` ids missing from the equipment catalog, `offerLevels` keys missing from the market, `zones` keys missing from the level, `openDoors` ids missing from the level's doors. An unknown `containerId` becomes the starting container, logged as `Replaced unknown container <id>`.
-3. The starting tool is added to `owned` when absent. When `equipped` was dropped, the starting tool is equipped.
+3. The starting tool is added to `owned` only when no owned tool survives, because an upgrade retires the tool it replaces (`docs/specs/16-equipment-tiers.md` rule 3.2). When `equipped` is not owned, the starting tool is equipped if owned, else the first owned tool.
 4. Zones missing from `zones` start at their initial hair, logged as `Added zone <id>`.
 5. Clamped, with a log line: zone remaining hair above initial to initial; container contents above capacity to capacity; offer levels above max to max and below 0 to 0.
 6. Invalid documents are never repaired; the loader falls back (rule 3.5).
@@ -317,7 +317,7 @@ The playground saves to slot `playground` in `Application.persistentDataPath/sav
 |---|---|---|
 | Unit (EditMode) | `SaveRoundTripTests` | A played state (hair removed, tools bought, coins 42.35, carry 0.04, contents 18.25, offer levels, playtime) round-trips to an equal state; serialized text equals the committed `v1.json` for the matching state; coins keep two decimals; keys are sorted |
 | Unit (EditMode) | `SaveMigrationTests` | `v1.json` migrates to itself; missing, non-integer, 0 and 2 versions throw; malformed JSON and a missing property throw `SaveFormatException` |
-| Unit (EditMode) | `SaveValidatorTests` | Each invalid rule; each drop, add and clamp with its log line; an equipped tool dropped falls back to the starting tool |
+| Unit (EditMode) | `SaveValidatorTests` | Each invalid rule; each drop, add and clamp with its log line; an equipped tool dropped falls back to the starting tool, or to an owned tool when the starting tool is retired; a save without the retired starting tool keeps it retired |
 | Unit (EditMode) | `SaveStorageContractTests` | Every `SaveStorageContract` case on `InMemorySaveStorage` |
 | Unit (EditMode) | `SaveLoaderTests` | No file gives `NEW_GAME`; valid main gives `LOADED`; corrupt main and valid backup give `RESTORED_BACKUP` and quarantine the main; both corrupt give `NEW_AFTER_CORRUPTION` and quarantine both; a newer schema is treated as corrupt; log lines |
 | Unit (EditMode) | `SaveSystemTests` | A deposit requests a save and `Flush` writes once; three triggers in one frame write once; autosave at 60 s of ticks and not while paused; `SaveNow` writes and clears pending; a failing storage publishes `SaveFailed` and the next trigger retries; `GameSaved` carries the trigger |

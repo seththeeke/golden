@@ -1,0 +1,44 @@
+{
+  "name": "phase1-loop",
+  "steps": [
+    { "op": "newGame" },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 0 },
+    { "op": "expect", "path": "loadout.equipped", "cmp": "==", "value": "tweezers" },
+    { "op": "expectBlocked", "zone": "pg-pile-04", "blocked": true },
+
+    { "op": "walkTo", "zone": "pg-pile-04" },
+    { "op": "target", "zone": "pg-pile-04" },
+    { "op": "measureRate", "label": "tweezers" },
+    { "op": "click", "count": 20 },
+    { "op": "expect", "path": "container.contentsHair", "cmp": "==", "value": 40 },
+
+    { "op": "collectUntilFull", "maxSeconds": 60 },
+    { "op": "expect", "path": "container.contentsHair", "cmp": "==", "value": 100 },
+    { "op": "expect", "path": "zones.pg-pile-04", "cmp": "==", "value": 50 },
+    { "op": "expectBlocked", "zone": "pg-pile-04", "blocked": true },
+
+    { "op": "interact", "station": "garbage-bin" },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 10 },
+    { "op": "expect", "path": "container.contentsHair", "cmp": "==", "value": 0 },
+
+    { "op": "buy", "item": "lint-roller" },
+    { "op": "expect", "path": "loadout.equipped", "cmp": "==", "value": "lint-roller" },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 9 },
+
+    { "op": "target", "zone": "pg-pile-04" },
+    { "op": "click", "count": 9 },
+    { "op": "expect", "path": "zones.pg-pile-04", "cmp": "==", "value": 0 },
+    { "op": "expectBlocked", "zone": "pg-pile-04", "blocked": false },
+
+    { "op": "interact", "station": "garbage-bin" },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 14 },
+
+    { "op": "walkTo", "zone": "pg-pile-05" },
+    { "op": "target", "zone": "pg-pile-05" },
+    { "op": "measureRate", "label": "lint-roller" },
+    { "op": "click", "count": 10 },
+    { "op": "expectRatio", "numerator": "lint-roller", "denominator": "tweezers", "min": 1.75 },
+
+    { "op": "saveAndReload" }
+  ]
+}

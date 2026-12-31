@@ -96,10 +96,11 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 4. `interact garbage-bin`; `expect wallet.balanceCoins == 10`; `expect container.contentsHair == 0`.
 5. `buy lint-roller`; `expect loadout.equipped == lint-roller`; `expect wallet.balanceCoins == 9`.
 6. `target pg-pile-04`; `click 9`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`.
-7. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate lint-roller`; `click 10`; `expectRatio lint-roller tweezers 1.75`.
-8. `saveAndReload`.
+7. `interact garbage-bin`; `expect wallet.balanceCoins == 14`, emptying the 50 hair of item 6 so the ten clicks below fit the 100-hair bag.
+8. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate lint-roller`; `click 10`; `expectRatio lint-roller tweezers 1.75`.
+9. `saveAndReload`.
 
-With the playground values, tweezers collect 8 hair per second at their fastest click rate and the lint roller 15, a ratio of 1.875.
+With the playground values, tweezers collect 8 hair per second at their fastest click rate and the lint roller 15, a ratio of 1.875. At 60 updates a second a cooldown finishes one frame late, so the runner measures 7.5 and 14.4, a ratio of 1.92.
 
 ### 3.7 Phase 1 Sign-off
 
@@ -137,6 +138,7 @@ public enum StepStatus { RUNNING, PASSED, FAILED }
 public interface IScenarioWorld
 {
     GameSession Session { get; }
+    void Advance(double deltaSeconds);     // the runner calls it first in every Update; the simulation ticks the session, the player world does nothing
     StepStatus NewGame();
     StepStatus WalkTo(Vector3 destination);
     void SetTarget(ZoneId zone);
@@ -241,7 +243,7 @@ The finished `Playground.unity` holds, each from its spec:
 |---|---|---|
 | Unit (EditMode) | `ScenarioParserTests` | Parses every `op` with its arguments; an unknown op, a missing argument, a wrong type and a bad id each throw naming the step index |
 | Unit (EditMode) | `ScenarioRunnerTests` | With `SimulationScenarioWorld` on `TestDefinitions.Game()`: each op passes and fails on its own; a step over its limit fails; `measureRate` and `expectRatio`; `expect` path lookup and each comparison; the runner stops at the first failure |
-| Unit (EditMode) | `Phase1LoopEditModeTests` (Config) | Builds the playground definition from `PlaygroundLevel` and the scene's zones, and `phase1-loop` passes with `SimulationScenarioWorld` |
+| Functional (PlayMode) | `Phase1LoopSimulationTests` | Loads the playground for its definition, built from `PlaygroundLevel` and the scene's zones and doors, and `phase1-loop` from `ScenarioLibrary` passes with `SimulationScenarioWorld`; it runs in PlayMode because `Golden.Config.Tests` cannot reach the scene's zones |
 | Functional (PlayMode) | `Phase1LoopPlayModeTests` | `phase1-loop` passes with `PlayerScenarioWorld` in `Playground.unity` |
 | Unit (Node) | `scripts/tests/unity.test.mjs` | The `smoke` gate rebuilds when stale and skips when fresh; passes on exit 0 with the PASS line; fails on exit 1 or a missing PASS line; kills at the timeout; exits 3 with an open Editor; `verify` runs `smoke` last |
 | Integration (player) | `smoke` gate | `phase1-loop` passes in the development player |
@@ -252,7 +254,7 @@ The finished `Playground.unity` holds, each from its spec:
 
 1. Requires: HUD-3, SND-2.
 2. Build: section 4.1 following rules 3.1 to 3.3.2; `phase1-loop.json` of rule 3.6; `ScenarioLibrary` and its asset.
-3. Tests: `ScenarioParserTests`, `ScenarioRunnerTests`, `Phase1LoopEditModeTests`.
+3. Tests: `ScenarioParserTests`, `ScenarioRunnerTests`, `Phase1LoopSimulationTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: None.
 
@@ -282,4 +284,5 @@ The finished `Playground.unity` holds, each from its spec:
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-31, PG-1: Section 4.1 following rules 3.1 to 3.3.2, written by a parallel agent and unit tested in a dotnet harness at 100% line coverage, then `ScenarioLibrary` and `ScenarioLibrary.asset` beside it. `IScenarioWorld` gains `Advance(deltaSeconds)`, since nothing else in the interface lets time pass. Step indexes count from 0 and a file problem is index -1; steps that pass at once chain within one `Update`; an exception in a step fails it with the exception's message; a station's walk point is 1.5 m from it toward the player. `phase1-loop` gains the deposit of item 7: ten lint-roller clicks on top of item 6's 50 hair overflowed the bag. Its `saveAndReload` found a save bug: the validator added the starting tool back to any save without it, so a reload returned the tweezers that the lint roller had retired; rule 3.3 of `docs/specs/09-persistence.md` now adds it only when no tool survives. Measured rates: tweezers 7.50 hair/s, lint roller 14.40 hair/s. Batch verify: EditMode 818 of 818, coverage lowest 100%, PlayMode 457 of 457, build passes.
+

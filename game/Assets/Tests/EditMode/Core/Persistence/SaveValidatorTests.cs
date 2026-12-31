@@ -133,13 +133,25 @@ namespace Golden.Core.Tests.Persistence
         }
 
         [Test]
-        public void MissingStartingToolIsAdded()
+        public void AnUpgradedSaveWithoutTheStartingToolKeepsItRetired()
         {
             var data = Played();
             data.Loadout.Owned = new List<string> { "lint-roller", "lint-roller" };
+            data.Loadout.Equipped = "lint-roller";
             var result = Validate(data);
-            CollectionAssert.AreEqual(new[] { "Added starting tool tweezers" }, result.FixLog);
-            CollectionAssert.AreEqual(new[] { "lint-roller", "tweezers" }, result.Fixed.Loadout.Owned);
+            CollectionAssert.IsEmpty(result.FixLog);
+            CollectionAssert.AreEqual(new[] { "lint-roller" }, result.Fixed.Loadout.Owned);
+            Assert.AreEqual("lint-roller", result.Fixed.Loadout.Equipped);
+        }
+
+        [Test]
+        public void ADroppedEquippedToolFallsBackToAnOwnedOneWhenTheStartingToolIsRetired()
+        {
+            var data = Played();
+            data.Loadout.Owned = new List<string> { "gold-tweezers", "lint-roller" };
+            data.Loadout.Equipped = "gold-tweezers";
+            var result = Validate(data);
+            CollectionAssert.AreEqual(new[] { "Dropped unknown tool gold-tweezers", "Equipped owned tool lint-roller" }, result.FixLog);
             Assert.AreEqual("lint-roller", result.Fixed.Loadout.Equipped);
         }
 
