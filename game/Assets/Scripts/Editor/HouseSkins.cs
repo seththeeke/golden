@@ -59,6 +59,8 @@ namespace Golden.Editor
             BuildTrim(scene, Group(root.transform, "SkinTrim"));
             BuildFireplace(scene, Group(root.transform, "SkinFireplace"));
             BuildModels(scene, root.transform);
+            BuildRoomSurfaces(scene, Group(root.transform, "SkinRoomSurfaces"));
+            BuildRooms(scene, root.transform);
             BakeMirrorProbe(root.transform);
             AssetDatabase.SaveAssets();
         }

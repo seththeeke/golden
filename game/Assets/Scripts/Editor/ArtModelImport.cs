@@ -12,6 +12,10 @@ namespace Golden.Editor
         public const string TexturesFolder = "Assets/Art/Textures";
         public const float TuftAlphaCutoff = 0.4f;
 
+        /// <summary>The room kit models share one set of materials (docs/specs/26-house-art.md section 4.12).</summary>
+        public const string RoomKitsFolder = "Assets/Art/Models/Rooms";
+        public const string RoomKitMaterialsFolder = "Assets/Art/Materials/House/Kit";
+
         /// <summary>Menu Golden/Art/Configure Model Imports: configures every model under <see cref="ModelsFolder"/>.</summary>
         [MenuItem("Golden/Art/Configure Model Imports")]
         public static void ConfigureAll()
@@ -66,7 +70,9 @@ namespace Golden.Editor
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.SaveAndReimport();
 
-            var folder = Path.Combine(Path.GetDirectoryName(path) ?? ModelsFolder, "Materials").Replace('\\', '/');
+            var folder = path.StartsWith(RoomKitsFolder + "/", System.StringComparison.Ordinal)
+                ? RoomKitMaterialsFolder
+                : Path.Combine(Path.GetDirectoryName(path) ?? ModelsFolder, "Materials").Replace('\\', '/');
             Directory.CreateDirectory(folder);
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var names = model.GetComponentsInChildren<Renderer>(true)

@@ -9,11 +9,15 @@ namespace Golden.Presentation.Skins
     public sealed class ModelSkin : MonoBehaviour
     {
         [SerializeField] private Renderer[] replaced = Array.Empty<Renderer>();
+        [SerializeField] private Transform? follow;
 
         private Renderer[] _own = Array.Empty<Renderer>();
 
         /// <summary>The graybox renderers this skin draws in place of.</summary>
         public Renderer[] Replaced => replaced;
+
+        /// <summary>The moving graybox piece this skin keeps its pose on, such as a sliding door panel; null for a piece that never moves.</summary>
+        public Transform? Follow => follow;
 
         /// <summary>True while the skin draws and the graybox does not.</summary>
         public bool IsShowing { get; private set; }
@@ -25,6 +29,21 @@ namespace Golden.Presentation.Skins
             if (isActiveAndEnabled)
             {
                 Show(true);
+            }
+        }
+
+        /// <summary>Sets the piece this skin keeps its pose on; for Editor tooling and tests.</summary>
+        internal void ConfigureFollow(Transform? piece)
+        {
+            follow = piece;
+            LateUpdate();
+        }
+
+        private void LateUpdate()
+        {
+            if (follow != null)
+            {
+                transform.SetPositionAndRotation(follow.position, follow.rotation);
             }
         }
 

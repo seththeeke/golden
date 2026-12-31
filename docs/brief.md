@@ -143,6 +143,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 2. The house is entered through an entry with a 20 ft ceiling that opens, with no wall between, north into the Great Room: 88 by 60 ft with a 20 ft ceiling, three rectangular windows side by side across the upper half of its north wall, and recessed lights.
 3. The house's front is a pair of grand double doors with a window above them; the player starts just inside them.
 4. Interior pieces (furniture, shoes, a coat rack) and architectural trim (baseboards, crown molding) are low-fidelity shapes, each kind with its own identity, so Blender models replace them kind by kind.
+5. Every room of the house is drawn with Blender models over its graybox, at the Great Room's quality, with no change to how the house plays. The kitchen and the bathrooms have tile floors, the bedrooms carpet, the pool room a cement floor and every other room the Great Room's oak; the garden has grass and gravel, and its fountain's water flows.
 
 ### Playground
 

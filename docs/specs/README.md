@@ -24,7 +24,7 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `15-lighting.md` | `LIGHT` | 1 | A pinned sun through windows, shadow-casting rooms, and fixed indoor lights | Approved |
 | `23-house-graybox.md` | `HOUSE` | House track | The production house scene, level and balance assets, built room by room as primitive geometry: the entry, the Great Room, the kitchen, the master suite, working doors and the starting hair | Approved |
 | `25-art-pipeline.md` | `ART` | Art track | `art-source/` package, Blender conventions, model import, first-person hands, tweezers, garbage bin, five fluffy hair pile models and the cartoon fur shader | Approved |
-| `26-house-art.md` | `HART` | Art track | The house's skin layer: oak floors, plaster walls, white trim, brick and tile fireplace, and the Blender models of its furniture, fixtures, doors, art, dog and garden | Approved |
+| `26-house-art.md` | `HART` | Art track | The house's skin layer: oak floors, plaster walls, white trim, brick and tile fireplace, and the Blender models of its furniture, fixtures, doors, art, dog and garden, and the room kits that model every other room | Approved |
 
 ## 2. Execution Order
 
@@ -39,7 +39,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
 | 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
-| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5` |
+| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-15` |
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14` |
 
 Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land.
