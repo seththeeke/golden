@@ -31,13 +31,13 @@ namespace Golden.Runtime.Tests.House
         private const float CasingWidth = 0.08f;
         private const float CasingDepth = 0.02f;
 
-        /// <summary>Rule 3.11.1: <c>DoorKitchen</c>'s center along z.</summary>
-        private const float KitchenZ = -2.47f;
+        /// <summary>Rule 3.11.1: <c>DoorKitchen</c>'s center along z, north of the pantry in the south-west corner (rule 3.12).</summary>
+        private const float KitchenZ = -5.5f;
 
         /// <summary>Rule 3.11.1: each door's name, its wall's side (-1 west, +1 east) and its center along z.</summary>
         private static (string Name, float Side, float Z)[] Doors() => new[]
         {
-            ("DoorKitchen", -1f, -2.47f),
+            ("DoorKitchen", -1f, -5.5f),
             ("DoorWestHall", -1f, 2.57f),
             ("DoorMasterBedroom", 1f, -3.91f),
             ("DoorEastHall", 1f, 3.05f),

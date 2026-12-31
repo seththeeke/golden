@@ -29,16 +29,17 @@ namespace Golden.Runtime.Tests.House
         private static (string Name, DecorKind Kind, string Room, Vector3 Position, bool Standing)[] Pieces() => new[]
         {
             ("EntryChandelier", DecorKind.CHANDELIER, Entry, new Vector3(0f, Ceiling, -10.8204f), false),
-            ("RingChandelier1", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.0f, Ceiling, -0.6f), false),
-            ("RingChandelier2", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(0f, Ceiling, -0.6f), false),
-            ("RingChandelier3", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.6f, Ceiling, -5.0f), false),
-            ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(6.6f, Ceiling, 1.6f), false),
+            ("RingChandelier1", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(0f, Ceiling, -0.6f), false),
+            ("RingChandelier2", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.0f, Ceiling, -0.6f), false),
+            ("RingChandelier3", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(7.0f, Ceiling, -0.6f), false),
+            ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.8f, Ceiling, -7.0f), false),
+            ("RingChandelier5", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(7.8f, Ceiling, -7.0f), false),
             ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.95f, 0f, 4.6f), true),
             ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-2.8f, 0f, -8.2f), true),
         };
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly string[] Rings = { "RingChandelier1", "RingChandelier2", "RingChandelier3", "RingChandelier4" };
+        private static readonly string[] Rings = { "RingChandelier1", "RingChandelier2", "RingChandelier3", "RingChandelier4", "RingChandelier5" };
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();

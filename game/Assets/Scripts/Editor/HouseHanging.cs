@@ -28,12 +28,11 @@ namespace Golden.Editor
         private const float TierBar = 0.025f;
         private const int ArmCount = 8;
 
-        // Rule 3.14.6: the ring chandeliers.
-        private const float DiningRingX = -7.0f;
-        private const float WestRingZ = -0.6f;
-        private const float EastRingX = 6.6f;
-        private const float EastRingSouthZ = -5.0f;
-        private const float EastRingNorthZ = 1.6f;
+        // Rule 3.14.6: the ring chandeliers, mirrored about x 0.
+        private const float RowZ = -0.6f;
+        private const float DiningRingX = 7.0f;
+        private const float CornerRingX = 7.8f;
+        private const float CornerRingZ = -7.0f;
         private const float RingDrop = 2.4f;
         private const float RingDiameter = 3.6f;
         private const float RingBar = 0.04f;
@@ -87,7 +86,16 @@ namespace Golden.Editor
             }
 
             EntryChandelier(decor, frame);
-            var rings = new[] { new Vector2(DiningRingX, WestRingZ), new Vector2(0f, WestRingZ), new Vector2(EastRingX, EastRingSouthZ), new Vector2(EastRingX, EastRingNorthZ) };
+
+            // In rule 3.14.6's order: the living room, the dining table and its twin, the pantry and bin corner and its twin.
+            var rings = new[]
+            {
+                new Vector2(0f, RowZ),
+                new Vector2(-DiningRingX, RowZ),
+                new Vector2(DiningRingX, RowZ),
+                new Vector2(-CornerRingX, CornerRingZ),
+                new Vector2(CornerRingX, CornerRingZ),
+            };
             for (var i = 0; i < rings.Length; i++)
             {
                 RingChandelier(decor, $"RingChandelier{i + 1}", new Vector3(rings[i].x, Ceiling, rings[i].y), frame, emissive);

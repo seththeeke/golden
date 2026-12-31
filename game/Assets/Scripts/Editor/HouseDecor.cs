@@ -55,20 +55,19 @@ namespace Golden.Editor
 
         /// <summary>
         /// Rule 3.14.9: each picture's wall, its center along that wall (z on the west and east walls, x on the south wall), its width
-        /// and its height. Each clears the door casings of rule 3.11 (doors at z -2.47 and 2.57 west, -3.91 and 3.05 east), the wall
-        /// ends and the entry opening by at least 0.3 m, and the south-west picture hangs east of the pantry and the bin.
+        /// and its height. Each clears the door casings of rule 3.11 (doors at z -5.5 and 2.57 west, -3.91 and 3.05 east), the wall
+        /// ends, the entry opening and the south wall's windows (rule 3.16) by at least 0.3 m. The west wall's two hang between its
+        /// doors with equal gaps; the south wall's one hangs on the west half, below the high window and east of the pantry and the bin.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, string Wall, float Along, float Width, float Height)[] Pictures =
         {
-            ("PictureWest1", "West", -5.5f, 3.0f, 1.8f),
-            ("PictureWest2", "West", 0.05f, 2.4f, 1.5f),
+            ("PictureWest1", "West", -2.93f, 3.0f, 1.8f),
+            ("PictureWest2", "West", 0.3f, 2.4f, 1.5f),
             ("PictureEast1", "East", -6.8f, 3.0f, 1.8f),
             ("PictureEast2", "East", -1.6f, 2.0f, 1.4f),
             ("PictureEast3", "East", 1.0f, 2.0f, 1.4f),
-            ("PictureSouth1", "South", -4.8f, 3.0f, 1.8f),
-            ("PictureSouth2", "South", 4.2f, 2.4f, 1.5f),
-            ("PictureSouth3", "South", 8.0f, 3.0f, 1.8f),
+            ("PictureSouth1", "South", -4.8f, 3.0f, 1.5f),
         };
 
         /// <summary>Replaces the scene's root <c>Decor</c> with every piece of rule 3.14.</summary>

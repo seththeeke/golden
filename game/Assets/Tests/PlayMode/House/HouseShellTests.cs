@@ -36,7 +36,7 @@ namespace Golden.Runtime.Tests.House
         private static readonly Vector3 EntryCenter = new Vector3(0f, EyeHeight, -10.8204f);
 
         /// <summary>A point in the Great Room's south half, clear of the living room, the dining set, the stations and the doors.</summary>
-        private static readonly Vector3 GreatRoomProbe = new Vector3(0f, EyeHeight, -5.5f);
+        private static readonly Vector3 GreatRoomProbe = new Vector3(0f, EyeHeight, -6.5f);
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -87,7 +87,8 @@ namespace Golden.Runtime.Tests.House
             AssertHit(GreatRoomProbe, Vector3.right, GreatHalfX, p => p.x, "Great Room east wall");
             AssertHit(GreatRoomProbe, Vector3.left, -GreatHalfX, p => p.x, "Great Room west wall");
             AssertHit(new Vector3(3.1f, EyeHeight, 0f), Vector3.forward, GreatNorthZ, p => p.z, "Great Room north wall beside the fireplace");
-            AssertHit(new Vector3(4f, EyeHeight, -5.5f), Vector3.back, GreatSouthZ, p => p.z, "Great Room south wall");
+            // x 2.6 meets the east half's solid pier between the entry opening and the south windows (rule 3.16).
+            AssertHit(new Vector3(2.6f, EyeHeight, -5.5f), Vector3.back, GreatSouthZ, p => p.z, "Great Room south wall");
             AssertHit(GreatRoomProbe, Vector3.up, Height, p => p.y, "Great Room ceiling");
             AssertHit(GreatRoomProbe, Vector3.down, 0f, p => p.y, "Great Room floor");
 
@@ -140,7 +141,7 @@ namespace Golden.Runtime.Tests.House
                 (Start: new Vector3(8f, 0f, -5.5f), Toward: new Vector3(GreatHalfX, EyeHeight, -5.5f)),
                 (Start: new Vector3(-8f, 0f, -5.5f), Toward: new Vector3(-GreatHalfX, EyeHeight, -5.5f)),
                 (Start: new Vector3(-3f, 0f, 3f), Toward: new Vector3(-3f, EyeHeight, GreatNorthZ)),
-                (Start: new Vector3(5f, 0f, -6f), Toward: new Vector3(5f, EyeHeight, GreatSouthZ)),
+                (Start: new Vector3(2.6f, 0f, -6f), Toward: new Vector3(2.6f, EyeHeight, GreatSouthZ)),
             };
 
             foreach (var (start, toward) in cases)

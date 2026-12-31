@@ -37,6 +37,11 @@ namespace Golden.Runtime.Tests.House
         private const float PictureDepth = 0.04f;
         private const float PictureCenterY = 1.9f;
 
+        // Rule 3.16.2 and 3.16.3: the south wall's windows span x 3.2004 to 10.3632 on each side; the high ones start at 3.048 m.
+        private const float WindowInnerX = 3.2004f;
+        private const float WindowOuterX = 10.3632f;
+        private const float HighSill = 3.048f;
+
         private PlayerTestSupport _player = new PlayerTestSupport();
 
         /// <summary>Rule 3.14.2 and 3.14.3: each piece's name, kind, room and origin.</summary>
@@ -54,10 +59,24 @@ namespace Golden.Runtime.Tests.House
             ("DiningRug", -7.0f, -0.6f, 3.6576f, 5.1816f),
         };
 
+        /// <summary>
+        /// Rule 3.14.9 and the progress appendix: each picture's name, its center along its wall (z on the west and east walls, x on the
+        /// south wall), its width and its height.
+        /// </summary>
+        private static (string Name, float Along, float Width, float Height)[] Pictures() => new[]
+        {
+            ("PictureWest1", -2.93f, 3.0f, 1.8f),
+            ("PictureWest2", 0.3f, 2.4f, 1.5f),
+            ("PictureEast1", -6.8f, 3.0f, 1.8f),
+            ("PictureEast2", -1.6f, 2.0f, 1.4f),
+            ("PictureEast3", 1.0f, 2.0f, 1.4f),
+            ("PictureSouth1", -4.8f, 3.0f, 1.5f),
+        };
+
         /// <summary>Rule 3.11.1: the door centers along z on a Great Room wall.</summary>
         private static float[] DoorsOn(string wall) => wall switch
         {
-            "West" => new[] { -2.47f, 2.57f },
+            "West" => new[] { -5.5f, 2.57f },
             "East" => new[] { -3.91f, 3.05f },
             _ => System.Array.Empty<float>(),
         };
@@ -147,7 +166,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load(Scene);
             var pictures = PictureObjects();
-            Assert.That(pictures.Length, Is.InRange(8, 12), "pictures under Decor");
+            CollectionAssert.AreEquivalent(Pictures().Select(p => p.Name), pictures.Select(p => p.name), "pictures under Decor");
 
             foreach (var picture in pictures)
             {
@@ -180,9 +199,18 @@ namespace Golden.Runtime.Tests.House
 
                 if (!alongZ)
                 {
+                    // Rule 3.16: the east half holds a high and a low window, so pictures hang only on the west half, under the high window.
                     var opening = EntryHalfX + Clearance - Tolerance;
-                    Assert.That(to <= -opening || from >= opening, $"{name} ({from} to {to}) is too close to the entry opening");
+                    Assert.That(to, Is.LessThanOrEqualTo(-opening), $"{name} ({from} to {to}) is not on the south wall's west half clear of the entry");
+                    Assert.That(from, Is.GreaterThanOrEqualTo(-WindowOuterX), $"{name} ({from} to {to}) is not below the high window");
+                    Assert.That(to, Is.LessThanOrEqualTo(-WindowInnerX), $"{name} ({from} to {to}) is not below the high window");
+                    Assert.That(bounds.max.y, Is.LessThanOrEqualTo(HighSill - Clearance + Tolerance), $"{name} is too close to the high window: top at {bounds.max.y}");
                 }
+
+                var expected = Pictures().First(p => p.Name == name);
+                Assert.AreEqual(expected.Along, (from + to) / 2f, Tolerance, $"{name} center along its wall");
+                Assert.AreEqual(expected.Width, to - from, Tolerance, $"{name} width");
+                Assert.AreEqual(expected.Height, bounds.size.y, Tolerance, $"{name} height");
 
                 foreach (var door in DoorsOn(wall!))
                 {
@@ -191,6 +219,27 @@ namespace Golden.Runtime.Tests.House
                     Assert.That(gap, Is.GreaterThanOrEqualTo(Clearance - Tolerance), $"{name} is {gap} m from the door casing at z {door}");
                 }
             }
+
+            foreach (var wall in new[] { "West", "East", "South" })
+            {
+                var spans = pictures
+                    .Where(p => p.name.StartsWith($"Picture{wall}"))
+                    .Select(p => Span(p, wall))
+                    .OrderBy(s => s.From)
+                    .ToArray();
+                for (var i = 1; i < spans.Length; i++)
+                {
+                    var gap = spans[i].From - spans[i - 1].To;
+                    Assert.That(gap, Is.GreaterThanOrEqualTo(Clearance - Tolerance), $"{spans[i - 1].Name} and {spans[i].Name} are {gap} m apart");
+                }
+            }
+        }
+
+        /// <summary>A picture's extent along its wall: x on the south wall, z on the west and east walls.</summary>
+        private static (float From, float To, string Name) Span(GameObject picture, string wall)
+        {
+            var bounds = Bounds(picture);
+            return wall == "South" ? (bounds.min.x, bounds.max.x, picture.name) : (bounds.min.z, bounds.max.z, picture.name);
         }
 
         /// <summary>Every <c>PICTURE</c> piece directly under <c>Decor</c>.</summary>

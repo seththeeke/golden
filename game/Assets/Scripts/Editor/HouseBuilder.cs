@@ -82,6 +82,7 @@ namespace Golden.Editor
             var lighting = PlaygroundBuilder.BuildSun(scene);
             HouseLighting.Build(lighting.transform);
             HouseDecor.Build(scene);
+            HouseExterior.Build(scene);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
             HouseStations.Build(scene);
@@ -108,9 +109,8 @@ namespace Golden.Editor
             Slab(room, "Ceiling", -outerX, outerX, Height, Height + Wall, outerSouth, outerNorth, wall, true);
             HouseSideWalls.Build(room, wall);
 
-            // Rule 3.2.2: the south wall is open over the entry's width from floor to ceiling.
-            Slab(room, "WallSouthWest", -outerX, -EntryHalfX, 0f, Height, outerSouth, GreatSouthZ, wall, true);
-            Slab(room, "WallSouthEast", EntryHalfX, outerX, 0f, Height, outerSouth, GreatSouthZ, wall, true);
+            // Rules 3.2.2 and 3.16: the south wall is open over the entry's width from floor to ceiling and holds three windows.
+            HouseSouthWall.Build(room, wall);
 
             HouseNorthWall.Build(room, wall);
         }

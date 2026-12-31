@@ -14,13 +14,19 @@ namespace Golden.Editor
         private const string StationsName = "Stations";
         private const string PantryPanelName = "PantryPanel";
 
-        /// <summary>Rule 3.12.1: the bin, the floor plan's diamond.</summary>
+        /// <summary>
+        /// Rule 3.12.1: the pantry in the south-west corner. Its body is 1.2 m wide and 0.6 m deep about its origin, so its west side sits
+        /// 0.05 m from the west wall's face (x -10.668) and its back 0.05 m from the south wall's face (z -9.144).
+        /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly Vector3 BinPosition = new Vector3(-6.42f, 0f, -7.93f);
+        private static readonly Vector3 PantryPosition = new Vector3(-10.018f, 0f, -8.794f);
 
-        /// <summary>Rule 3.12.1: the pantry, the floor plan's ellipse.</summary>
+        /// <summary>
+        /// Rule 3.12.1: the bin against the south wall. Its widest part, the lid's lip, reaches 0.334 m from its origin, so its footprint sits
+        /// 0.05 m from the south wall's face and 0.3 m east of the pantry's east side (x -9.418).
+        /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly Vector3 PantryPosition = new Vector3(-8.14f, 0f, -7.96f);
+        private static readonly Vector3 BinPosition = new Vector3(-8.784f, 0f, -8.76f);
 
         /// <summary>
         /// Replaces <c>Stations</c> and <c>PantryPanel</c> in <paramref name="scene"/>. Both prefabs face their local +z (the pantry's door

@@ -1,6 +1,6 @@
 namespace Golden.Runtime.Architecture
 {
-    /// <summary>The kinds of house dressing that are not furniture (docs/specs/23-house-graybox.md rule 3.14).</summary>
+    /// <summary>The kinds of house dressing that are not furniture (docs/specs/23-house-graybox.md rules 3.14 and 3.17).</summary>
     public enum DecorKind
     {
         /// <summary>A rug lying on the floor.</summary>
@@ -26,5 +26,14 @@ namespace Golden.Runtime.Architecture
 
         /// <summary>The dog's placeholder.</summary>
         DOG,
+
+        /// <summary>The lawn the house stands on.</summary>
+        GROUND,
+
+        /// <summary>A shrub outside the house.</summary>
+        SHRUB,
+
+        /// <summary>The front walk leading to the front doors.</summary>
+        WALKWAY,
     }
 }

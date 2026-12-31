@@ -16,8 +16,9 @@ namespace Golden.Runtime.Tests.House
         private const string Scene = "House";
         private const float Tolerance = 0.001f;
 
-        private static Vector3 BinPosition => new Vector3(-6.42f, 0f, -7.93f);
-        private static Vector3 PantryPosition => new Vector3(-8.14f, 0f, -7.96f);
+        // Rule 3.12.1: the pantry 0.05 m from the west and south walls, the bin 0.05 m from the south wall and 0.3 m east of the pantry.
+        private static Vector3 BinPosition => new Vector3(-8.784f, 0f, -8.76f);
+        private static Vector3 PantryPosition => new Vector3(-10.018f, 0f, -8.794f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 

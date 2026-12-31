@@ -41,7 +41,7 @@ namespace Golden.Runtime.Tests.House
 
         // Rule 3.11: each door's casing reaches 0.4572 + 0.08 m from its center along the wall.
         private const float CasingHalfWidth = 0.5372f;
-        private const float KitchenZ = -2.47f;
+        private const float KitchenZ = -5.5f;
         private const float WestHallZ = 2.57f;
         private const float MasterBedroomZ = -3.91f;
         private const float EastHallZ = 3.05f;
@@ -79,10 +79,11 @@ namespace Golden.Runtime.Tests.House
             ("EntryCrownFront", TrimKind.CROWN, Entry, true, EntrySouthZ, 1f, -EntryHalfX, EntryHalfX),
         };
 
-        // The walking comparison's lanes: open floor, and 0.368 m from the west wall's face (the player's radius is 0.35 m).
+        // The walking comparison's lanes: open floor, and 0.368 m from the west wall's face (the player's radius is 0.35 m). They start
+        // at z -7, north of the pantry in the south-west corner (rule 3.12).
         private const float OpenLaneX = 7.5f;
         private const float WallLaneX = -10.3f;
-        private const float LaneStartZ = -8f;
+        private const float LaneStartZ = -7f;
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -165,7 +166,7 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator WalkingAlongTheWestWallIsNotSlowedByTheBaseboard()
         {
             // Both lanes are clear of furniture: x 7.5 is open floor, and the dining chairs stop at x -8.13, west of which only the
-            // baseboard lies along the wall.
+            // baseboard lies along the wall north of the pantry.
             yield return _player.Load(Scene);
             var open = 0f;
             yield return WalkNorth(new Vector3(OpenLaneX, 0f, LaneStartZ), d => open = d);

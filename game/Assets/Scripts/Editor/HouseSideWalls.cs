@@ -42,7 +42,7 @@ namespace Golden.Editor
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static readonly (string Name, float Side, float Z)[] Doors =
         {
-            ("DoorKitchen", -1f, -2.47f),
+            ("DoorKitchen", -1f, -5.5f),
             ("DoorWestHall", -1f, 2.57f),
             ("DoorMasterBedroom", 1f, -3.91f),
             ("DoorEastHall", 1f, 3.05f),
