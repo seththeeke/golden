@@ -37,7 +37,7 @@ namespace Golden.Editor
         };
 
         /// <summary>The kits <see cref="HouseSkins"/> draws; a kit joins this list in the leg that models it.</summary>
-        public static readonly string[] Drawn = { "Doors", "GreatRoom", "Kitchen", "MasterSuite", "KidsWing" };
+        public static readonly string[] Drawn = { "Doors", "GreatRoom", "Kitchen", "MasterSuite", "KidsWing", "Halls" };
 
         /// <summary>The pool's water stays the graybox's: its simulation drives that renderer.</summary>
         private const string PoolWater = "PoolWater";
