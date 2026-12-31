@@ -32,7 +32,7 @@ namespace Golden.Core.Testing
             GroundAccelerationMetersPerSecond2: 40,
             AirControl: 0.3,
             InteractDistanceMeters: 2.5,
-            LookSensitivityDegreesPerCount: 0.1064,
+            LookSensitivityDegreesPerCount: 0.2128,
             StrideMeters: 1.6,
             CoyoteTimeSeconds: 0.1,
             KeyLookDegreesPerSecond: 120);

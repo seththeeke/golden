@@ -37,6 +37,9 @@ namespace Golden.Editor
         /// <summary>The root object holding the sun and the indoor lights (docs/specs/15-lighting.md section 7).</summary>
         public const string LightingName = "Lighting";
 
+        /// <summary>The playground post-processing profile of rule 3.4.3.</summary>
+        public const string VolumeProfilePath = "Assets/Settings/PlaygroundVolume.asset";
+
         private const float WallThickness = 0.5f;
         private const float FrameBar = 0.06f;
         private const float FrameDepth = 0.1f;
@@ -1016,7 +1019,7 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// A root <c>Lighting</c> holding <c>Sun</c> (rule 3.1.1); sets the skybox, the sun, the ambient
+        /// A root <c>Lighting</c> holding <c>Sun</c> (rule 3.1.1) and <c>Volume</c> (rule 3.4.3); sets the skybox, the sun, the ambient
         /// gradient and skybox reflections (rules 3.1.2 and 3.1.3). Every value is set here once; nothing changes it at runtime.
         /// </summary>
         private static GameObject BuildSun(Scene scene)
@@ -1050,7 +1053,71 @@ namespace Golden.Editor
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             DynamicGI.UpdateEnvironment();
 
+            BuildVolume(lighting.transform);
+            EnablePostProcessing();
             return lighting;
+        }
+
+        /// <summary>A global <c>Volume</c> using <c>PlaygroundVolume.asset</c>: ACES tonemapping, bloom threshold 1.1 intensity 0.4, post-exposure 0.2 (rule 3.4.3).</summary>
+        private static void BuildVolume(Transform lighting)
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, VolumeProfilePath);
+            }
+
+            VolumeOverride<UnityEngine.Rendering.Universal.Tonemapping>(profile).mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);
+            var bloom = VolumeOverride<UnityEngine.Rendering.Universal.Bloom>(profile);
+            bloom.threshold.Override(1.1f);
+            bloom.intensity.Override(0.4f);
+            VolumeOverride<UnityEngine.Rendering.Universal.ColorAdjustments>(profile).postExposure.Override(0.2f);
+            EditorUtility.SetDirty(profile);
+
+            var volumeObject = new GameObject("Volume");
+            volumeObject.transform.SetParent(lighting, false);
+            var volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 0f;
+            volume.weight = 1f;
+            volume.sharedProfile = profile;
+        }
+
+        /// <summary>The profile's <typeparamref name="T"/>, added and stored inside the profile asset when missing, and active.</summary>
+        private static T VolumeOverride<T>(VolumeProfile profile)
+            where T : VolumeComponent
+        {
+            if (!profile.TryGet<T>(out var component))
+            {
+                component = profile.Add<T>(false);
+                component.name = typeof(T).Name;
+                component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(component, profile);
+            }
+
+            component.active = true;
+            EditorUtility.SetDirty(component);
+            return component;
+        }
+
+        /// <summary>
+        /// Turns on post-processing for the player's camera in <c>Player.prefab</c>; without it URP ignores every Volume. The camera has
+        /// no UniversalAdditionalCameraData yet, and GetUniversalAdditionalCameraData adds it.
+        /// </summary>
+        private static void EnablePostProcessing()
+        {
+            var contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+            try
+            {
+                var camera = contents.GetComponentInChildren<Camera>(true);
+                UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera).renderPostProcessing = true;
+                PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
         }
 
         /// <summary>

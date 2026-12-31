@@ -55,7 +55,7 @@ namespace Golden.Config.Tests
             ["Golden.Runtime"] = new Expected(new[] { "Golden.Core", "Golden.Config", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime" }, _none, _none, _none, false, false),
             ["Golden.Presentation"] = new Expected(new[] { "Golden.Core", "Unity.RenderPipelines.Universal.Runtime" }, _none, _none, _none, false, false),
             ["Golden.DevTools"] = new Expected(new[] { "Golden.Core", "Golden.Config", "Golden.Runtime", "Unity.InputSystem" }, _none, _none, new[] { "UNITY_EDITOR || DEVELOPMENT_BUILD" }, false, false),
-            ["Golden.Editor"] = new Expected(new[] { "Golden.Core", "Golden.Config", "Golden.Runtime", "Golden.Presentation", "Golden.DevTools" }, _none, _editor, _none, false, false),
+            ["Golden.Editor"] = new Expected(new[] { "Golden.Core", "Golden.Config", "Golden.Runtime", "Golden.Presentation", "Golden.DevTools", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" }, _none, _editor, _none, false, false),
             ["Golden.Core.Tests"] = new Expected(new[] { "Golden.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner" }, new[] { "nunit.framework.dll", "Newtonsoft.Json.dll" }, _editor, _tests, true, false),
             ["Golden.Config.Tests"] = new Expected(new[] { "Golden.Core", "Golden.Config", "UnityEngine.TestRunner", "UnityEditor.TestRunner" }, new[] { "nunit.framework.dll" }, _editor, _tests, true, false),
             ["Golden.Runtime.Tests"] = new Expected(new[] { "Golden.Core", "Golden.Config", "Golden.Runtime", "Golden.Presentation", "Golden.DevTools", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "UnityEngine.TestRunner" }, new[] { "nunit.framework.dll" }, _none, _tests, true, false),

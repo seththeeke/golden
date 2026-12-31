@@ -262,6 +262,42 @@ namespace Golden.Runtime.Tests.Lighting
             }
         }
 
+        // LIGHT-1 rule 3.4.3: the post-processing Volume. The tests assembly has no URP reference, so the Volume and camera data are read by name.
+
+        [UnityTest]
+        public IEnumerator AGlobalVolumeAppliesThePlaygroundProfileAndTheCameraRendersIt()
+        {
+            yield return _player.Load();
+            var volumeObject = GameObject.Find("Lighting/Volume");
+            Assert.IsNotNull(volumeObject, "the playground has no Lighting/Volume");
+            var volume = volumeObject.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "Volume");
+            Assert.IsNotNull(volume, "Lighting/Volume has no Volume component");
+            Assert.AreEqual(true, Property(volume!, "isGlobal"), "the Volume is global");
+            var profile = Property(volume!, "sharedProfile") as Object;
+            Assert.IsNotNull(profile, "the Volume has no profile");
+            Assert.AreEqual("PlaygroundVolume", profile!.name, "the Volume's profile");
+
+            var camera = Camera.main;
+            Assert.IsNotNull(camera, "the player has no main camera");
+            var cameraData = camera!.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "UniversalAdditionalCameraData");
+            Assert.IsNotNull(cameraData, "the camera has no UniversalAdditionalCameraData");
+            Assert.AreEqual(true, Property(cameraData!, "renderPostProcessing"), "the camera renders post-processing");
+        }
+
+        private static object? Property(Component component, string name)
+        {
+            var type = component.GetType();
+            var property = type.GetProperty(name);
+            if (property != null)
+            {
+                return property.GetValue(component);
+            }
+
+            var field = type.GetField(name);
+            Assert.IsNotNull(field, $"{type.Name} has no {name}");
+            return field!.GetValue(component);
+        }
+
         private static Light LightAt(string path)
         {
             var found = GameObject.Find(path);

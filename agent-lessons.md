@@ -328,3 +328,18 @@ Three recompiles were spent on duplicate members and on prose parsed as C#.
 
 1. Staging agents put each builder edit in its own file, `stage-<name>/Scripts/Editor/edits/<n>-<what>.cs.txt`, holding only the code, and keep notes in `NOTES.md`.
 2. A merge script anchors on a line that occurs once and asserts the count before replacing.
+
+# 22. A config asset change was checked with PlayMode tests only
+
+## Problem Statement
+
+`lookSensitivity` in `PlaygroundPlayer.asset` was doubled and checked with the PlayMode look tests, then pushed. `CommittedConfigTests.PlaygroundPlayerMatchesTestDefinitions`, an EditMode test, requires every committed playground value to equal `TestDefinitions`, so the pushed commit failed `test:edit`.
+
+## Why it was bad
+
+A red commit reached origin, and the next leg's verify run found it.
+
+## What to do instead
+
+1. A change to any asset in `Assets/Config/` updates `TestDefinitions` in the same commit.
+2. Run the full EditMode suite before committing any change, however small; it takes under 20 seconds.

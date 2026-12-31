@@ -82,7 +82,7 @@ None beyond Unity's `Light` and `Volume`.
 
 | Tier | Class | Cases |
 |---|---|---|
-| Functional (PlayMode) | `LightingTests` | `Sun` has the rotation, color, intensity and soft shadows of rule 3.1.1 and is `RenderSettings.sun`; every wall and ceiling casts shadows; a ray from inside along the sun's reverse direction through each window center reaches the sky, and one through a wall beside it hits the wall; each window opening blocks a walking player; the five indoor kinds exist with their light types, ranges and shadow settings; every light's enabled state, intensity and color are unchanged after 3 s of play |
+| Functional (PlayMode) | `LightingTests` | `Sun` has the rotation, color, intensity and soft shadows of rule 3.1.1 and is `RenderSettings.sun`; every wall and ceiling casts shadows; a ray from inside along the sun's reverse direction through each window center reaches the sky, and one through a wall beside it hits the wall; each window opening blocks a walking player; the five indoor kinds exist with their light types, ranges and shadow settings; every light's enabled state, intensity and color are unchanged after 3 s of play; `Lighting/Volume` is a global `Volume` using `PlaygroundVolume` and the player camera renders post-processing |
 
 ## 9. Legs
 
@@ -105,3 +105,4 @@ None beyond Unity's `Light` and `Volume`.
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, LIGHT-1, LIGHT-2: LIGHT-1: the root `Lighting` with `Sun` (32, 135, 0), `Sky.mat`, the trilight ambient and skybox reflections; walls and ceilings cast shadows; `WallWest`, `NorthWallNorth` and `NorthWallWest` rebuilt as pieces around five windows, each with an `Environment` opening collider, a `Glass.mat` pane that casts no shadow, and `Frame.mat` bars and mullion; `PC_RPAsset` shadow maps 4096 and shadow distance 40 m. LIGHT-2: six downlights, the ceiling fan light, the chandelier, the floor lamp and the table lamp, with `Emissive.mat` glow parts. Rule 3.4.3, the post-processing `Volume`, is not built: it needs URP references on `Golden.Editor.asmdef`, which wait on the owner. `LightingTests` and the revised `PlaygroundSceneTests` pass; EditMode 381 of 381, PlayMode 191 of 191 in the Editor.
+2. 2026-12-30, LIGHT-1: Rule 3.4.3. `Golden.Editor.asmdef` references `Unity.RenderPipelines.Core.Runtime` and `Unity.RenderPipelines.Universal.Runtime`, with the owner's approval. `PlaygroundBuilder` builds `Lighting/Volume`, a global `Volume` using `Assets/Settings/PlaygroundVolume.asset` (ACES tonemapping, bloom threshold 1.1 intensity 0.4, post-exposure 0.2), and turns on post-processing for the camera in `Player.prefab`. `LightingTests` checks both. Batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 192 of 192, build passes.
