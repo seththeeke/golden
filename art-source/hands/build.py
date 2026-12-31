@@ -28,8 +28,9 @@ NAIL = 0xE9BFA6
 SLEEVE = 0x3F5B70
 
 VOXEL = 0.0011
-RIGHT_TRIANGLES = 16000
-LEFT_TRIANGLES = 12000
+FLESH = 1.16
+RIGHT_TRIANGLES = 14000
+LEFT_TRIANGLES = 11000
 
 # Tweezers geometry from art-source/tweezers/build.py, in Unity coordinates.
 PIVOT_X, PIVOT_Y, PIVOT_Z = 0.006, 0.03, 0.02
@@ -65,7 +66,7 @@ class Finger:
         n = nail_normal - nail_normal.project(self.direction)
         self.normal = n.normalized()
         self.lengths = lengths
-        self.radii = radii
+        self.radii = tuple(r * FLESH for r in radii)
 
     def pose(self, flex):
         """Joint points, and the direction and nail normal of each segment."""
@@ -345,22 +346,22 @@ def build_volume(name, pose, forearm_toward):
     chains = pose.chains()
     tw = pose.to_world
     axes = (pose.dir_to_world(L), pose.dir_to_world(F), pose.dir_to_world(D))
-    parts.ellipsoid(tw((0, 0.0, 0)), axes, (0.027, 0.020, 0.0175))
-    parts.ellipsoid(tw((0.002, 0.022, -0.001)), axes, (0.032, 0.022, 0.017))
-    parts.ellipsoid(tw((0.002, 0.056, -0.002)), axes, (0.041, 0.040, 0.0135))
-    parts.ellipsoid(tw((-0.024, 0.046, -0.006)), axes, (0.013, 0.030, 0.0115))
+    parts.ellipsoid(tw((0, 0.0, 0)), axes, (0.030, 0.021, 0.0195))
+    parts.ellipsoid(tw((0.002, 0.022, -0.002)), axes, (0.036, 0.024, 0.0195))
+    parts.ellipsoid(tw((0.002, 0.056, -0.003)), axes, (0.044, 0.042, 0.0175))
+    parts.ellipsoid(tw((-0.025, 0.046, -0.007)), axes, (0.015, 0.032, 0.0145))
     for name_, (finger, points, frames) in chains.items():
         if name_ == "thumb":
             continue
         carpal = Vector((finger.base.x * 0.55, 0.022, 0.0))
-        parts.cone(tw(carpal), tw(finger.base), 0.0115, finger.radii[0] + 0.0015)
-        parts.ball(tw(finger.base + D * 0.0025), finger.radii[0] + 0.0012)
+        parts.cone(tw(carpal), tw(finger.base), 0.0135, finger.radii[0] + 0.0018)
+        parts.ball(tw(finger.base + D * 0.0012), finger.radii[0] + 0.0014)
     thumb, tpoints, tframes = chains["thumb"]
     thenar_mid = tpoints[0].lerp(tpoints[1], 0.45) - tframes[0][1] * 0.006
     parts.ellipsoid(tw(thenar_mid), (pose.dir_to_world(tframes[0][0]), pose.dir_to_world(tframes[0][1]),
                                       pose.dir_to_world(tframes[0][0].cross(tframes[0][1]))),
-                    (0.026, 0.0125, 0.015))
-    parts.cone(tw(Vector((0.012, 0.012, -0.004))), tw(tpoints[1]), 0.016, 0.0125)
+                    (0.028, 0.0155, 0.0185))
+    parts.cone(tw(Vector((0.012, 0.012, -0.004))), tw(tpoints[1]), 0.0185, 0.0145)
     for finger, points, frames in chains.values():
         for s in range(len(points) - 1):
             parts.cone(tw(points[s]), tw(points[s + 1]), finger.radii[s], finger.radii[s + 1])
@@ -375,8 +376,8 @@ def build_volume(name, pose, forearm_toward):
     side = (side - side.project(forearm)).normalized()
     up = forearm.cross(side).normalized()
     def forearm_radii(t):
-        ramp = 0.82 + 0.18 * min(1.0, t / 0.08)
-        return ((0.028 + 0.010 * t ** 0.8) * ramp, (0.019 + 0.011 * t ** 0.8) * ramp)
+        ramp = 0.84 + 0.16 * min(1.0, t / 0.08)
+        return ((0.031 + 0.011 * t ** 0.8) * ramp, (0.0215 + 0.0125 * t ** 0.8) * ramp)
 
     parts.tube(wrist, forearm, side, up, 0.30, forearm_radii, rings=40)
     obj = parts.to_object()
@@ -384,8 +385,8 @@ def build_volume(name, pose, forearm_toward):
     remesh.mode = "VOXEL"
     remesh.voxel_size = VOXEL
     smooth = obj.modifiers.new("Smooth", "SMOOTH")
-    smooth.factor = 0.6
-    smooth.iterations = 9
+    smooth.factor = 0.5
+    smooth.iterations = 6
     g.apply_modifiers(obj)
     return obj, chains, (wrist, forearm, side, up)
 
@@ -404,11 +405,11 @@ def nail(pose, chain, target):
     side = d.cross(n).normalized()
     a, b = points[-2], points[-1]
     r = finger.radii[-1]
-    rows, cols = 7, 9
+    rows, cols = 12, 13
     verts, faces = [], []
     for i in range(rows):
-        u = 0.36 + 0.50 * i / (rows - 1)
-        limit = 46.0 * (1.0 - max(0.0, (u - 0.76) / 0.10) ** 2 * 0.45)
+        u = 0.45 + 0.43 * i / (rows - 1)
+        limit = 40.0 * (1.0 - max(0.0, (u - 0.76) / 0.10) ** 2 * 0.45)
         for j in range(cols):
             phi = math.radians(-limit + 2 * limit * j / (cols - 1))
             p = a.lerp(b, u) + (n * math.cos(phi) + side * math.sin(phi)) * (r + 0.0004)
@@ -421,7 +422,14 @@ def nail(pose, chain, target):
     wrap = obj.modifiers.new("Wrap", "SHRINKWRAP")
     wrap.target = target
     wrap.wrap_method = "NEAREST_SURFACEPOINT"
-    wrap.offset = 0.0005
+    wrap.offset = 0.0009
+    smooth = obj.modifiers.new("Smooth", "SMOOTH")
+    smooth.factor = 0.5
+    smooth.iterations = 4
+    rewrap = obj.modifiers.new("Rewrap", "SHRINKWRAP")
+    rewrap.target = target
+    rewrap.wrap_method = "NEAREST_SURFACEPOINT"
+    rewrap.offset = 0.0009
     solid = obj.modifiers.new("Solid", "SOLIDIFY")
     solid.thickness = 0.0005
     solid.offset = 0.0
@@ -440,8 +448,8 @@ def sleeve(frame, mirror):
         t = i / (rings - 1)
         dist = start + (end - start) * t
         grow = (dist / 0.30)
-        rx = 0.029 + 0.009 * min(grow, 1.0) + 0.0055
-        ry = 0.020 + 0.010 * min(grow, 1.0) + 0.0055
+        rx = 0.031 + 0.011 * min(grow, 1.0) + 0.0055
+        ry = 0.0215 + 0.0125 * min(grow, 1.0) + 0.0055
         for j in range(segments):
             phi = 2 * math.pi * j / segments
             rib = 0.0011 * math.cos(16 * phi) if dist < start + 0.05 else 0.0004 * math.cos(16 * phi)
