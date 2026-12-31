@@ -27,6 +27,12 @@ namespace Golden.Editor
         public const string PlaygroundRoom = "playground";
         public const int EnvironmentLayer = 6;
 
+        /// <summary>The root object holding the doors (docs/specs/13-doors.md section 7).</summary>
+        public const string DoorsName = "Doors";
+
+        /// <summary>The north room's id.</summary>
+        public const string NorthRoom = "north-room";
+
         private const float LetterHeight = 1.5f;
         private const float LetterWidth = 1.0f;
         private const float Stroke = 0.15f;
@@ -75,10 +81,21 @@ namespace Golden.Editor
             SceneManager.MoveGameObjectToScene(room, scene);
             Box(room.transform, "Floor", new Vector3(0f, -0.25f, 0f), new Vector3(31f, 0.5f, 21f), grid);
             Shell(Box(room.transform, "Ceiling", new Vector3(0f, 4.25f, 0f), new Vector3(31f, 0.5f, 21f), wall));
-            Shell(Box(room.transform, "WallNorth", new Vector3(0f, 2f, 10.25f), new Vector3(31f, 4f, 0.5f), wall));
+            // The north wall has two doorways 1.4 m wide and 2.4 m high, centered at x = -6 and x = 6 (docs/specs/13-doors.md rule 7.1).
+            Shell(Box(room.transform, "WallNorthWest", new Vector3(-11.1f, 2f, 10.25f), new Vector3(8.8f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "WallNorthMiddle", new Vector3(0f, 2f, 10.25f), new Vector3(10.6f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "WallNorthEast", new Vector3(11.1f, 2f, 10.25f), new Vector3(8.8f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "LintelWest", new Vector3(-6f, 3.2f, 10.25f), new Vector3(1.4f, 1.6f, 0.5f), wall));
+            Shell(Box(room.transform, "LintelEast", new Vector3(6f, 3.2f, 10.25f), new Vector3(1.4f, 1.6f, 0.5f), wall));
             Shell(Box(room.transform, "WallSouth", new Vector3(0f, 2f, -10.25f), new Vector3(31f, 4f, 0.5f), wall));
             Shell(Box(room.transform, "WallEast", new Vector3(15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
             Shell(Box(room.transform, "WallWest", new Vector3(-15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
+            // The north room: 20 by 14 m inside, x -10 to 10, z 10.5 to 24.5, 4 m high.
+            Box(room.transform, "NorthFloor", new Vector3(0f, -0.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), GridNorthMaterial(grid));
+            Shell(Box(room.transform, "NorthCeiling", new Vector3(0f, 4.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), wall));
+            Shell(Box(room.transform, "NorthWallNorth", new Vector3(0f, 2f, 24.75f), new Vector3(21f, 4f, 0.5f), wall));
+            Shell(Box(room.transform, "NorthWallEast", new Vector3(10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
+            Shell(Box(room.transform, "NorthWallWest", new Vector3(-10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
 
             Letter(room.transform, "N", new Vector3(0f, 0f, 10f), 0f, letter);
             Letter(room.transform, "E", new Vector3(15f, 0f, 0f), 90f, letter);
@@ -112,6 +129,7 @@ namespace Golden.Editor
             BuildHairZones(scene);
             BuildHud(scene);
             BuildStations(scene);
+            BuildDoors(scene);
             BuildAudio(scene);
             WirePlayer(scene);
             EnsureCamera(scene);
@@ -123,15 +141,19 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", PantryPanelName, AudioRootName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, AudioRootName };
 
-        private static readonly (string Id, Vector3 Center, float Radius, float Hair)[] Piles =
+        private static readonly (string Id, string Room, Vector3 Center, float Radius, float Hair)[] Piles =
         {
-            ("pg-pile-01", new Vector3(-3f, 0f, -4f), 0.5f, 20f),
-            ("pg-pile-02", new Vector3(2f, 0f, -3f), 0.8f, 40f),
-            ("pg-pile-03", new Vector3(-6f, 0f, 1f), 1.0f, 80f),
-            ("pg-pile-04", new Vector3(4f, 0f, 3f), 1.5f, 150f),
-            ("pg-pile-05", new Vector3(-2f, 0f, 6f), 2.0f, 300f),
+            ("pg-pile-01", PlaygroundRoom, new Vector3(-3f, 0f, -4f), 0.5f, 20f),
+            ("pg-pile-02", PlaygroundRoom, new Vector3(2f, 0f, -3f), 0.8f, 40f),
+            ("pg-pile-03", PlaygroundRoom, new Vector3(-6f, 0f, 1f), 1.0f, 80f),
+            ("pg-pile-04", PlaygroundRoom, new Vector3(4f, 0f, 3f), 1.5f, 150f),
+            ("pg-pile-05", PlaygroundRoom, new Vector3(-2f, 0f, 6f), 2.0f, 300f),
+            ("pg-pile-06", PlaygroundRoom, new Vector3(6f, 0f, 9.1f), 1.0f, 150f),
+            ("pg-pile-07", NorthRoom, new Vector3(-5f, 0f, 14f), 1.0f, 60f),
+            ("pg-pile-08", NorthRoom, new Vector3(4f, 0f, 16f), 1.4f, 120f),
+            ("pg-pile-09", NorthRoom, new Vector3(0f, 0f, 21f), 1.8f, 200f),
         };
 
         private static void BuildHairZones(Scene scene)
@@ -150,7 +172,7 @@ namespace Golden.Editor
                 zone.transform.SetParent(root.transform, false);
                 zone.transform.position = pile.Center;
                 var authoring = zone.AddComponent<HairZoneAuthoring>();
-                authoring.Configure(pile.Id, PlaygroundRoom, pile.Radius, pile.Hair, HairZoneShape.PILE);
+                authoring.Configure(pile.Id, pile.Room, pile.Radius, pile.Hair, HairZoneShape.PILE);
                 authored.Add(authoring);
                 AddPileVisual(zone);
             }
@@ -266,6 +288,7 @@ namespace Golden.Editor
             (Golden.Presentation.Audio.AudioCueId.PURCHASE_DENIED, 0.6f, 1.0f, 1.0f, 0.3f),
             (Golden.Presentation.Audio.AudioCueId.UI_OPEN, 0.5f, 1.0f, 1.0f, 0f),
             (Golden.Presentation.Audio.AudioCueId.UI_CLOSE, 0.5f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.DOOR_OPEN, 0.6f, 0.95f, 1.05f, 0f),
         };
 
         /// <summary>Creates or updates <c>Assets/Audio/CueBank.asset</c> with the section 5 table, no clips, no overrides and 12 voices.</summary>
@@ -616,6 +639,80 @@ namespace Golden.Editor
         /// <summary>The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.</summary>
         private static void Shell(GameObject box) =>
             box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+        /// <summary>The section 5 door table: id, name, blocking zone or null, doorway center, slide direction.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (string Id, string Name, string? BlockedBy, Vector3 Center, float SlideDirection)[] DoorTable =
+        {
+            ("pg-door-west", "West Door", null, new Vector3(-6f, 0f, 10.25f), -1f),
+            ("pg-door-east", "East Door", "pg-pile-06", new Vector3(6f, 0f, 10.25f), 1f),
+        };
+
+        /// <summary>A root <c>Doors</c> holding <c>DoorRegistry</c> and one door per row of <see cref="DoorTable"/> (docs/specs/13-doors.md rule 7.4).</summary>
+        private static void BuildDoors(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == DoorsName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var material = LitMaterial("Door", Hex(0x8D6E63));
+            material.SetFloat("_Smoothness", 0.2f);
+            EditorUtility.SetDirty(material);
+
+            var zonesRoot = scene.GetRootGameObjects().First(go => go.name == HairZonesName);
+            var root = new GameObject(DoorsName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var registry = root.AddComponent<Golden.Runtime.Doors.DoorRegistry>();
+            var authored = new List<Golden.Runtime.Doors.DoorAuthoring>();
+            foreach (var row in DoorTable)
+            {
+                var door = new GameObject(row.Id) { layer = Golden.Runtime.Interaction.InteractionScanner.StationLayer };
+                door.transform.SetParent(root.transform, false);
+                door.transform.position = row.Center;
+
+                var blocking = row.BlockedBy == null ? null : zonesRoot.transform.Find(row.BlockedBy).GetComponent<HairZoneAuthoring>();
+                var authoring = door.AddComponent<Golden.Runtime.Doors.DoorAuthoring>();
+                authoring.Configure(row.Id, row.Name, PlaygroundRoom, NorthRoom, blocking);
+                authored.Add(authoring);
+
+                var box = door.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 1.2f, 0f);
+                box.size = new Vector3(1.4f, 2.4f, 0.5f);
+                door.AddComponent<Golden.Runtime.Doors.DoorStation>().Configure(authoring, box);
+
+                var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                panel.name = "Panel";
+                panel.layer = door.layer;
+                Object.DestroyImmediate(panel.GetComponent<Collider>());
+                panel.transform.SetParent(door.transform, false);
+                panel.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+                panel.transform.localScale = new Vector3(1.4f, 2.4f, 0.1f);
+                var renderer = panel.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                panel.AddComponent<Golden.Presentation.Doors.DoorView>().Configure(row.Id, panel.transform, row.SlideDirection);
+
+                door.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { renderer });
+            }
+
+            registry.SetDoors(authored.ToArray());
+
+            var gameRoot = scene.GetRootGameObjects().Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
+            if (gameRoot != null)
+            {
+                SetFields(gameRoot, ("doorRegistry", registry));
+            }
+        }
+
+        /// <summary><c>GridNorth.mat</c>: <c>Grid.mat</c>'s texture tiled (21, 14) for the north room's floor.</summary>
+        private static Material GridNorthMaterial(Material grid)
+        {
+            var material = LitMaterial("GridNorth", Color.white);
+            material.SetTexture("_BaseMap", grid.GetTexture("_BaseMap"));
+            material.SetTextureScale("_BaseMap", new Vector2(21f, 14f));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
 
         /// <summary>Places a letter facing into the room; `yaw` turns letter space so +x is the viewer's right.</summary>
         private static void Letter(Transform parent, string letter, Vector3 innerFace, float yaw, Material material)

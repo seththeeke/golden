@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Golden.Core.Containers;
-using System;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
@@ -13,11 +14,15 @@ namespace Golden.Config
     /// <summary>Converts configuration assets into a <see cref="GameDefinition"/>.</summary>
     public static class DefinitionBuilder
     {
-        /// <summary>Converts <paramref name="level"/> and its balance profile with no zones.</summary>
-        public static GameDefinition Build(LevelConfig level) => Build(level, new List<HairZoneDefinition>());
+        /// <summary>Converts <paramref name="level"/> and its balance profile with no zones and no doors.</summary>
+        public static GameDefinition Build(LevelConfig level) => Build(level, new List<HairZoneDefinition>(), new List<DoorDefinition>());
 
-        /// <summary>Converts <paramref name="level"/>, its balance profile and <paramref name="sceneZones"/>; collects every problem, then throws one <see cref="ConfigException"/>.</summary>
-        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones)
+        /// <summary>Converts <paramref name="level"/>, its balance profile and <paramref name="sceneZones"/> with no doors.</summary>
+        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones) =>
+            Build(level, sceneZones, new List<DoorDefinition>());
+
+        /// <summary>Converts <paramref name="level"/>, its balance profile, <paramref name="sceneZones"/> and <paramref name="sceneDoors"/>; collects every problem, then throws one <see cref="ConfigException"/>.</summary>
+        public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones, IReadOnlyList<DoorDefinition> sceneDoors)
         {
             var problems = new List<ConfigProblem>();
             if (!IdFormat.IsValid(level.LevelId))
@@ -60,6 +65,20 @@ namespace Golden.Config
                 else
                 {
                     problems.Add(new ConfigProblem($"{level.name}.zones", $"duplicate id {zone.Id}"));
+                }
+            }
+
+            var doors = new List<DoorDefinition>();
+            var doorIds = new HashSet<DoorId>();
+            foreach (var door in sceneDoors)
+            {
+                if (doorIds.Add(door.Id))
+                {
+                    doors.Add(door);
+                }
+                else
+                {
+                    problems.Add(new ConfigProblem($"{level.name}.doors", $"duplicate door id {door.Id}"));
                 }
             }
 
@@ -207,7 +226,7 @@ namespace Golden.Config
                 new Catalog<ZoneId, HairZoneDefinition>(zones, zone => zone.Id),
                 new EquipmentId(starting!.EquipmentId),
                 new ContainerId(startingContainer!.ContainerId),
-                new Catalog<DoorId, Golden.Core.Doors.DoorDefinition>(new Golden.Core.Doors.DoorDefinition[0], door => door.Id));
+                new Catalog<DoorId, DoorDefinition>(doors, door => door.Id));
             return new GameDefinition(
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),

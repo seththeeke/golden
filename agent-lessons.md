@@ -298,3 +298,18 @@ A whole PlayMode run of about ten minutes was lost, and the error looked like a 
 
 1. After `unity command script recompile` reports completed, run `unity status --until-ready --project-path game` before the rebuild or a test run.
 2. When the rebuild throws once with no change to the code, run it once more before debugging; if it throws again, read the exception.
+
+# 20. A PlayMode run leaves a temporary scene in Assets
+
+## Problem Statement
+
+The leg script runs the HUD guard in the Editor and then `git add -A`. Unity had written `Assets/InitTestScene<guid>.unity` for the PlayMode run and had not yet deleted it, so the `DOOR-1` commit carried that scene and its meta file, and the next status showed them as deleted.
+
+## Why it was bad
+
+A commit held a generated file that no spec names, and removing it needed a second commit.
+
+## What to do instead
+
+1. `.gitignore` lists `game/Assets/InitTestScene*.unity` and its meta file.
+2. Read `git status --short` before every commit for files the leg does not name.

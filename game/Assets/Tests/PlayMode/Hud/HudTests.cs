@@ -82,10 +82,14 @@ namespace Golden.Runtime.Tests.Hud
         }
 
         [UnityTest]
-        public IEnumerator ClearingTheLargestPileShowsHalfClean()
+        public IEnumerator ClearingHalfTheHairShowsHalfClean()
         {
             yield return Load();
+
+            // 300 + 200 + 60 of the playground's 1,120 hair (docs/specs/13-doors.md section 5).
             _player.Session.Hair.DevClear(new ZoneId("pg-pile-05"));
+            _player.Session.Hair.DevClear(new ZoneId("pg-pile-09"));
+            _player.Session.Hair.DevClear(new ZoneId("pg-pile-07"));
             Assert.AreEqual("Clean 50%", _hud.CleanlinessText);
             yield return null;
             Assert.AreEqual("Clean 50%", Element<Label>("cleanliness-label").text);

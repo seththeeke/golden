@@ -35,6 +35,12 @@ namespace Golden.Runtime.Text
         /// <summary>The pantry row's buy button (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
         public const string Buy = "Buy";
 
+        /// <summary>A closed door's prompt (docs/specs/13-doors.md rule 3.4.2).</summary>
+        public const string OpenDoor = "Open door";
+
+        /// <summary>Why a door held shut by hair does not open (docs/specs/13-doors.md rule 3.4.2).</summary>
+        public const string DoorBlocked = "Blocked by hair";
+
         /// <summary>Absorbs binary rounding, so 0.29 x 100 floors to 29, not 28.</summary>
         private const double FloorTolerance = 1e-9;
 

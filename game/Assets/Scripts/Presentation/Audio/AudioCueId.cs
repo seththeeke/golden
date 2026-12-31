@@ -41,5 +41,8 @@ namespace Golden.Presentation.Audio
 
         /// <summary>A panel closed.</summary>
         UI_CLOSE,
+
+        /// <summary>A door opened (docs/specs/13-doors.md rule 3.4.5).</summary>
+        DOOR_OPEN,
     }
 }

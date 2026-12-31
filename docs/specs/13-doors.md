@@ -51,7 +51,7 @@ Builds doors between rooms: a door the player opens with E, which then stays ope
 | `BlockedBy` not in the level | `unknown zone <id>` |
 | `BlockedBy` zone outside `FromRoom` | `blocking zone <id> is not in room <FromRoom>` |
 
-`DefinitionBuilder` reports `duplicate door id <id>` at path `Doors` for two scene doors with one id.
+`DefinitionBuilder` reports `duplicate door id <id>` at path `<level name>.doors` for two scene doors with one id, as it reports duplicate zones.
 
 ### 3.4 In the Scene
 
@@ -228,3 +228,4 @@ Total playground hair becomes 1,120. `pg-pile-06` reaches the wall and covers th
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, DOOR-1: `DoorId`, `DoorDefinition`, `DoorRefusal`, `DoorOpened`, `DoorSystem` (check, open, permanent, `DevOpenAll`), `LevelDefinition.Doors`, `GameState.OpenDoors`, `GameSession.Doors`, the validator door rules, `TestDefinitions.DoorGame()`. `DoorTests` and `DoorValidatorTests` pass; EditMode 369 of 369.
+2. 2026-12-30, DOOR-2: The north room (20 by 14 m) behind a north wall split around two doorways; `pg-door-west` and `pg-door-east` with `DoorAuthoring`, `DoorRegistry`, `DoorStation` (prompt, `Blocked by hair`, collider off on open) and `DoorView` (0.4 s slide into the wall); `pg-pile-06` in front of the east door and `pg-pile-07` to `pg-pile-09` in the north room (1,120 hair in all); `Door.mat`, `GridNorth.mat`; the `DOOR_OPEN` cue. The duplicate door path follows the zones, `<level name>.doors`. `DoorConfigTests`, `DoorPlayTests` and the scene, zone, HUD and audio test updates pass; EditMode 372 of 372, PlayMode 152 of 152. Also drops the temporary test scene the `DOOR-1` commit carried and ignores it.

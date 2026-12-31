@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using Golden.Config;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Hair;
 using Golden.Core.Services;
 using Golden.Core.Session;
 using Golden.Core.State;
+using Golden.Runtime.Doors;
 using Golden.Runtime.Hair;
 using Golden.Runtime.Services;
 using UnityEngine;
@@ -20,12 +22,16 @@ namespace Golden.Runtime.Root
         [SerializeField] private MonoBehaviour[] consumers = Array.Empty<MonoBehaviour>();
         [SerializeField] private ConfigErrorScreen? errorScreen;
         [SerializeField] private HairZoneRegistry? zoneRegistry;
+        [SerializeField] private DoorRegistry? doorRegistry;
 
         /// <summary>The running session; null when configuration failed.</summary>
         public GameSession? Session { get; private set; }
 
         /// <summary>The scene's zone registry, or null for a scene without zones.</summary>
         public HairZoneRegistry? ZoneRegistry => zoneRegistry;
+
+        /// <summary>The scene's door registry, or null for a scene without doors.</summary>
+        public DoorRegistry? DoorRegistry => doorRegistry;
 
         private void Awake()
         {
@@ -41,7 +47,8 @@ namespace Golden.Runtime.Root
                 try
                 {
                     var zones = zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
-                    definition = DefinitionBuilder.Build(level, zones);
+                    var doors = doorRegistry != null ? doorRegistry.CollectDefinitions() : Array.Empty<DoorDefinition>();
+                    definition = DefinitionBuilder.Build(level, zones, doors);
                     problems.AddRange(ConfigValidator.Validate(definition));
                 }
                 catch (ConfigException exception)

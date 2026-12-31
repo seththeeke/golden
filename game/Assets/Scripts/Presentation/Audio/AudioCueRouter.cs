@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Golden.Core.Collection;
 using Golden.Core.Containers;
+using Golden.Core.Doors;
 using Golden.Core.Economy;
 using Golden.Core.Market;
 using Golden.Core.Session;
@@ -40,6 +41,7 @@ namespace Golden.Presentation.Audio
             _subscriptions.Add(events.Subscribe<ItemPurchased>(_ => Play(AudioCueId.PURCHASE)));
             _subscriptions.Add(events.Subscribe<PurchaseRejected>(_ => Play(AudioCueId.PURCHASE_DENIED)));
             _subscriptions.Add(events.Subscribe<PanelToggled>(toggled => Play(toggled.IsOpen ? AudioCueId.UI_OPEN : AudioCueId.UI_CLOSE)));
+            _subscriptions.Add(events.Subscribe<DoorOpened>(_ => Play(AudioCueId.DOOR_OPEN)));
         }
 
         /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>

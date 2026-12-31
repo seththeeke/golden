@@ -40,6 +40,7 @@ namespace Golden.Presentation.Audio
                 AudioCueId.PURCHASE_DENIED => Square(Count(0.25), 110),
                 AudioCueId.UI_OPEN => Sine(Count(0.05), 1500),
                 AudioCueId.UI_CLOSE => Sine(Count(0.05), 1000),
+                AudioCueId.DOOR_OPEN => HalfSine(SweptLowPass(Noise(random, Count(0.4)), 0.05, 0.3)),
                 _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
             };
 
@@ -65,6 +66,7 @@ namespace Golden.Presentation.Audio
             AudioCueId.PURCHASE => 0.6,
             AudioCueId.PURCHASE_DENIED => 0.3,
             AudioCueId.UI_OPEN or AudioCueId.UI_CLOSE => 0.4,
+            AudioCueId.DOOR_OPEN => 0.4,
             _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
         };
 
@@ -106,6 +108,21 @@ namespace Golden.Presentation.Audio
             var state = 0.0;
             for (var i = 0; i < input.Length; i++)
             {
+                state += coefficient * (input[i] - state);
+                result[i] = state;
+            }
+
+            return result;
+        }
+
+        /// <summary>A one-pole low-pass whose coefficient rises linearly from <paramref name="fromCoefficient"/> to <paramref name="toCoefficient"/> over the clip.</summary>
+        private static double[] SweptLowPass(double[] input, double fromCoefficient, double toCoefficient)
+        {
+            var result = new double[input.Length];
+            var state = 0.0;
+            for (var i = 0; i < input.Length; i++)
+            {
+                var coefficient = fromCoefficient + ((toCoefficient - fromCoefficient) * i / input.Length);
                 state += coefficient * (input[i] - state);
                 result[i] = state;
             }
