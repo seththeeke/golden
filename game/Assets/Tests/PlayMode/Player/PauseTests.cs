@@ -192,7 +192,12 @@ namespace Golden.Runtime.Tests.Player
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsFalse(_player.Reader.HasUiOwner);
             Assert.IsTrue(_player.Reader.Input.Gameplay.enabled);
-            Assert.AreEqual(CursorLockMode.Locked, UnityEngine.Cursor.lockState);
+            // A batch-mode player has no window, so it never reports a locked cursor; the Editor does.
+            if (!Application.isBatchMode)
+            {
+                Assert.AreEqual(CursorLockMode.Locked, UnityEngine.Cursor.lockState);
+            }
+
             Assert.IsFalse(IsShown(Root.Q("pause-screen")), "the menu still shows");
         }
 
@@ -323,7 +328,12 @@ namespace Golden.Runtime.Tests.Player
             _player.Reader.CloseUi(owner);
             _player.Reader.CloseUi(owner);
             Assert.IsFalse(_player.Reader.HasUiOwner);
-            Assert.AreEqual(CursorLockMode.Locked, UnityEngine.Cursor.lockState);
+            // A batch-mode player has no window, so it never reports a locked cursor; the Editor does.
+            if (!Application.isBatchMode)
+            {
+                Assert.AreEqual(CursorLockMode.Locked, UnityEngine.Cursor.lockState);
+            }
+
             Assert.IsTrue(_player.Reader.Input.Gameplay.enabled);
             start = _player.Motor.transform.position;
             Press(_keyboard.wKey);

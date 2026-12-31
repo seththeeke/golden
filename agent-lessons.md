@@ -313,3 +313,18 @@ A commit held a generated file that no spec names, and removing it needed a seco
 
 1. `.gitignore` lists `game/Assets/InitTestScene*.unity` and its meta file.
 2. Read `git status --short` before every commit for files the leg does not name.
+
+# 21. Builder snippets pasted by text search carry their notes into code
+
+## Problem Statement
+
+A staged builder snippet held code blocks between `EDIT n.` headings and `Notes on EDIT n:` paragraphs. A merge script found blocks by searching for `EDIT 5.`, which also appeared inside an earlier note, so it pasted one block twice and a notes paragraph into `PlaygroundBuilder.cs`.
+
+## Why it was bad
+
+Three recompiles were spent on duplicate members and on prose parsed as C#.
+
+## What to do instead
+
+1. Staging agents put each builder edit in its own file, `stage-<name>/Scripts/Editor/edits/<n>-<what>.cs.txt`, holding only the code, and keep notes in `NOTES.md`.
+2. A merge script anchors on a line that occurs once and asserts the count before replacing.
