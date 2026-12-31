@@ -463,6 +463,17 @@ namespace Golden.Runtime.Input
                 },
                 {
                     ""name"": """",
+                    ""id"": ""f57f7dbf-02f3-4dd2-bb1c-f711002b3ba9"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""UsePrimary"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""4a02efcb-1826-4969-90d1-c001aa1473a7"",
                     ""path"": ""<Mouse>/rightButton"",
                     ""interactions"": """",

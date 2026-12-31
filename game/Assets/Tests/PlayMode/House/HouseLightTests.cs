@@ -18,8 +18,11 @@ namespace Golden.Runtime.Tests.House
     {
         private const float Tolerance = 0.001f;
 
-        /// <summary>The sun, 26 downlights, the two chimney wall lights and the five ring chandeliers' point lights (rule 3.14).</summary>
-        private const int LightCount = 34;
+        /// <summary>
+        /// The sun, 26 downlights, the two chimney wall lights and the five ring chandeliers' point lights (rule 3.14), the kitchen's 20
+        /// downlights (rule 3.18.5), the island chandelier's 3 (rule 3.18.4.7), the master suite's 20 (rule 3.19.8), and rules 3.23 to 3.30's downlights: garage 15, pool 32, game room 21, weight room 16, kids' wing 36 and halls 21.
+        /// </summary>
+        private const int LightCount = 218;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -48,7 +51,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachRecessedLightPointsStraightDownWithItsAnglesRangeAndIntensity()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             var expected = Downlights().ToList();
             Assert.AreEqual(26, expected.Count);
             Assert.IsNull(GameObject.Find("/Lighting/GreatRoomDownlight25"), "the Great Room has only 24 downlights");
@@ -80,7 +83,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheChimneyWallLightsHangBesideTheChimneyAndShineDown()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             foreach (var (name, position) in new[]
             {
                 ("ChimneyLightWest", new Vector3(-2.0f, 3.6576f, 5.3864f)),
@@ -122,7 +125,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheTrimsGlowAtHalfAStop()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             var material = GameObject.Find("/Lighting/GreatRoomDownlight01").transform.Find("Trim").GetComponent<Renderer>().sharedMaterial;
             var expected = (Color)new Color32(0xFF, 0xE2, 0xB8, 0xFF) * Mathf.Pow(2f, 0.5f);
             var emission = material.GetColor("_EmissionColor");
@@ -134,7 +137,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheSunStandsLowerAndBrighter()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             var sun = GameObject.Find("/Lighting/Sun");
             Assert.IsNotNull(sun, "the house has no Lighting/Sun");
             Assert.Less(Quaternion.Angle(Quaternion.Euler(24f, 160f, 0f), sun.transform.rotation), 0.1f, $"the sun's rotation {sun.transform.eulerAngles}");
@@ -147,7 +150,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheVolumeUsesTheHouseProfileWithSofterBloom()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             var volumeObject = GameObject.Find("/Lighting/Volume");
             Assert.IsNotNull(volumeObject, "the house has no Lighting/Volume");
             var volume = volumeObject.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "Volume");
@@ -169,9 +172,9 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryLightStaysTheSameForThreeSeconds()
         {
-            yield return _player.Load("House");
+            yield return _player.Load("House", false);
             var lights = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Light>(true)).ToArray();
-            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 26 downlights, 2 chimney wall lights and 5 ring chandelier lights");
+            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 207 downlights, 2 chimney wall lights, 5 ring chandelier lights and 3 island chandelier lights");
             var before = lights.Select(l => (l.enabled, l.intensity, l.color)).ToList();
 
             yield return PlayerTestSupport.Hold(3f, _ => { });

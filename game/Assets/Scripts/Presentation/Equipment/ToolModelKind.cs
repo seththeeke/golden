@@ -8,5 +8,8 @@ namespace Golden.Presentation.Equipment
 
         /// <summary>A handle and a drum that rolls forward and back on each use and turns golden with hair.</summary>
         LINT_ROLLER,
+
+        /// <summary>Mjolnir, a Norse war hammer that swings down on each use (docs/specs/05-collection-and-equipment.md rule 3.6.9).</summary>
+        MJOLNIR,
     }
 }

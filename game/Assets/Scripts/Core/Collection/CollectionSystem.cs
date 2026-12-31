@@ -10,7 +10,7 @@ using Golden.Core.Stats;
 
 namespace Golden.Core.Collection
 {
-    /// <summary>Moves hair from zones into the container (docs/specs/05-collection-and-equipment.md sections 3.2 to 3.4).</summary>
+    /// <summary>Moves hair from zones into the container (docs/specs/05-collection-and-equipment.md sections 3.2 to 3.4), or clears and discards it for a zone-clearing tool (rule 3.7).</summary>
     public sealed class CollectionSystem
     {
         private readonly GameState _state;
@@ -169,6 +169,13 @@ namespace Golden.Core.Collection
                 return CollectionOutcome.NO_TARGET;
             }
 
+            if (tool.ClearsZone)
+            {
+                collected = ClearCandidates();
+                _events.Publish(new ToolUsed(tool.Id, collected));
+                return CollectionOutcome.COLLECTED;
+            }
+
             var space = _container.SpaceHair;
             if (!(space > 0))
             {
@@ -197,6 +204,19 @@ namespace Golden.Core.Collection
             }
 
             return CollectionOutcome.COLLECTED;
+        }
+
+        /// <summary>Removes all remaining hair of every candidate and discards it (rule 3.7): the container, the lifetime total and the cooldown stay unchanged. Every candidate has hair here: a target without hair stopped at <c>NO_TARGET</c>, and an area lists only zones with hair.</summary>
+        private double ClearCandidates()
+        {
+            var removed = 0.0;
+            foreach (var zone in _candidates)
+            {
+                removed += _hair.Remove(zone, _hair.Remaining(zone));
+                _touched.Add(zone);
+            }
+
+            return removed;
         }
 
         private void SetCollecting(EquipmentId tool, bool collecting)

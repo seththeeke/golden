@@ -15,6 +15,7 @@ namespace Golden.Config
         [SerializeField] private float[] containerWarningThresholds = Array.Empty<float>();
         [SerializeField] private EconomyConfig? economy;
         [SerializeField] private MarketOfferConfig[] market = Array.Empty<MarketOfferConfig>();
+        [SerializeField] private int devMarketPriceCoins = 1;
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -43,6 +44,15 @@ namespace Golden.Config
 
         /// <summary>Every offer the pantry sells.</summary>
         public IReadOnlyList<MarketOfferConfig> Market => market;
+
+        /// <summary>The price of every level of every offer that is not dev-only while the development market is on (docs/specs/08-pantry-and-upgrades.md rule 3.4).</summary>
+        public int DevMarketPriceCoins => devMarketPriceCoins;
+
+        /// <summary>Sets the development market price; for tests and asset builders.</summary>
+        internal void ConfigureDevMarketPrice(int coins)
+        {
+            devMarketPriceCoins = coins;
+        }
 
         /// <summary>Sets the market offers; for tests and asset builders.</summary>
         internal void ConfigureMarket(params MarketOfferConfig[] offers)

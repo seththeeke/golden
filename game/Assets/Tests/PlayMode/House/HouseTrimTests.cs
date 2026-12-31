@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Golden.Runtime.Architecture;
 using Golden.Runtime.Tests.Player;
 using NUnit.Framework;
@@ -9,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8: the baseboards and crown molding of rules 3.9 and 3.11.3.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8: the baseboards and crown molding of rules 3.9, 3.11.3 and 3.22 in every room.</summary>
     public sealed class HouseTrimTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -17,6 +18,10 @@ namespace Golden.Runtime.Tests.House
         private const float EyeHeight = 1.5f;
         private const string GreatRoom = "house-great-room";
         private const string Entry = "house-entry";
+        private const string Kitchen = "house-kitchen";
+        private const string Bedroom = "house-master-bedroom";
+        private const string Bath = "house-master-bath";
+        private const string Closet = "house-master-closet";
 
         // Rule 3.9.2 and 3.9.3.
         private const float BaseboardHeight = 0.1334f;
@@ -32,6 +37,23 @@ namespace Golden.Runtime.Tests.House
         private const float EntryNorthZ = -9.144f;
         private const float EntrySouthZ = -12.4968f;
 
+        // Rules 3.18.1 and 3.19: the 12 ft rooms' ceiling and interior bounds.
+        private const float LowCeiling = 3.6576f;
+        private const float KitchenWestX = -30.48f;
+        private const float KitchenEastX = -10.868f;
+        private const float KitchenSouthZ = -9.144f;
+        private const float KitchenNorthZ = -0.6096f;
+        private const float BedroomWestX = 10.868f;
+        private const float BedroomEastX = 23.0f;
+        private const float BedroomSouthZ = -9.144f;
+        private const float BedroomNorthZ = -1.8288f;
+        private const float SuiteWestX = 23.2f;
+        private const float SuiteEastX = 32.3f;
+        private const float BathSouthZ = -4.4f;
+        private const float BathNorthZ = 0.7f;
+        private const float ClosetSouthZ = -9.144f;
+        private const float ClosetNorthZ = -5.2f;
+
         // Rule 3.3.1.
         private const float FrontHalfWidth = 1.2192f;
 
@@ -46,8 +68,13 @@ namespace Golden.Runtime.Tests.House
         private const float MasterBedroomZ = -3.91f;
         private const float EastHallZ = 3.05f;
 
+        // Rules 3.18.3 and 3.19.7: the garage, bath and closet doors.
+        private const float GarageZ = -6.0f;
+        private const float BathDoorZ = -2.6f;
+        private const float ClosetDoorZ = -7.0f;
+
         /// <summary>
-        /// Every run of rules 3.9.4 and 3.11.3: along x (a wall at fixed z) or along z (a wall at fixed x), the wall face, the inward sign
+        /// Every run of rules 3.9.4, 3.11.3 and 3.22 in all six rooms: along x (a wall at fixed z) or along z (a wall at fixed x), the wall face, the inward sign
         /// and the span the run covers. Baseboards leave gaps at the openings, at each door's casing and at the fireplace base; crowns
         /// leave gaps at the opening between the rooms and at the chimney, and run over the doors.
         /// </summary>
@@ -77,6 +104,45 @@ namespace Golden.Runtime.Tests.House
             ("EntryBaseboardFront1", TrimKind.BASEBOARD, Entry, true, EntrySouthZ, 1f, -EntryHalfX, -FrontHalfWidth),
             ("EntryBaseboardFront2", TrimKind.BASEBOARD, Entry, true, EntrySouthZ, 1f, FrontHalfWidth, EntryHalfX),
             ("EntryCrownFront", TrimKind.CROWN, Entry, true, EntrySouthZ, 1f, -EntryHalfX, EntryHalfX),
+            ("KitchenBaseboardNorth", TrimKind.BASEBOARD, Kitchen, true, KitchenNorthZ, -1f, KitchenWestX, KitchenEastX),
+            ("KitchenCrownNorth", TrimKind.CROWN, Kitchen, true, KitchenNorthZ, -1f, KitchenWestX, KitchenEastX),
+            ("KitchenBaseboardSouth", TrimKind.BASEBOARD, Kitchen, true, KitchenSouthZ, 1f, KitchenWestX, KitchenEastX),
+            ("KitchenCrownSouth", TrimKind.CROWN, Kitchen, true, KitchenSouthZ, 1f, KitchenWestX, KitchenEastX),
+            ("KitchenBaseboardWest1", TrimKind.BASEBOARD, Kitchen, false, KitchenWestX, 1f, KitchenSouthZ, GarageZ - CasingHalfWidth),
+            ("KitchenBaseboardWest2", TrimKind.BASEBOARD, Kitchen, false, KitchenWestX, 1f, GarageZ + CasingHalfWidth, KitchenNorthZ),
+            ("KitchenCrownWest", TrimKind.CROWN, Kitchen, false, KitchenWestX, 1f, KitchenSouthZ, KitchenNorthZ),
+            ("KitchenBaseboardEast1", TrimKind.BASEBOARD, Kitchen, false, KitchenEastX, -1f, KitchenSouthZ, KitchenZ - CasingHalfWidth),
+            ("KitchenBaseboardEast2", TrimKind.BASEBOARD, Kitchen, false, KitchenEastX, -1f, KitchenZ + CasingHalfWidth, KitchenNorthZ),
+            ("KitchenCrownEast", TrimKind.CROWN, Kitchen, false, KitchenEastX, -1f, KitchenSouthZ, KitchenNorthZ),
+            ("MasterBedroomBaseboardNorth", TrimKind.BASEBOARD, Bedroom, true, BedroomNorthZ, -1f, BedroomWestX, BedroomEastX),
+            ("MasterBedroomCrownNorth", TrimKind.CROWN, Bedroom, true, BedroomNorthZ, -1f, BedroomWestX, BedroomEastX),
+            ("MasterBedroomBaseboardSouth", TrimKind.BASEBOARD, Bedroom, true, BedroomSouthZ, 1f, BedroomWestX, BedroomEastX),
+            ("MasterBedroomCrownSouth", TrimKind.CROWN, Bedroom, true, BedroomSouthZ, 1f, BedroomWestX, BedroomEastX),
+            ("MasterBedroomBaseboardWest1", TrimKind.BASEBOARD, Bedroom, false, BedroomWestX, 1f, BedroomSouthZ, MasterBedroomZ - CasingHalfWidth),
+            ("MasterBedroomBaseboardWest2", TrimKind.BASEBOARD, Bedroom, false, BedroomWestX, 1f, MasterBedroomZ + CasingHalfWidth, BedroomNorthZ),
+            ("MasterBedroomCrownWest", TrimKind.CROWN, Bedroom, false, BedroomWestX, 1f, BedroomSouthZ, BedroomNorthZ),
+            ("MasterBedroomBaseboardEast1", TrimKind.BASEBOARD, Bedroom, false, BedroomEastX, -1f, BedroomSouthZ, ClosetDoorZ - CasingHalfWidth),
+            ("MasterBedroomBaseboardEast2", TrimKind.BASEBOARD, Bedroom, false, BedroomEastX, -1f, ClosetDoorZ + CasingHalfWidth, BathDoorZ - CasingHalfWidth),
+            ("MasterBedroomBaseboardEast3", TrimKind.BASEBOARD, Bedroom, false, BedroomEastX, -1f, BathDoorZ + CasingHalfWidth, BedroomNorthZ),
+            ("MasterBedroomCrownEast", TrimKind.CROWN, Bedroom, false, BedroomEastX, -1f, BedroomSouthZ, BedroomNorthZ),
+            ("MasterBathBaseboardNorth", TrimKind.BASEBOARD, Bath, true, BathNorthZ, -1f, SuiteWestX, SuiteEastX),
+            ("MasterBathCrownNorth", TrimKind.CROWN, Bath, true, BathNorthZ, -1f, SuiteWestX, SuiteEastX),
+            ("MasterBathBaseboardSouth", TrimKind.BASEBOARD, Bath, true, BathSouthZ, 1f, SuiteWestX, SuiteEastX),
+            ("MasterBathCrownSouth", TrimKind.CROWN, Bath, true, BathSouthZ, 1f, SuiteWestX, SuiteEastX),
+            ("MasterBathBaseboardEast", TrimKind.BASEBOARD, Bath, false, SuiteEastX, -1f, BathSouthZ, BathNorthZ),
+            ("MasterBathCrownEast", TrimKind.CROWN, Bath, false, SuiteEastX, -1f, BathSouthZ, BathNorthZ),
+            ("MasterBathBaseboardWest1", TrimKind.BASEBOARD, Bath, false, SuiteWestX, 1f, BathSouthZ, BathDoorZ - CasingHalfWidth),
+            ("MasterBathBaseboardWest2", TrimKind.BASEBOARD, Bath, false, SuiteWestX, 1f, BathDoorZ + CasingHalfWidth, BathNorthZ),
+            ("MasterBathCrownWest", TrimKind.CROWN, Bath, false, SuiteWestX, 1f, BathSouthZ, BathNorthZ),
+            ("MasterClosetBaseboardNorth", TrimKind.BASEBOARD, Closet, true, ClosetNorthZ, -1f, SuiteWestX, SuiteEastX),
+            ("MasterClosetCrownNorth", TrimKind.CROWN, Closet, true, ClosetNorthZ, -1f, SuiteWestX, SuiteEastX),
+            ("MasterClosetBaseboardSouth", TrimKind.BASEBOARD, Closet, true, ClosetSouthZ, 1f, SuiteWestX, SuiteEastX),
+            ("MasterClosetCrownSouth", TrimKind.CROWN, Closet, true, ClosetSouthZ, 1f, SuiteWestX, SuiteEastX),
+            ("MasterClosetBaseboardEast", TrimKind.BASEBOARD, Closet, false, SuiteEastX, -1f, ClosetSouthZ, ClosetNorthZ),
+            ("MasterClosetCrownEast", TrimKind.CROWN, Closet, false, SuiteEastX, -1f, ClosetSouthZ, ClosetNorthZ),
+            ("MasterClosetBaseboardWest1", TrimKind.BASEBOARD, Closet, false, SuiteWestX, 1f, ClosetSouthZ, ClosetDoorZ - CasingHalfWidth),
+            ("MasterClosetBaseboardWest2", TrimKind.BASEBOARD, Closet, false, SuiteWestX, 1f, ClosetDoorZ + CasingHalfWidth, ClosetNorthZ),
+            ("MasterClosetCrownWest", TrimKind.CROWN, Closet, false, SuiteWestX, 1f, ClosetSouthZ, ClosetNorthZ),
         };
 
         // The walking comparison's lanes: open floor, and 0.368 m from the west wall's face (the player's radius is 0.35 m). They start
@@ -105,10 +171,11 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryWallHasItsRunsOnTheRoomSideStoppingOnlyAtOpenings()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var root = GameObject.Find("/Trim");
             Assert.IsNotNull(root, "the house has no Trim");
-            Assert.AreEqual(Runs.Length, root.transform.childCount, "runs under Trim");
+            var original = new[] { GreatRoom, Entry, Kitchen, Bedroom, Bath, Closet };
+            Assert.AreEqual(Runs.Length, root.GetComponentsInChildren<TrimAuthoring>(true).Count(t => original.Contains(t.RoomId)), "runs under Trim for rules 3.9 and 3.22's first six rooms");
 
             foreach (var run in Runs)
             {
@@ -128,7 +195,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryRunHoldsItsKindAndRoomAndHasNoCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var run in Runs)
             {
                 var renderer = Run(run.Name);
@@ -144,7 +211,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator BaseboardsSitOnTheFloorAndCrownsTouchTheCeiling()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var run in Runs)
             {
                 var bounds = Run(run.Name).bounds;
@@ -156,7 +223,7 @@ namespace Golden.Runtime.Tests.House
                 }
                 else
                 {
-                    Assert.AreEqual(Ceiling, bounds.max.y, Tolerance, $"{run.Name} top");
+                    Assert.AreEqual(CeilingOf(run.Room), bounds.max.y, Tolerance, $"{run.Name} top");
                     Assert.AreEqual(CrownLeg, bounds.size.y, Tolerance, $"{run.Name} drop");
                 }
             }
@@ -167,7 +234,7 @@ namespace Golden.Runtime.Tests.House
         {
             // Both lanes are clear of furniture: x 7.5 is open floor, and the dining chairs stop at x -8.13, west of which only the
             // baseboard lies along the wall north of the pantry.
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var open = 0f;
             yield return WalkNorth(new Vector3(OpenLaneX, 0f, LaneStartZ), d => open = d);
             var alongWall = 0f;
@@ -190,6 +257,9 @@ namespace Golden.Runtime.Tests.House
             Release(_keyboard.wKey);
             distance(_player.Motor.transform.position.z - from);
         }
+
+        /// <summary>Rules 3.2 and 3.22.1: the Great Room and the entry are 20 ft high, every other room 12 ft.</summary>
+        private static float CeilingOf(string room) => room == GreatRoom || room == Entry ? Ceiling : LowCeiling;
 
         private static Renderer Run(string name)
         {

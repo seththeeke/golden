@@ -61,11 +61,30 @@ namespace Golden.Editor
             var exterior = root.transform;
 
             var ground = Piece(exterior, "Ground", DecorKind.GROUND, new Vector3(0f, GroundTop - (GroundThickness / 2f), GroundCenterZ));
-            var groundPart = PlaygroundBuilder.Part(
-                PrimitiveType.Cube, "Lawn", ground, Vector3.zero, new Vector3(GroundSize, GroundThickness, GroundSize),
-                EnsureMaterial("Ground", 0x6B8A4E));
-            groundPart.shadowCastingMode = ShadowCastingMode.Off;
-            groundPart.receiveShadows = true;
+            // The ground leaves a hole over the pool's basin (rule 3.26.2), so nothing shows through the water but the basin itself.
+            var groundMaterial = EnsureMaterial("Ground", 0x6B8A4E);
+            const float west = -GroundSize / 2f;
+            const float east = GroundSize / 2f;
+            const float south = GroundCenterZ - (GroundSize / 2f);
+            const float north = GroundCenterZ + (GroundSize / 2f);
+            // The hole runs 0.6 m past the basin on every side, under the deck, so no ground shows in the seam between the deck and the basin's walls.
+            const float holeMargin = 0.6f;
+            var basin = HousePool.Basin;
+            var hole = (MinX: basin.MinX - holeMargin, MaxX: basin.MaxX + holeMargin, MinZ: basin.MinZ - holeMargin, MaxZ: basin.MaxZ + holeMargin);
+            foreach (var (name, x0, x1, z0, z1) in new[]
+            {
+                ("Lawn", west, east, south, hole.MinZ),
+                ("LawnNorth", west, east, hole.MaxZ, north),
+                ("LawnWest", west, hole.MinX, hole.MinZ, hole.MaxZ),
+                ("LawnEast", hole.MaxX, east, hole.MinZ, hole.MaxZ),
+            })
+            {
+                var center = new Vector3((x0 + x1) / 2f, 0f, ((z0 + z1) / 2f) - GroundCenterZ);
+                var groundPart = PlaygroundBuilder.Part(
+                    PrimitiveType.Cube, name, ground, center, new Vector3(x1 - x0, GroundThickness, z1 - z0), groundMaterial);
+                groundPart.shadowCastingMode = ShadowCastingMode.Off;
+                groundPart.receiveShadows = true;
+            }
 
             var walkLength = WalkNorthZ - WalkSouthZ;
             var walk = Piece(exterior, "FrontWalk", DecorKind.WALKWAY, new Vector3(0f, GroundTop, (WalkNorthZ + WalkSouthZ) / 2f));

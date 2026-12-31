@@ -49,8 +49,7 @@ namespace Golden.Runtime.Tests.House
         {
             ("NorthWindowWest", -6.7818f, 4.4196f),
             ("NorthWindowEast", 6.7818f, 4.4196f),
-            ("NorthLowWindowWest", -6.7818f, 1.524f),
-            ("NorthLowWindowEast", 6.7818f, 1.524f),
+            // The two low north windows face the game room's south wall (rule 3.23.2), so no sunlight reaches them.
         };
 
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -72,7 +71,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryFireplacePartHasItsBoundsAndAnEnvironmentCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, min, max) in Parts)
             {
                 var part = Part(name);
@@ -87,7 +86,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheFireboxOpeningIsOpenToItsBack()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var hit = Physics.RaycastAll(new Vector3(0f, 0.5f, 3f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
                 .Where(h => h.collider.GetComponent<CharacterController>() == null)
                 .OrderBy(h => h.distance)
@@ -100,7 +99,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheHearthLiesOnTheFloorWithNoCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var hearth = Part("Hearth");
             Assert.AreEqual(0, hearth.GetComponentsInChildren<Collider>().Length, "the hearth has a collider");
             AssertBounds("Hearth", hearth.GetComponent<Renderer>().bounds, new Vector3(-2.7737f, 0f, 3.6576f), new Vector3(2.7737f, 0.02f, BaseFace));
@@ -109,7 +108,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheChimneyReachesTheCeiling()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var hit = Physics.RaycastAll(new Vector3(0f, 4f, 4.5f), Vector3.forward, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
                 .OrderBy(h => h.distance)
                 .FirstOrDefault();
@@ -121,7 +120,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator SunlightPassesEachWindowAndStopsAtTheCenterWall()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var sun = GameObject.Find("Lighting/Sun");
             Assert.IsNotNull(sun, "the house has no Lighting/Sun");
             var toSun = -sun.transform.forward;

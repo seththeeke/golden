@@ -41,6 +41,9 @@ namespace Golden.Editor
         public const string VolumeProfilePath = "Assets/Settings/PlaygroundVolume.asset";
 
         private const float WallThickness = 0.5f;
+
+        /// <summary>The house's wall thickness, the depth of its window stops (docs/specs/23-house-graybox.md rule 3.3).</summary>
+        private const float HouseWallThickness = 0.2f;
         private const float FrameBar = 0.06f;
         private const float FrameDepth = 0.1f;
         private const float PaneDepth = 0.01f;
@@ -508,8 +511,26 @@ namespace Golden.Editor
             var roller = LitMaterial("Roller", Hex(0xF4F1E8));
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
             view.Configure(ToolVisuals(), Model("Hands"), Model("Tweezers"), tool, roller);
+            ConfigureMjolnir(view);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        /// <summary>The Mjolnir viewmodel's materials (docs/specs/05-collection-and-equipment.md rule 3.6.9): the existing <c>Steel.mat</c> for the head, and <c>Leather.mat</c> and <c>Bronze.mat</c>, created when missing, for the grip and strap and for the bands and pommel.</summary>
+        private static void ConfigureMjolnir(Golden.Presentation.Equipment.HeldToolView view)
+        {
+            var steelPath = $"{ArtFolder}/Steel.mat";
+            var steel = AssetDatabase.LoadAssetAtPath<Material>(steelPath);
+            if (steel == null)
+            {
+                throw new FileNotFoundException($"{steelPath} is missing", steelPath);
+            }
+
+            var leather = LitMaterial("Leather", Hex(0x5C3A21));
+            var bronze = LitMaterial("Bronze", Hex(0x9C7A3C));
+            bronze.SetFloat("_Metallic", 0.7f);
+            bronze.SetFloat("_Smoothness", 0.5f);
+            view.ConfigureMjolnir(steel, leather, bronze);
         }
 
         /// <summary>The model <c>Assets/Art/Models/&lt;name&gt;/&lt;name&gt;.fbx</c> (docs/specs/25-art-pipeline.md section 3).</summary>
@@ -539,6 +560,7 @@ namespace Golden.Editor
             {
                 new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS),
                 new Golden.Presentation.Equipment.ToolVisualEntry("lint-roller", Golden.Presentation.Equipment.ToolModelKind.LINT_ROLLER),
+                new Golden.Presentation.Equipment.ToolVisualEntry("mjolnir", Golden.Presentation.Equipment.ToolModelKind.MJOLNIR),
             });
             EditorUtility.SetDirty(catalog);
             return catalog;
@@ -606,7 +628,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Adds the zone's placeholder pile (docs/specs/04-hair-world.md rule 3.8).</summary>
-        private static void AddPileVisual(GameObject zone)
+        internal static void AddPileVisual(GameObject zone)
         {
             var visual = zone.AddComponent<HairPileVisual>();
             visual.Configure(zone.name, HairVisuals());
@@ -622,7 +644,7 @@ namespace Golden.Editor
         private const float DrapeReachAbove = 0.5f;
 
         /// <summary>Settles a cloth sheet over <paramref name="surface"/>, covers it in tufts, saves the mesh and adds the zone's drape (docs/specs/14-furniture.md rule 3.3).</summary>
-        private static void AddDrapeVisual(GameObject zone, FurnitureAuthoring surface)
+        internal static void AddDrapeVisual(GameObject zone, FurnitureAuthoring surface)
         {
             var top = surface.Top;
             var obstacles = DrapeObstacles(zone.scene, top.Center, top.Size, top.Rotation);
@@ -632,7 +654,11 @@ namespace Golden.Editor
             visual.Configure(zone.name, HairVisuals(), SaveDrapeMesh(zone.name, mesh), tuftCount, AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath));
         }
 
-        /// <summary>Every scene mesh whose bounds meet the sheet's reach, as an oriented box (docs/specs/14-furniture.md rule 3.3.1.2).</summary>
+        /// <summary>Roots whose meshes never hold a drape: the hair zones themselves and the house's Blender skins, which stand over placeholders the cloth already meets.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly string[] DrapeIgnoredRoots = { HairZonesName, HouseSkins.RootName };
+
+        /// <summary>Every scene mesh whose bounds meet the sheet's reach, as an oriented box (docs/specs/14-furniture.md rule 3.3.1.2), except under <see cref="DrapeIgnoredRoots"/>.</summary>
         private static List<DrapeBox> DrapeObstacles(Scene scene, Vector3 center, Vector2 size, Quaternion rotation)
         {
             var corners = new Bounds(center, Vector3.zero);
@@ -648,7 +674,7 @@ namespace Golden.Editor
             var reach = new Bounds(corners.center, corners.size);
             reach.SetMinMax(new Vector3(reach.min.x, 0f, reach.min.z), new Vector3(reach.max.x, center.y + DrapeReachAbove, reach.max.z));
             var boxes = new List<DrapeBox>();
-            foreach (var root in scene.GetRootGameObjects())
+            foreach (var root in scene.GetRootGameObjects().Where(go => !DrapeIgnoredRoots.Contains(go.name)))
             {
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
                 {
@@ -831,7 +857,7 @@ namespace Golden.Editor
             new HairPileModel(500f, Model("HairDrift")),
         };
 
-        private static Material TransparentMaterial(string name, Color color)
+        internal static Material TransparentMaterial(string name, Color color)
         {
             var material = LitMaterial(name, color);
             material.SetFloat("_Surface", 1f);
@@ -1102,6 +1128,17 @@ namespace Golden.Editor
             var parent = new GameObject(name) { layer = EnvironmentLayer };
             parent.transform.SetParent(room, false);
             return parent.transform;
+        }
+
+        /// <summary>
+        /// The house's window stop (docs/specs/23-house-graybox.md rule 3.4.4): a child <c>Opening</c> holding only a BoxCollider on
+        /// layer Environment that fills the window's opening through the wall's depth, so nothing walks, jumps or falls through glass.
+        /// </summary>
+        internal static void WindowStop(Transform window, float width, float height)
+        {
+            var opening = new GameObject("Opening") { layer = EnvironmentLayer };
+            opening.transform.SetParent(window, false);
+            opening.AddComponent<BoxCollider>().size = new Vector3(width, height, HouseWallThickness);
         }
 
         /// <summary>

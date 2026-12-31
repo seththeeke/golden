@@ -34,9 +34,9 @@ namespace Golden.Editor
         private const float PaintingBorder = 0.06f;
 
         // Rule 3.14.9: every picture.
-        private const float PictureHeightCenter = 1.9f;
-        private const float PictureDepth = 0.04f;
-        private const float PictureBorder = 0.08f;
+        internal const float PictureHeightCenter = 1.9f;
+        internal const float PictureDepth = 0.04f;
+        internal const float PictureBorder = 0.08f;
 
         /// <summary>The face sits this far behind the border's front, so the frame stands proud of the canvas.</summary>
         private const float FaceRecess = 0.01f;
@@ -132,7 +132,7 @@ namespace Golden.Editor
         /// A framed rectangle hung flat on a wall: the piece's origin is the center of its back on the wall face and its local +z
         /// points into the room. Four border bars of the full depth surround a face recessed <see cref="FaceRecess"/> behind them.
         /// </summary>
-        private static void Framed(
+        internal static void Framed(
             Transform decor, string name, DecorKind kind, string roomId, Vector3 wallPoint, Vector3 inward,
             float width, float height, float depth, float border, Material face, Material frame)
         {

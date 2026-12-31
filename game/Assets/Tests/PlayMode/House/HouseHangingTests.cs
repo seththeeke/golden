@@ -35,7 +35,7 @@ namespace Golden.Runtime.Tests.House
             ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.8f, Ceiling, -7.0f), false),
             ("RingChandelier5", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(7.8f, Ceiling, -7.0f), false),
             ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.95f, 0f, 4.6f), true),
-            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-2.8f, 0f, -8.2f), true),
+            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-3.6f, 0f, -7.6f), true),
         };
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -70,7 +70,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsWhereRule314PutsItWithItsKindAndRoom()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, kind, room, position, _) in Pieces())
             {
                 var piece = Piece(name);
@@ -84,7 +84,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator OnlyTheToolsAndTheDogHoldOneColliderAroundTheirParts()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, _, _, _, standing) in Pieces())
             {
                 var piece = Piece(name);
@@ -115,7 +115,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheToolsStandAndTheDogMatchTheirSizesAndTheDogFacesSouthEast()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var tools = Piece("FireplaceTools").GetComponent<BoxCollider>();
             Assert.AreEqual(0f, Vector3.Distance(new Vector3(0.3f, 0.8f, 0.3f), tools.size), Tolerance, $"the stand's size {tools.size}");
 
@@ -134,7 +134,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachRingChandelierHoldsOneShadowlessPointLightAtItsCenter()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var count = 0;
             foreach (var name in Rings)
             {
@@ -157,7 +157,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EveryBulbGlowsWithoutShadowAndTheEntryChandelierGivesNoLight()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var name in Rings)
             {
                 var piece = Piece(name);
@@ -190,7 +190,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingFromTheEastIntoTheDogsSideStopsThePlayer()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
 
             // The dog faces south-east, so its flank faces north-east; the player walks into the flank square on, so it cannot slide past.
             var dog = Piece("Dog");

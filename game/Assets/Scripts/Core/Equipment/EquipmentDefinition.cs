@@ -14,9 +14,11 @@ namespace Golden.Core.Equipment
     /// <param name="BaseRangeMeters">How far the tool reaches.</param>
     /// <param name="BaseRadiusMeters">The radius of an area tool.</param>
     /// <param name="CooldownSeconds">Seconds between uses of a click tool.</param>
+    /// <param name="ClearsZone">True for a tool whose use removes all remaining hair of its candidate zones and discards it, ignoring the container and starting no cooldown (docs/specs/05-collection-and-equipment.md rule 3.7).</param>
     public sealed record EquipmentDefinition(
         EquipmentId Id, string DisplayName, string Description, int Tier,
         Targeting Targeting, Activation Activation,
         double BaseAmountPerUse, double BaseRatePerSecond,
-        double BaseRangeMeters, double BaseRadiusMeters, double CooldownSeconds);
+        double BaseRangeMeters, double BaseRadiusMeters, double CooldownSeconds,
+        bool ClearsZone = false);
 }

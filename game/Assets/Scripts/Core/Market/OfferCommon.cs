@@ -11,7 +11,9 @@ namespace Golden.Core.Market
     /// <param name="DisplayOrder">Ascending position in lists; ties break by id.</param>
     /// <param name="CostsCoins">The cost of each level, in order.</param>
     /// <param name="Prerequisites">Offers that must reach a level first.</param>
+    /// <param name="DevOnly">True for an offer that exists only while the development market is on, at its own costs (docs/specs/08-pantry-and-upgrades.md rule 3.4).</param>
     public sealed record OfferCommon(
         CatalogItemId Id, string DisplayName, string Description, string Category,
-        int DisplayOrder, IReadOnlyList<decimal> CostsCoins, IReadOnlyList<Prerequisite> Prerequisites);
+        int DisplayOrder, IReadOnlyList<decimal> CostsCoins, IReadOnlyList<Prerequisite> Prerequisites,
+        bool DevOnly = false);
 }

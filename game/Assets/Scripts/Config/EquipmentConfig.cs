@@ -19,6 +19,7 @@ namespace Golden.Config
         [SerializeField] private float range;
         [SerializeField] private float radius;
         [SerializeField] private float cooldown;
+        [SerializeField] private bool clearsZone;
 
         /// <summary>The tool's id string.</summary>
         public string EquipmentId => equipmentId;
@@ -26,17 +27,17 @@ namespace Golden.Config
         /// <summary>The values as a definition; the id must be valid.</summary>
         public EquipmentDefinition ToDefinition() => new EquipmentDefinition(
             new EquipmentId(equipmentId), displayName, description, tier, targeting, activation,
-            Exact.Of(amountPerUse), Exact.Of(ratePerSecond), Exact.Of(range), Exact.Of(radius), Exact.Of(cooldown));
+            Exact.Of(amountPerUse), Exact.Of(ratePerSecond), Exact.Of(range), Exact.Of(radius), Exact.Of(cooldown), clearsZone);
 
         /// <summary>Sets every field from <paramref name="values"/>; for tests and asset builders.</summary>
         internal void Configure(EquipmentDefinition values) => Configure(
             values.Id.Value, values.DisplayName, values.Description, values.Tier, values.Targeting, values.Activation,
-            (float)values.BaseAmountPerUse, (float)values.BaseRatePerSecond, (float)values.BaseRangeMeters, (float)values.BaseRadiusMeters, (float)values.CooldownSeconds);
+            (float)values.BaseAmountPerUse, (float)values.BaseRatePerSecond, (float)values.BaseRangeMeters, (float)values.BaseRadiusMeters, (float)values.CooldownSeconds, values.ClearsZone);
 
         /// <summary>Sets every field; for tests and asset builders.</summary>
         internal void Configure(
             string id, string name, string text, int toolTier, Targeting toolTargeting, Activation toolActivation,
-            float amount, float rate, float rangeMeters, float radiusMeters, float cooldownSeconds)
+            float amount, float rate, float rangeMeters, float radiusMeters, float cooldownSeconds, bool clears = false)
         {
             equipmentId = id;
             displayName = name;
@@ -49,6 +50,7 @@ namespace Golden.Config
             range = rangeMeters;
             radius = radiusMeters;
             cooldown = cooldownSeconds;
+            clearsZone = clears;
         }
     }
 }

@@ -9,12 +9,13 @@ using Golden.Core.Session;
 using Golden.Core.State;
 using Golden.Runtime.Doors;
 using Golden.Runtime.Hair;
+using Golden.Runtime.Pantry;
 using Golden.Runtime.Services;
 using UnityEngine;
 
 namespace Golden.Runtime.Root
 {
-    /// <summary>The composition root: builds the session from configuration and hands it to every consumer.</summary>
+    /// <summary>The composition root: builds the session from configuration and hands it to every consumer; with <see cref="HairSwitch.Enabled"/> off the level loads with no zones (docs/specs/04-hair-world.md rule 3.9.3), and <see cref="DevMarket.Enabled"/> sets the market's development mode (docs/specs/08-pantry-and-upgrades.md rule 3.4).</summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class GameRoot : MonoBehaviour
     {
@@ -46,8 +47,14 @@ namespace Golden.Runtime.Root
             {
                 try
                 {
-                    var zones = zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
-                    var doors = doorRegistry != null ? doorRegistry.CollectDefinitions() : Array.Empty<DoorDefinition>();
+                    var hair = HairSwitch.Enabled;
+                    if (!hair && zoneRegistry != null)
+                    {
+                        zoneRegistry.HideZones();
+                    }
+
+                    var zones = hair && zoneRegistry != null ? zoneRegistry.CollectDefinitions() : Array.Empty<HairZoneDefinition>();
+                    var doors = doorRegistry != null ? doorRegistry.CollectDefinitions(hair) : Array.Empty<DoorDefinition>();
                     definition = DefinitionBuilder.Build(level, zones, doors);
                     problems.AddRange(ConfigValidator.Validate(definition));
                 }
@@ -86,6 +93,7 @@ namespace Golden.Runtime.Root
 
             var state = GameState.CreateNew(definition, services.Clock, services.Random);
             Session = new GameSession(definition, state, services);
+            Session.Market.DevMarketEnabled = DevMarket.Enabled;
             foreach (var consumer in consumers)
             {
                 ((IGameRootConsumer)consumer).Bind(Session);

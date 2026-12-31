@@ -17,6 +17,7 @@ namespace Golden.Config
         [SerializeField] private int displayOrder;
         [SerializeField] private int[] costs = Array.Empty<int>();
         [SerializeField] private PrerequisiteEntry[] prerequisites = Array.Empty<PrerequisiteEntry>();
+        [SerializeField] private bool devOnly;
 
         /// <summary>The offer's id string.</summary>
         public string OfferId => offerId;
@@ -26,6 +27,9 @@ namespace Golden.Config
 
         /// <summary>Offers that must reach a level first.</summary>
         public IReadOnlyList<PrerequisiteEntry> Prerequisites => prerequisites;
+
+        /// <summary>True for an offer listed only while the development market is on (docs/specs/08-pantry-and-upgrades.md rule 3.4).</summary>
+        public bool DevOnly => devOnly;
 
         /// <summary>Builds the shared values, then the plug-in; reports problems at <paramref name="path"/> and returns null when there is any.</summary>
         public IMarketOffer? ToOffer(string path, List<ConfigProblem> problems)
@@ -66,7 +70,7 @@ namespace Golden.Config
                 levels.Add(cost);
             }
 
-            var common = new OfferCommon(new CatalogItemId(offerId), displayName, description, category, displayOrder, levels, required);
+            var common = new OfferCommon(new CatalogItemId(offerId), displayName, description, category, displayOrder, levels, required, devOnly);
             return Create(common, path, problems);
         }
 
@@ -83,6 +87,12 @@ namespace Golden.Config
             displayOrder = order;
             costs = levelCosts;
             prerequisites = required;
+        }
+
+        /// <summary>Marks the offer dev-only; for tests and asset builders.</summary>
+        internal void ConfigureDevOnly(bool value)
+        {
+            devOnly = value;
         }
     }
 }

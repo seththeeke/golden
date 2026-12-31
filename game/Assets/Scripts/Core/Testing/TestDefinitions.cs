@@ -101,6 +101,10 @@ namespace Golden.Core.Testing
         public static EquipmentDefinition BackpackVacuum() => new EquipmentDefinition(
             new EquipmentId("backpack-vacuum"), "Backpack Vacuum", "Pulls hair from every pile in reach while held.", 5, Targeting.AREA, Activation.HOLD, 0, 60, 3.0, 1.5, 0);
 
+        /// <summary>Tier 8, targeted, click, zone-clearing: 6.0 m reach, no amount and no cooldown (docs/specs/05-collection-and-equipment.md rule 3.7).</summary>
+        public static EquipmentDefinition Mjolnir() => new EquipmentDefinition(
+            new EquipmentId("mjolnir"), "Mjolnir", "Dev only. One strike clears a whole pile.", 8, Targeting.TARGETED, Activation.CLICK, 0, 0, 6.0, 0, 0, ClearsZone: true);
+
         /// <summary>An equipment catalog.</summary>
         public static Catalog<EquipmentId, EquipmentDefinition> Equipment(params EquipmentDefinition[] tools) =>
             new Catalog<EquipmentId, EquipmentDefinition>(tools, tool => tool.Id);
@@ -154,18 +158,31 @@ namespace Golden.Core.Testing
             Common("wide-sweep", "Wide Sweep", "Area tools such as the lint roller cover more ground.", "Upgrades", 5, 1m, 1m, 1m),
             "Area", new[] { new StatModifier(StatId.COLLECTION_RADIUS, ModifierKind.PERCENT, 0.25) }, null);
 
+        /// <summary>"mjolnir": grants <see cref="Mjolnir"/> for 0 coins, dev-only, Utensils, order 0 (docs/specs/08-pantry-and-upgrades.md rule 3.4).</summary>
+        public static EquipmentOffer BuyMjolnir() => new EquipmentOffer(
+            Common("mjolnir", "Mjolnir", "Dev only. One strike clears a whole pile.", "Utensils", 0, 0m) with { DevOnly = true },
+            new EquipmentId("mjolnir"));
+
         /// <summary>"bigger-tweezers": +2 flat collection rate while tweezers are equipped, one level of 1 coin, Upgrades, order 6. Not in the playground.</summary>
         public static StatUpgradeOffer BiggerTweezers() => new StatUpgradeOffer(
             Common("bigger-tweezers", "Bigger Tweezers", "Each pinch takes more hair.", "Upgrades", 6, 1m),
             "Hair per pinch", new[] { new StatModifier(StatId.COLLECTION_RATE, ModifierKind.FLAT, 2) }, new EquipmentId("tweezers"));
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers, <see cref="Economy"/> and the five playground offers.</summary>
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers, <see cref="Economy"/>, the five playground offers and a development market price of 1 coin.</summary>
         public static GameDefinition Game() => new GameDefinition(
             Level(), Player(), HairWorld(),
             Equipment(Tweezers(), LintRoller(), HandheldVacuum(), BackpackVacuum()),
             Containers(SmallBag(), LaundrySack()), ContainerRules(),
             Economy(),
-            Market(BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()));
+            Market(BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()),
+            1m);
+
+        /// <summary><see cref="Game"/> with <see cref="Mjolnir"/> among the tools and <see cref="BuyMjolnir"/> among the offers, as the playground balance holds them.</summary>
+        public static GameDefinition DevGame() => Game() with
+        {
+            Equipment = Equipment(Tweezers(), LintRoller(), HandheldVacuum(), BackpackVacuum(), Mjolnir()),
+            Market = Market(BuyMjolnir(), BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()),
+        };
 
         /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
         public static GameServices Services(RecordingGameLog? log = null) =>

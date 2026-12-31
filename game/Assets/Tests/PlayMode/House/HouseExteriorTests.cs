@@ -77,7 +77,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsAtItsPositionWithItsKindAndRoomOutside()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var root = GameObject.Find("/Exterior");
             Assert.IsNotNull(root, "the house has no Exterior");
             Assert.AreEqual(18, root.transform.childCount, "pieces under Exterior");
@@ -95,7 +95,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator NothingOutsideHoldsACollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var root = GameObject.Find("/Exterior");
             Assert.IsNotNull(root, "the house has no Exterior");
             Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "a piece outside holds a collider");
@@ -108,7 +108,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheGroundAndTheWalkHoldTheirBounds()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var ground = Bounds(Piece("Ground"));
             Assert.AreEqual(GroundTop, ground.max.y, Tolerance, "ground top");
             Assert.AreEqual(0.1f, ground.size.y, Tolerance, "ground thickness");
@@ -131,7 +131,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachShrubIsTwoOrThreeSpheresOnTheGround()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, _) in Shrubs())
             {
                 var shrub = Piece(name);
@@ -152,7 +152,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator ARayThroughTheSouthLowWindowReachesTheGround()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var from = new Vector3(6.8f, 1.5f, -6f);
             var to = new Vector3(6.8f, GroundTop, -20f);
 
@@ -162,8 +162,12 @@ namespace Golden.Runtime.Tests.House
             Assert.That(crossing.x, Is.InRange(LowWindowWestX, LowWindowEastX), "the ray misses the window along x");
             Assert.That(crossing.y, Is.InRange(LowWindowSill, LowWindowHead), "the ray misses the window along y");
 
-            var hit = Physics.Raycast(from, (to - from).normalized, out var info, Vector3.Distance(from, to), ~0, QueryTriggerInteraction.Ignore);
-            Assert.IsFalse(hit, hit ? $"the ray hit {info.collider.name} at {info.point}" : string.Empty);
+            // The window's stop blocks bodies, not sight: the ray may cross it and nothing else.
+            var hits = Physics.RaycastAll(from, (to - from).normalized, Vector3.Distance(from, to), ~0, QueryTriggerInteraction.Ignore);
+            foreach (var info in hits)
+            {
+                Assert.AreEqual("Opening", info.collider.name, $"the ray hit {info.collider.name} at {info.point}");
+            }
 
             var ground = Bounds(Piece("Ground"));
             ground.Expand(Tolerance);

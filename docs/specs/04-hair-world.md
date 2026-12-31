@@ -85,6 +85,14 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 4. `CARPET`: a cylinder primitive without collider, material `HairCarpet.mat` (transparent), scaled to `(2 x radius, carpetHeight x displayed / 2, 2 x radius)`, its base on the zone center's y, with base color alpha `0.3 + 0.7 x displayed`.
 5. When `displayed` is below 0.001, every renderer of the visual is disabled.
 
+
+### 3.9 Hair Switch
+
+1. `HairSwitch.Enabled` turns every hair zone on or off for a session, so a level's rooms can be seen and walked with no hair placed. It is true unless something turns it off.
+2. In a player build, the command-line argument `-no-hair` turns it off. In the Editor, the menu item `Golden/Hair In Play Mode` is a checked toggle, stored in `EditorPrefs` under `Golden.HairInPlayMode` (default on), and its value is copied into `HairSwitch.Enabled` on every entry to Play Mode except one the Test Runner starts (its scene name starts with `InitTestScene`), so an unchecked toggle never changes a test run; PlayMode tests set the switch through `PlayerTestSupport.Load(scene, hair)`.
+3. With hair off, `GameRoot` loads the level as if its zone registry held no zones: the session has no zones, the HUD shows `Clean 100%`, every zone object under the registry is deactivated so no visual, target or blocker remains, and a door's `BlockedBy` is dropped so every door opens with E.
+4. The switch changes no scene, prefab or asset; toggling it never needs a rebuild.
+
 ## 4. Types
 
 ### 4.1 HAIR-1, Golden.Core
@@ -324,8 +332,17 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Five golden mounds of rising size stand north of the start, and walking into one stops you at its edge.
 
+### HAIR-4: Hair switch
+
+1. Requires: HAIR-3, DOOR-2.
+2. Build: rule 3.9: `HairSwitch` in `Scripts/Runtime/Hair/HairSwitch.cs`, `GameRoot` and `DoorRegistry` honoring it, and the Editor toggle `HairSwitchMenu` in `Scripts/Editor/HairSwitchMenu.cs`.
+3. Tests: `HairSwitchTests` (PlayMode): with the switch off the playground loads with no zones, `Clean 100%`, every `HairZones` child inactive and `pg-door-east` opening on E; with it on again the next load has every zone; `-no-hair` among the arguments turns it off.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Uncheck Golden > Hair In Play Mode and press Play: the playground has no hair and both doors open. Check it again and the hair is back.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HAIR-1: Section 4.1 and 4.2 with `PlaygroundHairWorld`, `PlaygroundBalance.hairWorld` and `PlaygroundLevel.rooms`. `RoomEntry` holds serialized private fields with `RoomId` and `DisplayName` getters, because `NamingConventionTests` requires public fields to be PascalCase. `DefinitionBuilder.Build(level, sceneZones)` lands here with `Build(level)` passing an empty list. Validator paths: `Level.Rooms` `has no room`, `Room.<id>.DisplayName` `is empty`, `Zone.<id>.RadiusMeters` and `.InitialHair` `must be finite and above 0`, `Zone.<id>.RoomId` `unknown room <id>`, `Zone.<id>.Center` `closer than 0.1 m to <other>`, `HairWorld.BlockingThresholdFraction` `must be within 0 and 1, exclusive`, `HairWorld.CleanEpsilonHair` `must be finite and above 0`. `Remove` returns `min(amount, remaining)`; hair below `CleanEpsilonHair` that snaps to 0 is not returned. 169 EditMode tests pass in the Editor.
 2. 2026-12-30, HAIR-2: Section 3.6 and the playground. `PlaygroundBuilder` builds `HairZones` with the five piles of section 7 and a root `HairZoneRegistry`, sets `GameRoot.zoneRegistry`, and fills `GameRoot.consumers` from the roots Player, HairZoneRegistry, Hud and Stations in that order. Zone targets are 16-sided convex prisms from `PrismMeshFactory`, with height max(0.2, 0.6 x radius). Blockers are 4 m prisms that start at the floor. The 590-hair check runs in PlayMode `HairZoneLoadTests`, because `Golden.Config.Tests` does not reference `Golden.Runtime`. `GameRootTests.MissingBalanceProfileShowsErrorScreen` now expects the startingEquipment and startingContainer problems that COL-1 and CTR-1 added. All 25 PlayMode tests pass in the Editor.
 3. 2026-12-30, HAIR-3: Section 4.4 and rule 3.8. `PlaygroundBuilder` writes `HairVisuals` (0.6, 24, 8, 0.03), `Hair.mat` and the transparent `HairCarpet.mat`, and adds `HairPileVisual` to each pile. `HairZoneRegistry` binds the visuals under each zone, so `GameRoot.consumers` does not list them. `Golden.Presentation` gains `AssemblyInfo.cs`, granting internals to `Golden.Runtime.Tests` and `Golden.Editor`, and an internal `PrimitiveFactory`. The 11 hair PlayMode tests pass in the Editor.
+4. 2026-12-31, HAIR-4: Rule 3.9. `HairSwitch` applies `-no-hair` from a `RuntimeInitializeOnLoadMethod` in players only. `GameRoot` reads the switch once in `Awake`; with hair off it calls `HairZoneRegistry.HideZones()`, which deactivates every zone and makes `Bind`, `Update` and `TryGetZone` skip them, and `DoorRegistry.CollectDefinitions(false)` drops every `BlockedBy`. `PlayerTestSupport.Load(scene, hair)` sets the switch before a load and `RestoreTime()` turns it back on. Hair PlayMode tests 30 of 30 pass in the Editor.

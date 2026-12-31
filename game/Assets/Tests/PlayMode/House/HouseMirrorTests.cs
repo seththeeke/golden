@@ -45,7 +45,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheMirrorIsAnEntryMirror()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var authoring = Mirror().GetComponent<DecorAuthoring>();
             Assert.IsNotNull(authoring, "EntryMirror has no DecorAuthoring");
             Assert.AreEqual(DecorKind.MIRROR, authoring.Kind, "kind");
@@ -55,7 +55,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheMirrorFillsTheEntryEastWallFlushAndArchTopped()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var bounds = Bounds(Mirror());
             Assert.AreEqual(EntryHalfX, bounds.max.x, Tolerance, $"the mirror's back is not on the entry's east wall: {bounds}");
             Assert.That(bounds.size.x, Is.LessThanOrEqualTo(0.06f), "the mirror stands too far off the wall");
@@ -68,7 +68,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheMirrorHoldsNoCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             Assert.AreEqual(0, Mirror().GetComponentsInChildren<Collider>().Length, "EntryMirror holds a collider");
 
             // A ray east across the entry at mirror height stops short of the wall and must hit nothing.
@@ -80,7 +80,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheFaceIsTheMirrorArchMeshFacingWest()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var filter = Mirror().GetComponentsInChildren<MeshFilter>().FirstOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == "MirrorArch");
             Assert.IsNotNull(filter, "EntryMirror has no MirrorArch face");
             var face = filter!;

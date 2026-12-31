@@ -64,11 +64,18 @@ namespace Golden.Editor
             EditorUtility.SetDirty(material);
         }
 
+        /// <summary>A plant stands at least this far outside every indoor room, so its leaves stay out of the walls.</summary>
+        private const float PlantMargin = 1.0f;
+
         private static void BuildGarden(Scene scene, Transform parent)
         {
             var lawn = LitMaterial("Lawn", 0xFFFFFF, 0.05f, 0f, "Lawn", 0.5f);
             var concrete = LitMaterial("Concrete", 0xFFFFFF, 0.2f, 0f, "Concrete", 0.5f);
-            SurfaceCopy(parent, Require(scene, "Exterior/Ground").GetComponentInChildren<Renderer>(), lawn, SurfaceMeters["Lawn"]).name = "Lawn";
+            foreach (var piece in Require(scene, "Exterior/Ground").GetComponentsInChildren<Renderer>())
+            {
+                SurfaceCopy(parent, piece, lawn, SurfaceMeters["Lawn"]).name = piece.name;
+            }
+
             SurfaceCopy(parent, Require(scene, "Exterior/FrontWalk").GetComponentInChildren<Renderer>(), concrete, 2.4f).name = "FrontWalk";
 
             var exterior = Require(scene, "Exterior").transform;
@@ -94,7 +101,8 @@ namespace Golden.Editor
                 index++;
             }
 
-            foreach (var x in NorthBushX)
+            // Rule 3.23: the rooms behind the house cover ground the first back-lawn planting used; no plant grows indoors.
+            foreach (var x in NorthBushX.Where(x => !HouseRooms.Indoors(x, 7.2f, PlantMargin)))
             {
                 var skin = new GameObject($"ShrubNorth{index}");
                 skin.transform.SetParent(parent, false);
@@ -112,6 +120,11 @@ namespace Golden.Editor
                 {
                     foreach (var x in xs)
                     {
+                        if (HouseRooms.Indoors(x, z, PlantMargin))
+                        {
+                            continue;
+                        }
+
                         var skin = new GameObject($"GrassPatch{patch:00}");
                         skin.transform.SetParent(grass, false);
                         skin.transform.position = new Vector3(x, -0.02f, z);

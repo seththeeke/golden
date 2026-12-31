@@ -10,7 +10,7 @@ using Golden.Core.Stats;
 
 namespace Golden.Core.Market
 {
-    /// <summary>Offer levels, prices, prerequisites and purchases (docs/specs/08-pantry-and-upgrades.md rule 3.1). Reads offers only through <see cref="IMarketOffer"/>.</summary>
+    /// <summary>Offer levels, prices, prerequisites and purchases (docs/specs/08-pantry-and-upgrades.md rule 3.1), and the development market (rule 3.4). Reads offers only through <see cref="IMarketOffer"/>.</summary>
     public sealed class MarketSystem
     {
         private readonly Catalog<CatalogItemId, IMarketOffer> _offers;
@@ -18,6 +18,7 @@ namespace Golden.Core.Market
         private readonly EconomySystem _economy;
         private readonly IGameEvents _events;
         private readonly List<IMarketOffer> _ordered;
+        private readonly decimal _devPriceCoins;
 
         /// <summary>Creates the market, then calls every offer's <see cref="IMarketOffer.Attach"/> once, in display order.</summary>
         public MarketSystem(
@@ -28,6 +29,7 @@ namespace Golden.Core.Market
             _state = state;
             _economy = economy;
             _events = events;
+            _devPriceCoins = definition.DevMarketPriceCoins;
             Context = new MarketContext(definition, state, loadout, container, stats);
             _ordered = new List<IMarketOffer>(_offers.Items);
             _ordered.Sort(CompareDisplayOrder);
@@ -40,25 +42,27 @@ namespace Golden.Core.Market
         /// <summary>What offers read and change.</summary>
         public MarketContext Context { get; }
 
-        /// <summary>The level of offer <paramref name="id"/>; throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
+        /// <summary>The development market (rule 3.4): when true, dev-only offers are listed at their own costs and every other level costs <see cref="GameDefinition.DevMarketPriceCoins"/>; when false, dev-only offers are absent. Off for a new market; the shell sets it before binding.</summary>
+        public bool DevMarketEnabled { get; set; }
+
+        /// <summary>The level of offer <paramref name="id"/>; throws <see cref="KeyNotFoundException"/> for an unknown or absent offer.</summary>
         public int Level(CatalogItemId id)
         {
-            _ = _offers[id];
+            _ = Find(id);
             return Context.LevelOf(id);
         }
 
-        /// <summary>Buys the next level of offer <paramref name="id"/> (rules 3.1.3 and 3.1.4); throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
+        /// <summary>Buys the next level of offer <paramref name="id"/> (rules 3.1.3 and 3.1.4); throws <see cref="KeyNotFoundException"/> for an unknown or absent offer.</summary>
         public PurchaseResult Purchase(CatalogItemId id)
         {
-            var offer = _offers[id];
-            var costs = offer.Common.CostsCoins;
+            var offer = Find(id);
             var level = Context.LevelOf(id);
-            if (level >= costs.Count)
+            if (level >= offer.Common.CostsCoins.Count)
             {
                 return Reject(id, new PurchaseResult(PurchaseOutcome.MAX_LEVEL, 0, OfferRefusal.NONE, null, 0));
             }
 
-            var cost = costs[level];
+            var cost = CostAt(offer, level);
             var refusal = offer.CanApply(Context);
             if (refusal != OfferRefusal.NONE)
             {
@@ -83,7 +87,7 @@ namespace Golden.Core.Market
         /// <summary>Raises offer <paramref name="id"/> a level without spending, when it is below its maximum; publishes <see cref="ItemPurchased"/> with cost 0.</summary>
         public void DevGrantFree(CatalogItemId id)
         {
-            var offer = _offers[id];
+            var offer = Find(id);
             var level = Context.LevelOf(id);
             if (level < offer.Common.CostsCoins.Count)
             {
@@ -91,16 +95,19 @@ namespace Golden.Core.Market
             }
         }
 
-        /// <summary>Everything the pantry shows about offer <paramref name="id"/> (rule 3.1.5); throws <see cref="KeyNotFoundException"/> for an unknown offer.</summary>
-        public OfferDescription Describe(CatalogItemId id) => Describe(_offers[id]);
+        /// <summary>Everything the pantry shows about offer <paramref name="id"/> (rule 3.1.5); throws <see cref="KeyNotFoundException"/> for an unknown or absent offer.</summary>
+        public OfferDescription Describe(CatalogItemId id) => Describe(Find(id));
 
-        /// <summary>Every offer, in ascending display order, then by id.</summary>
+        /// <summary>Every present offer, in ascending display order, then by id.</summary>
         public IReadOnlyList<OfferDescription> DescribeAll()
         {
             var result = new List<OfferDescription>(_ordered.Count);
             foreach (var offer in _ordered)
             {
-                result.Add(Describe(offer));
+                if (IsPresent(offer))
+                {
+                    result.Add(Describe(offer));
+                }
             }
 
             return result;
@@ -112,7 +119,7 @@ namespace Golden.Core.Market
             var result = new List<string>();
             foreach (var offer in _ordered)
             {
-                if (!result.Contains(offer.Common.Category))
+                if (IsPresent(offer) && !result.Contains(offer.Common.Category))
                 {
                     result.Add(offer.Common.Category);
                 }
@@ -142,7 +149,7 @@ namespace Golden.Core.Market
             }
             else
             {
-                next = common.CostsCoins[level];
+                next = CostAt(offer, level);
                 refusal = offer.CanApply(Context);
                 lockedBy = MissingPrerequisite(offer);
                 if (refusal != OfferRefusal.NONE)
@@ -167,6 +174,19 @@ namespace Golden.Core.Market
                 common.Id, common.DisplayName, common.Description, common.Category,
                 level, max, next, status, lockedBy, refusal, offer.Describe(Context));
         }
+
+        /// <summary>A dev-only offer is present only while the development market is on (rule 3.4.2).</summary>
+        private bool IsPresent(IMarketOffer offer) => DevMarketEnabled || !offer.Common.DevOnly;
+
+        private IMarketOffer Find(CatalogItemId id)
+        {
+            var offer = _offers[id];
+            return IsPresent(offer) ? offer : throw new KeyNotFoundException($"No offer with id {id}.");
+        }
+
+        /// <summary>The cost of the level after <paramref name="level"/>: the development price for an offer that is not dev-only while the development market is on (rule 3.4.3), the offer's own cost otherwise.</summary>
+        private decimal CostAt(IMarketOffer offer, int level) =>
+            DevMarketEnabled && !offer.Common.DevOnly ? _devPriceCoins : offer.Common.CostsCoins[level];
 
         private CatalogItemId? MissingPrerequisite(IMarketOffer offer)
         {

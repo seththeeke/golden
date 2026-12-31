@@ -20,6 +20,7 @@ namespace Golden.Runtime.Hair
 
         private readonly Dictionary<Collider, ZoneId> _byCollider = new Dictionary<Collider, ZoneId>();
         private GameSession? _session;
+        private bool _hidden;
 
         /// <summary>The authored zones.</summary>
         public IReadOnlyList<HairZoneAuthoring> Zones => zones;
@@ -57,17 +58,44 @@ namespace Golden.Runtime.Hair
             return definitions;
         }
 
-        /// <summary>Maps a target collider to its zone.</summary>
+        /// <summary>Maps a target collider to its zone; false for every collider once the zones are hidden.</summary>
         public bool TryGetZone(Collider collider, out ZoneId zone)
         {
+            if (_hidden)
+            {
+                zone = default;
+                return false;
+            }
+
             BuildLookup();
             return _byCollider.TryGetValue(collider, out zone);
+        }
+
+        /// <summary>True after <see cref="HideZones"/>: the session holds none of the zones.</summary>
+        public bool Hidden => _hidden;
+
+        /// <summary>Deactivates every zone object, so no visual, target or blocker remains, and binds and updates none of them; for a session with hair off (docs/specs/04-hair-world.md rule 3.9.3).</summary>
+        public void HideZones()
+        {
+            _hidden = true;
+            foreach (var zone in zones)
+            {
+                if (zone != null)
+                {
+                    zone.gameObject.SetActive(false);
+                }
+            }
         }
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
         {
             _session = session;
+            if (_hidden)
+            {
+                return;
+            }
+
             foreach (var zone in zones)
             {
                 if (zone == null)
@@ -112,7 +140,7 @@ namespace Golden.Runtime.Hair
 
         private void Update()
         {
-            if (_session == null)
+            if (_session == null || _hidden)
             {
                 return;
             }

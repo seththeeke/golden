@@ -84,7 +84,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsWhereRule313PutsItWithOneColliderOfItsSize()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, kind, position, yaw, size, _) in Pieces())
             {
                 var piece = Piece(name);
@@ -107,7 +107,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheCouchesFormAUOpenToTheFireplace()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, facing) in new[] { ("CouchSouth", Vector3.forward), ("CouchWest", Vector3.right), ("CouchEast", Vector3.left) })
             {
                 // A couch's front faces its local -z (docs/specs/14-furniture.md).
@@ -119,7 +119,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceIsAnInstanceOfItsOwnPrefabWithColliderlessParts()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, _, _, _, _, parts) in Pieces())
             {
                 var piece = Piece(name);
@@ -135,7 +135,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachLampRestsCenteredOnItsEndTablesTop()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var side in new[] { "West", "East" })
             {
                 var table = Piece("EndTable" + side).GetComponent<BoxCollider>().bounds;
@@ -149,7 +149,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator WalkingNorthFromTheEntryStopsThePlayerAtTheStools()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             yield return _player.Settle(new Vector3(0f, 0f, -11.7f));
             _player.Look.LookAt(new Vector3(0f, 1.5f, 0f));
             yield return null;

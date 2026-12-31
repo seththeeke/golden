@@ -62,9 +62,9 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator EachWindowStandsAtItsBoundsWithGlassAndFrameWithoutColliders()
+        public IEnumerator EachWindowStandsAtItsBoundsWithGlassFrameAndAStopThatBlocks()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, x0, x1, sill, head) in Windows())
             {
                 var window = GameObject.Find($"{GreatRoomPath}/{name}");
@@ -82,20 +82,19 @@ namespace Golden.Runtime.Tests.House
                     Assert.IsNotNull(window.transform.Find(bar), $"{name} has no {bar}");
                 }
 
-                var colliders = window.GetComponentsInChildren<Collider>();
-                Assert.AreEqual(0, colliders.Length, $"{name} holds colliders: {string.Join(", ", colliders.Select(c => c.name))}");
+                HouseWindowStops.AssertStop(window, bounds);
             }
         }
 
         [UnityTest]
         public IEnumerator ARaySouthThroughEachWindowsCenterReachesTheOutside()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, x0, x1, sill, head) in Windows())
             {
                 var origin = new Vector3((x0 + x1) / 2f, (sill + head) / 2f, RayStartZ);
                 var hits = Physics.RaycastAll(origin, Vector3.back, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
-                    .Where(h => h.collider.GetComponent<CharacterController>() == null);
+                    .Where(h => h.collider.GetComponent<CharacterController>() == null && h.collider.name != "Opening");
                 foreach (var hit in hits)
                 {
                     Assert.Less(hit.point.z, OutsideZ, $"the ray south through {name} hit {hit.collider.name} at {hit.point}");
@@ -106,7 +105,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheGroundOutsideTheSouthWallHasNoCollider()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var origin = new Vector3((WindowInner + WindowOuter) / 2f, 1f, OuterFace - 3f);
             var hits = Physics.RaycastAll(origin, Vector3.down, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore);
             Assert.AreEqual(0, hits.Length, $"the ray down outside hit {string.Join(", ", hits.Select(h => h.collider.name))}");
@@ -115,13 +114,13 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheWestHalfHasNoLowWindow()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             Assert.IsNull(GameObject.Find($"{GreatRoomPath}/SouthLowWindowWest"), "the west half has a low window");
 
             // x -5 lies under the west high window, clear of the stations in the south-west corner.
             var origin = new Vector3(-5f, (LowSill + LowHead) / 2f, RayStartZ);
             var hit = Physics.RaycastAll(origin, Vector3.back, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
-                .Where(h => h.collider.GetComponent<CharacterController>() == null)
+                .Where(h => h.collider.GetComponent<CharacterController>() == null && h.collider.name != "Opening")
                 .OrderBy(h => h.distance)
                 .FirstOrDefault();
             Assert.IsNotNull(hit.collider, "the ray south below the west high window hits nothing");

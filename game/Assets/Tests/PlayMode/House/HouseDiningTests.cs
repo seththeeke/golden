@@ -70,7 +70,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceStandsWhereRule315PutsItWithOneColliderOfItsSize()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, kind, position, yaw, size, _) in Pieces())
             {
                 var piece = Piece(name);
@@ -93,7 +93,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachPieceHasColliderlessParts()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             foreach (var (name, _, _, _, _, parts) in Pieces())
             {
                 var piece = Piece(name);
@@ -109,7 +109,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator EachChairFacesTheTable()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var table = Piece("DiningTable").GetComponent<Collider>();
             foreach (var (name, _, _, _, _, _) in Pieces().Skip(1))
             {
@@ -131,7 +131,7 @@ namespace Golden.Runtime.Tests.House
         [UnityTest]
         public IEnumerator TheTableStandsOnTheDiningRug()
         {
-            yield return _player.Load(Scene);
+            yield return _player.Load(Scene, false);
             var rug = GameObject.Find("/Decor/DiningRug");
             Assert.IsNotNull(rug, "the house has no Decor/DiningRug");
             var renderers = rug.GetComponentsInChildren<Renderer>();

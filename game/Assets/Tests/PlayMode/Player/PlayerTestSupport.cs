@@ -1,6 +1,7 @@
 using System.Collections;
 using Golden.Core.Session;
 using Golden.Core.Stats;
+using Golden.Runtime.Hair;
 using Golden.Runtime.Player;
 using Golden.Runtime.Root;
 using NUnit.Framework;
@@ -26,9 +27,13 @@ namespace Golden.Runtime.Tests.Player
 
         public IEnumerator Load() => Load("Playground");
 
-        /// <summary>Loads the scene named <paramref name="scene"/> from the Editor's scene list and finds its player and session.</summary>
-        public IEnumerator Load(string scene)
+        /// <summary>Loads the scene named <paramref name="scene"/> with hair on and finds its player and session.</summary>
+        public IEnumerator Load(string scene) => Load(scene, true);
+
+        /// <summary>Sets <see cref="HairSwitch.Enabled"/> to <paramref name="hair"/>, loads the scene named <paramref name="scene"/> from the Editor's scene list and finds its player and session.</summary>
+        public IEnumerator Load(string scene, bool hair)
         {
+            HairSwitch.Enabled = hair;
             Time.captureDeltaTime = FrameSeconds;
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return null;
@@ -56,8 +61,12 @@ namespace Golden.Runtime.Tests.Player
             Assert.IsTrue(Motor.IsGrounded, $"not grounded at {position}");
         }
 
-        /// <summary>Returns frame timing to real time; call from the fixture's TearDown.</summary>
-        public static void RestoreTime() => Time.captureDeltaTime = 0f;
+        /// <summary>Returns frame timing to real time and turns hair back on; call from the fixture's TearDown.</summary>
+        public static void RestoreTime()
+        {
+            Time.captureDeltaTime = 0f;
+            HairSwitch.Enabled = true;
+        }
 
         /// <summary>Waits until at least <paramref name="seconds"/> of frame time has passed; reports the exact sum.</summary>
         public static IEnumerator Hold(float seconds, System.Action<float> elapsed)

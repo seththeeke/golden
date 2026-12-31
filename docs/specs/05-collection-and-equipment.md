@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-30.
 
-Builds tools and the collection rule. Every tool combines a targeting mode (`TARGETED`: one zone under the crosshair; `AREA`: every zone in a sphere) with an activation mode (`CLICK`: one use per press with a cooldown; `HOLD`: continuous while held). Collection moves hair from zones into the container in one call, never more than exists or fits. The player sees placeholder first-person hands holding the equipped tool. The playground starts with tweezers alone, which pinch on each click. `COL-6` adds the lint roller, the tier 2 area tool sold in the pantry, and switching between tools; `COL-5` adds the handheld and backpack vacuums.
+Builds tools and the collection rule. Every tool combines a targeting mode (`TARGETED`: one zone under the crosshair; `AREA`: every zone in a sphere) with an activation mode (`CLICK`: one use per press with a cooldown; `HOLD`: continuous while held). Collection moves hair from zones into the container in one call, never more than exists or fits. The player sees placeholder first-person hands holding the equipped tool. The playground starts with tweezers alone, which pinch on each click. `COL-6` adds the lint roller, the tier 2 area tool sold in the pantry, and switching between tools; `COL-5` adds the handheld and backpack vacuums. `COL-7` adds Mjolnir, a development tool that clears a whole pile in one click, sold only by the development market of `docs/specs/08-pantry-and-upgrades.md` rule 3.4.
 
 ## 1. Dependencies
 
@@ -26,7 +26,8 @@ Builds tools and the collection rule. Every tool combines a targeting mode (`TAR
 4. `COL-4`: `HeldToolView` with the hands and the tweezers model, `CollectionEffects` strands, `ToolVisualCatalog`.
 5. `COL-6`: the `LintRoller` asset, its model and roll, and `EquipmentSwitcher`.
 6. `COL-5`: the `HandheldVacuum` and `BackpackVacuum` assets and their models and effects.
-7. Out of scope: purchases (`docs/specs/08-pantry-and-upgrades.md`), collection sounds (`docs/specs/12-audio-feedback.md`), Phase 2 tools and secondary use.
+7. `COL-7`: zone-clearing tools, the `Mjolnir` asset and its hammer model.
+8. Out of scope: purchases (`docs/specs/08-pantry-and-upgrades.md`), collection sounds (`docs/specs/12-audio-feedback.md`), Phase 2 tools and secondary use.
 
 ## 3. Rules
 
@@ -125,6 +126,30 @@ For the equipped tool, through `StatSheet.Effective`:
    1. `CollectingChanged` true with a `HANDHELD_VACUUM` model: a golden particle stream (60 per second, 0.4 s lifetime) flows from the top of the first touched zone toward `ModelTip`, and the model jitters by up to 0.005 m each frame, until `CollectingChanged` false.
    2. `CollectingChanged` true with a `BACKPACK_VACUUM` model: the same stream from every zone in `LastTouchedZones`, refreshed each frame, until `CollectingChanged` false.
    3. Particle systems come from a pool of 8 per effect kind, each capped at 200 particles, using `Hair.mat`.
+9. `COL-7` adds the `MJOLNIR` model under `Model/Mjolnir`, an original Norse war hammer built from primitives without collider, not a copy of any film's design. The root sits at local (0, 0, 0.06), pitched 15 degrees forward. Sizes are in meters:
+
+   | Part | Shape | Material |
+   |---|---|---|
+   | `Grip` | A cylinder 0.026 wide and 0.14 long from y -0.05 to 0.09, wrapped by `Wrap1` to `Wrap5`, five leather turns 0.031 wide and 0.008 thick, 0.025 apart, leaning 8 degrees alternately | `Leather.mat` |
+   | `Collar` | A cylinder 0.034 wide and 0.012 thick where the grip enters the head | `Bronze.mat` |
+   | `Pommel`, `PommelCap` | Two squared blocks turned 45 degrees at the grip's foot, 0.036 and 0.024 across | `Bronze.mat` |
+   | `StrapLeft`, `StrapRight`, `StrapBottom` | A wrist strap loop hanging 0.07 below the pommel: two strands leaning 18 degrees apart and a bar 0.044 wide joining them | `Leather.mat` |
+   | `Head` | An empty pivot at y 0.14 holding an octagonal block 0.11 across and 0.18 long along z: `Core` and `CoreTall` crossed, with the four long edges chamfered by `Edge0` to `Edge3` | `Steel.mat` |
+   | `FaceFront`, `FaceBack` and their `Bevel` plates | A square plate 0.08 across and a diamond plate over each end, a stepped and bevelled strike face | `Steel.mat` |
+   | `BandFront`, `BandBack` | A raised octagonal ring 0.116 across and 0.014 wide 0.055 from each end, with two strands crossing it as an X on each side face | `Bronze.mat` |
+   | `KnotRight`, `KnotLeft` | A diamond knot panel on each side face, crossed by two strands at 30 degrees, with a steel eye at its center | `Bronze.mat`, `Steel.mat` |
+
+   `ModelTip` is at the front strike face's center, a child of `Head`. `Steel.mat` is the existing house material; `Leather.mat` is URP Lit `#5C3A21`, smoothness 0.1; `Bronze.mat` is URP Lit `#9C7A3C`, metallic 0.7, smoothness 0.5. A missing material falls back to `Tool.mat`.
+
+   1. `ToolActivated` with a `MJOLNIR` model, when it is not already swinging: the hammer pitches 50 degrees further down over 0.08 s and back over 0.2 s, eased.
+   2. `HeldToolView` exposes `IsSwinging` for tests.
+
+### 3.7 Zone-Clearing Tools
+
+1. A tool with `ClearsZone` evaluates rule 3.3 steps 1 to 5 unchanged: kind, pause, cooldown, candidates and available hair. Then, in place of steps 6 to 9, it removes every candidate's remaining hair with `HairWorld.Remove` and discards it: the container is not checked and does not change, `Lifetime.HairCollected` does not change, no coins are earned, and the cooldown is not started. It publishes `ToolUsed(tool, cleared)`, the candidates become `LastTouchedZones`, and the outcome is `COLLECTED` with `CollectedHair` equal to the hair cleared.
+2. A zone-clearing tool is a `CLICK` tool. Its amount per use and cooldown are 0 and are not checked.
+3. The validator reports `Equipment.<id>.ClearsZone` `needs a CLICK tool` for a zone-clearing `HOLD` tool, and keeps the range rule.
+4. `Mjolnir` is the only zone-clearing tool. It is a development tool: the player gets it only from the development market (`docs/specs/08-pantry-and-upgrades.md` rule 3.4).
 
 ## 4. Types
 
@@ -140,7 +165,8 @@ public sealed record EquipmentDefinition(
     EquipmentId Id, string DisplayName, string Description, int Tier,
     Targeting Targeting, Activation Activation,
     double BaseAmountPerUse, double BaseRatePerSecond,
-    double BaseRangeMeters, double BaseRadiusMeters, double CooldownSeconds);
+    double BaseRangeMeters, double BaseRadiusMeters, double CooldownSeconds,
+    bool ClearsZone = false);                  // COL-7, rule 3.7
 
 // Scripts/Core/Equipment/LoadoutState.cs
 public sealed class LoadoutState
@@ -198,6 +224,7 @@ public sealed class EquipmentConfig : ScriptableObject
     [SerializeField] private float range;
     [SerializeField] private float radius;
     [SerializeField] private float cooldown;
+    [SerializeField] private bool clearsZone;  // COL-7
     public EquipmentDefinition ToDefinition();
 }
 ```
@@ -270,7 +297,7 @@ public sealed class EquipmentSwitcher : MonoBehaviour, IGameRootConsumer
 
 ```csharp
 // Scripts/Presentation/Equipment/ToolModelKind.cs, namespace Golden.Presentation.Equipment
-public enum ToolModelKind { TWEEZERS, LINT_ROLLER }   // COL-5 appends HANDHELD_VACUUM, BACKPACK_VACUUM
+public enum ToolModelKind { TWEEZERS, LINT_ROLLER, MJOLNIR }   // COL-7 appends MJOLNIR; COL-5 appends HANDHELD_VACUUM, BACKPACK_VACUUM
 
 // Scripts/Presentation/Equipment/ToolVisualEntry.cs
 [Serializable] public sealed class ToolVisualEntry { public string equipmentId = ""; public ToolModelKind kind; }
@@ -294,6 +321,14 @@ public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     public bool IsPinching { get; }          // true from ToolActivated until the arms are open again
     public float ArmYawDegrees { get; }       // the right arm's current yaw: 3 open, -2.1 closed
     public float PinchWeight { get; }         // the right hand's Pinch blend shape, 0 open to 100 closed
+    public bool IsSwinging { get; }           // COL-7: true from a Mjolnir ToolActivated until the hammer is at rest
+    internal void ConfigureMjolnir(Material? head, Material? grip, Material? bands);   // COL-7, serialized as mjolnirHeadMaterial, mjolnirGripMaterial, mjolnirBandMaterial
+}
+
+// Scripts/Presentation/Equipment/MjolnirModel.cs, COL-7
+internal static class MjolnirModel
+{
+    internal static Transform Build(Transform parent, Material? head, Material? grip, Material? bands, List<Renderer> renderers, out Transform tip);
 }
 
 // Scripts/Presentation/Equipment/CollectionEffects.cs
@@ -315,10 +350,11 @@ Equipment assets in `Assets/Config/Catalog/Equipment/`, each listed in `Playgrou
 | `LintRoller` | `lint-roller` | `Lint Roller` | 2 | `AREA` | `CLICK` | 6 | 0 | 3.0 m | 0.5 m | 0.4 s |
 | `HandheldVacuum` | `handheld-vacuum` | `Handheld Vacuum` | 3 | `TARGETED` | `HOLD` | 0 | 30 | 2.5 m | 0 | 0 |
 | `BackpackVacuum` | `backpack-vacuum` | `Backpack Vacuum` | 5 | `AREA` | `HOLD` | 0 | 60 | 3.0 m | 1.5 m | 0 |
+| `Mjolnir` | `mjolnir` | `Mjolnir` | 8 | `TARGETED` | `CLICK` | 0 | 0 | 6.0 m | 0 | 0 |
 
-Descriptions: Tweezers `Plucks a few hairs per click.`; Lint Roller `Rolls up hair from every pile under it.`; Handheld Vacuum `Pulls hair from one pile while held.`; Backpack Vacuum `Pulls hair from every pile in reach while held.`
+Descriptions: Tweezers `Plucks a few hairs per click.`; Lint Roller `Rolls up hair from every pile under it.`; Handheld Vacuum `Pulls hair from one pile while held.`; Backpack Vacuum `Pulls hair from every pile in reach while held.`; Mjolnir `Dev only. One strike clears a whole pile.` `Mjolnir` alone has `clearsZone` on; `TestDefinitions.Mjolnir()` holds its values and `TestDefinitions.DevGame()` is `Game()` with it among the tools.
 
-`PlaygroundLevel.startingEquipment` is `Tweezers`. `Assets/Art/Placeholder/ToolVisuals.asset` maps `tweezers` to `TWEEZERS`; `COL-6` maps `lint-roller` to `LINT_ROLLER`; `COL-5` maps `handheld-vacuum` and `backpack-vacuum` to their kinds. The playground starts with tweezers only; the pantry sells the lint roller (`docs/specs/08-pantry-and-upgrades.md`).
+`PlaygroundLevel.startingEquipment` is `Tweezers`. `Assets/Art/Placeholder/ToolVisuals.asset` maps `tweezers` to `TWEEZERS`; `COL-6` maps `lint-roller` to `LINT_ROLLER`; `COL-5` maps `handheld-vacuum` and `backpack-vacuum` to their kinds; `COL-7` maps `mjolnir` to `MJOLNIR` and lists `Mjolnir` in `PlaygroundBalance.equipment` (the house balance copies it). The playground starts with tweezers only; the pantry sells the lint roller (`docs/specs/08-pantry-and-upgrades.md`).
 
 ## 6. Unity Components
 
@@ -351,6 +387,10 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 | Functional (PlayMode) | `CollectionDriverTests` | From (2, 0, -4.5) looking at `pg-pile-02`, 5 clicks 0.3 s apart add 10 to the container; 5 clicks within 0.2 s add 2; the crosshair is filled on the pile and hollow on a wall; repeated clicks with a full container show the message once in 3 s. `COL-5` adds: with the handheld vacuum granted, holding for 1 s adds 30 within 1 |
 | Functional (PlayMode) | `EquipmentSwitcherTests` (`COL-6`) | After granting the lint roller, key 1 equips tweezers and key 2 the lint roller; key 3 does nothing; the wheel cycles in tier order; keys do nothing while a UI owner holds input |
 | Functional (PlayMode) | `LintRollerTests` (`COL-6`) | With the lint roller equipped, a click on nothing rolls the drum forward and back within 0.35 s and takes no hair; a click aimed at `pg-pile-04` takes 6 hair and raises `RollerBuildup` to 0.15; a deposit resets it to 0; the model shown is `Model/LintRoller` |
+| Unit (EditMode) | `MjolnirCollectionTests` (`COL-7`) | One Mjolnir use on a 120 zone at 5.5 m clears it: `COLLECTED` with 120, the container and `Lifetime.HairCollected` stay 0, no cooldown, events `ToolActivated`, `ZoneCleaned`, `ToolUsed`; a full container does not stop it; back-to-back uses both clear; no target and 6.1 m are refused and an emptied zone is `NO_TARGET`; paused is `PAUSED`; a `HOLD_FRAME` throws; an area zone-clearing tool clears every zone in its sphere; tweezers still fill the container |
+| Unit (EditMode) | `DevMarketValidatorTests` (`COL-7` cases) | A zone-clearing `HOLD` tool reports `needs a CLICK tool`; a zone-clearing tool still needs range |
+| Unit (EditMode) | `DevMarketConfigTests` (Config, `COL-7` case) | `clearsZone` converts exactly |
+| Functional (PlayMode) | `MjolnirTests` (`COL-7`) | Bought from the development market, Mjolnir shows `Model/Mjolnir` with its bands and strap and `ModelTip` under `Head`; one click at `pg-pile-04` clears its 150 hair with the bag still empty; a full bag does not stop it; a click swings the hammer and it is back at rest within 0.35 s |
 | Functional (PlayMode) | `CollectionEffectsTests` | Both hands and the tweezers are visible at start; a tweezers click shows one strand and closes the arms, which open again within 0.25 s; a click on nothing closes the arms and shows no strand; with every `Golden.Presentation` component disabled, collection still works; the model cases of `docs/specs/25-art-pipeline.md` section 8. `COL-5` adds: a held vacuum keeps a stream active until release |
 
 ## 9. Legs
@@ -403,6 +443,14 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Open F1, run Equipment > Grant all tools, press 3, hold the mouse on a pile, and watch it drain; the vacuums stream hair.
 
+### COL-7: Mjolnir
+
+1. Requires: COL-6, UPG-3.
+2. Build: `EquipmentDefinition.ClearsZone`, `EquipmentConfig.clearsZone`, the collection and validator rules of rule 3.7; the `Mjolnir` asset in `PlaygroundBalance.equipment` and `HouseBalance.equipment` (menu `Golden/Build Mjolnir Assets`); `Leather.mat`, `Bronze.mat`; the hammer and swing of rule 3.6.9; its `ToolVisuals.asset` entry and `ToolModelKind` member; rebuild the playground so `Player.prefab` carries the materials. Built together with `UPG-4`, which sells it.
+3. Tests: `MjolnirCollectionTests`, the `COL-7` cases of `DevMarketValidatorTests` and `DevMarketConfigTests`, `MjolnirTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: See `UPG-4`.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, COL-1: Sections 4.1 and 4.2, the `Tweezers` asset, `PlaygroundBalance.equipment` and `PlaygroundLevel.startingEquipment`. Validator paths: `Equipment.<id>.<member>` with `must be within 1 and 8`, `is empty` or `must be finite and above 0`, and `Level.StartingEquipmentId` `unknown equipment <id>`. `DefinitionBuilder` reports a null, invalid or duplicate tool as `<balance>.equipment[i]`, and a missing or invalid starting tool as `<level>.startingEquipment`. Test fixtures `ConfigFixture` (Config tests) and `RuntimeConfigFixture` (PlayMode) fill every system a valid level needs. 190 EditMode tests pass in the Editor.
@@ -411,3 +459,4 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 4. 2026-12-30, COL-4: Section 4.5 following rules 3.6.1 to 3.6.6. `PlaygroundBuilder.BuildHeldTool` rebuilds the `HeldTool` child of `CameraPivot` in `Player.prefab`, with `HeldToolView` and `CollectionEffects`, and writes `ToolVisuals.asset` (`tweezers` maps to `TWEEZERS`), `Skin.mat` and `Tool.mat`. `ToolVisualEntry` keeps `equipmentId` and `kind` as private serialized fields with getters and constructors, because public fields fail `NamingConventionTests`. The 3 equipment PlayMode tests pass in the Editor.
 5. 2026-12-30, playtest fix: Owner playtest. Every non-paused `USE`, and the first `HOLD_FRAME` of a press, publishes `ToolActivated` (rule 3.3.10). `HeldToolView` pinches on it, so a click on nothing still pinches, and the strand still follows `ToolUsed` only. Tweezers reach is 3.0 m in `Tweezers.asset` and `TestDefinitions`. `CollectionDriverTests` aims at the `pg-pile-02` center again. 286 EditMode and 80 PlayMode tests pass in the Editor.
 6. 2026-12-30, COL-6: The `LintRoller` asset (tier 2, area, click, 6 per use, 3.0 m, 0.5 m, 0.4 s) in `PlaygroundBalance.equipment`; `Roller.mat`; the `LINT_ROLLER` model with its forward-and-back roll, drum turn and golden buildup reset by a deposit; `EquipmentSwitcher` on the `Player` prefab. `EquipmentSwitcherTests` and `LintRollerTests` pass; PlayMode 89 of 89.
+7. 2026-12-31, COL-7 and UPG-4 together: Mjolnir and the development market as staged; built with `Golden/Build Mjolnir Assets` and a playground rebuild. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 328 of 328, build passes.
