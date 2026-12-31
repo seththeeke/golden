@@ -1,1 +1,6 @@
 @import url("unity-theme://default");
+
+/* Every UI Toolkit document draws with the bundled Inter font (SIL Open Font License, Fonts/Inter-OFL.txt), never a system font. */
+:root {
+    -unity-font-definition: url("Fonts/Inter-SemiBold.ttf");
+}

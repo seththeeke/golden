@@ -293,3 +293,18 @@ A recompile cycle was lost on an API that general Unity knowledge says exists.
 ## What to do instead
 
 List a model's material names from the renderers of the imported model (`AssetDatabase.LoadAssetAtPath<GameObject>(path)`), and check an importer API against the installed Editor with `script eval` reflection before writing code that depends on it.
+
+# 20. UI Toolkit text with no font falls back to system fonts
+
+## Problem Statement
+
+The HUD named no font and relied on the default runtime theme. Its labels resolved no font, so UI Toolkit drew them from macOS system fonts (`DynamicOS` font assets). On one Mac the glyphs came out giant and scrambled across the screen; clearing the font atlases did not help.
+
+## Why it was bad
+
+The HUD was unreadable, and the owner first took it for stray text in the scene. A release build would have depended on whatever fonts each player's PC has.
+
+## What to do instead
+
+1. Ship the UI font in the project and set it on `:root` in `GoldenTheme.tss` with `-unity-font-definition`.
+2. When text looks wrong, read a label's `resolvedStyle.unityFontDefinition` in Play Mode before changing atlases or styles: a null font means a system-font fallback.

@@ -43,7 +43,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 | Prompt | `prompt` | 40 px below center | The prompt text, white when usable and `#9E9E9E` when not, hidden for null | `SetPrompt` |
 | Messages | `messages` | Center left | Up to `maxMessages` lines, newest at the bottom | `ShowMessage` and each frame |
 
-1. Text is the default UI Toolkit runtime font, 22 px bold, white with a 0.15 px black outline, on a `#000000` 60% backing with 6 by 10 px padding and 4 px corners. Bars are 260 px wide.
+1. Text is the bundled Inter SemiBold (`Assets/UI/Fonts/Inter-SemiBold.ttf`, SIL Open Font License in `Inter-OFL.txt`), set on `:root` in `GoldenTheme.tss` so no UI Toolkit document falls back to a system font, 22 px bold, white with a 0.15 px black outline, on a `#000000` 60% backing with 6 by 10 px padding and 4 px corners. Bars are 260 px wide.
 2. The container bar fill is `#DDDDDD` below `containerAmberAt`, `#FFB300` from `containerAmberAt`, and `#E53935` from `containerRedAt`.
 3. The whole HUD is hidden while the input reader has a UI owner, and shown otherwise.
 4. `PlaytimeFormat.Format(seconds)` gives `h:mm:ss` from the whole seconds rounded down: 0 gives `0:00:00`, 3725.9 gives `1:02:05`.
