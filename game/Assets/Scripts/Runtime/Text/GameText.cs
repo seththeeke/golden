@@ -12,6 +12,15 @@ namespace Golden.Runtime.Text
         /// <summary>The message for a full container (docs/specs/05-collection-and-equipment.md rule 3.5.6).</summary>
         public const string ContainerFull = "Container full. Empty it at the bin.";
 
+        /// <summary>Shown when the main save was damaged and the backup loaded (docs/specs/09-persistence.md rule 3.7.1).</summary>
+        public const string SaveRestored = "Your last save could not be read. Restored the previous save.";
+
+        /// <summary>Shown when both saves were damaged and a new game started (rule 3.7.1).</summary>
+        public const string SaveReset = "Your save could not be read. Started a new game. The damaged file was kept.";
+
+        /// <summary>Shown when a save could not be written, at most once a minute (rule 3.7.3).</summary>
+        public const string SaveFailed = "Could not save progress.";
+
         /// <summary>The message for a container at 90% or more (docs/specs/06-container.md rule 10).</summary>
         public const string ContainerAlmostFull = "Container almost full.";
 

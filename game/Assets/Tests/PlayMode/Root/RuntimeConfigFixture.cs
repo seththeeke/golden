@@ -30,6 +30,9 @@ namespace Golden.Runtime.Tests.Root
             var economy = ScriptableObject.CreateInstance<EconomyConfig>();
             economy.Configure(10, "coins");
             balance.ConfigureEconomy(economy);
+            var persistence = ScriptableObject.CreateInstance<PersistenceConfig>();
+            persistence.Configure(60);
+            balance.ConfigurePersistence(persistence);
 
             var buyRoller = ScriptableObject.CreateInstance<EquipmentOfferConfig>();
             buyRoller.ConfigureCommon("lint-roller", "Lint Roller", "Rolls up hair from every pile under it.", "Utensils", 1, new[] { 1 });

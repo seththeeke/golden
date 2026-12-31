@@ -26,7 +26,7 @@ Builds the placeholder HUD (coins, cleanliness, playtime, container, equipment, 
 1. `HUD-1`: `Hud.uxml`, `Hud.uss`, `GoldenPanelSettings`, `HudController`, `MessageQueue`, `PlaytimeFormat`, `HudConfig`, and `GameText` (`Scripts/Runtime/Text/GameText.cs`, `public static class GameText` in `Golden.Runtime.Text`), which holds every player-facing string.
 2. `HUD-2`: `IDevCommand`, `DevContext`, `DevCommandCatalog`, `DevPanel`, the commands of rule 3.3.4, and `ClearAimedZoneCommand` (`docs/specs/04-hair-world.md` section 4.3).
 3. `HUD-3`: zone labels, state inspector, service list, FPS overlay, hide all presentation, and the commands of rule 3.4.6.
-4. Out of scope: menus and settings (Phase 2), save commands (`SAVE-4`).
+4. Out of scope: menus and settings (Phase 2). `HUD-2` also builds the four save commands of `docs/specs/09-persistence.md` section 4.4 in a `Save` group.
 
 ## 3. Rules
 

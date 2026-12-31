@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Golden.Core.Definitions;
+using Golden.Core.Ids;
+
+namespace Golden.Core.Persistence
+{
+    /// <summary>Checks a save document against the definition, and drops, adds and clamps what changed content no longer matches (docs/specs/09-persistence.md rule 3.3).</summary>
+    public static class SaveValidator
+    {
+        /// <summary>Validates <paramref name="data"/> against <paramref name="definition"/>; never changes <paramref name="data"/>.</summary>
+        public static SaveValidation Validate(SaveData data, GameDefinition definition)
+        {
+            var problems = Problems(data, definition);
+            if (problems.Count > 0)
+            {
+                return new SaveValidation(false, problems, Array.Empty<string>(), data);
+            }
+
+            var log = new List<string>();
+            var level = definition.Level;
+            var owned = new List<string>();
+            foreach (var id in data.Loadout.Owned.Distinct(StringComparer.Ordinal))
+            {
+                if (IdFormat.IsValid(id) && definition.Equipment.Contains(new EquipmentId(id)))
+                {
+                    owned.Add(id);
+                }
+                else
+                {
+                    log.Add($"Dropped unknown tool {id}");
+                }
+            }
+
+            var offerLevels = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var pair in data.OfferLevels)
+            {
+                if (IdFormat.IsValid(pair.Key) && definition.Market.Contains(new CatalogItemId(pair.Key)))
+                {
+                    offerLevels[pair.Key] = pair.Value;
+                }
+                else
+                {
+                    log.Add($"Dropped unknown offer {pair.Key}");
+                }
+            }
+
+            var zones = new SortedDictionary<string, double>(StringComparer.Ordinal);
+            foreach (var pair in data.Zones)
+            {
+                if (IdFormat.IsValid(pair.Key) && level.Zones.Contains(new ZoneId(pair.Key)))
+                {
+                    zones[pair.Key] = pair.Value;
+                }
+                else
+                {
+                    log.Add($"Dropped unknown zone {pair.Key}");
+                }
+            }
+
+            var openDoors = new List<string>();
+            foreach (var id in data.OpenDoors.Distinct(StringComparer.Ordinal))
+            {
+                if (IdFormat.IsValid(id) && level.Doors.Contains(new DoorId(id)))
+                {
+                    openDoors.Add(id);
+                }
+                else
+                {
+                    log.Add($"Dropped unknown door {id}");
+                }
+            }
+
+            var containerId = data.Container.ContainerId;
+            if (!IdFormat.IsValid(containerId) || !definition.Containers.Contains(new ContainerId(containerId)))
+            {
+                log.Add($"Replaced unknown container {containerId}");
+                containerId = level.StartingContainerId.Value;
+            }
+
+            var starting = level.StartingEquipmentId.Value;
+            if (!owned.Contains(starting))
+            {
+                owned.Add(starting);
+                log.Add($"Added starting tool {starting}");
+            }
+
+            var equipped = data.Loadout.Equipped;
+            if (!owned.Contains(equipped))
+            {
+                equipped = starting;
+                log.Add($"Equipped starting tool {starting}");
+            }
+
+            foreach (var zone in level.Zones.Items)
+            {
+                if (!zones.ContainsKey(zone.Id.Value))
+                {
+                    zones[zone.Id.Value] = zone.InitialHair;
+                    log.Add($"Added zone {zone.Id}");
+                }
+            }
+
+            foreach (var offer in definition.Market.Items)
+            {
+                if (!offerLevels.ContainsKey(offer.Common.Id.Value))
+                {
+                    offerLevels[offer.Common.Id.Value] = 0;
+                    log.Add($"Added offer {offer.Common.Id}");
+                }
+            }
+
+            foreach (var zone in level.Zones.Items)
+            {
+                var remaining = zones[zone.Id.Value];
+                if (remaining > zone.InitialHair)
+                {
+                    zones[zone.Id.Value] = zone.InitialHair;
+                    log.Add($"Clamped zone {zone.Id} from {Format(remaining)} to {Format(zone.InitialHair)}");
+                }
+            }
+
+            var contents = data.Container.ContentsHair;
+            var capacity = definition.Containers[new ContainerId(containerId)].CapacityHair;
+            if (contents > capacity)
+            {
+                log.Add($"Clamped container {containerId} contents from {Format(contents)} to {Format(capacity)}");
+                contents = capacity;
+            }
+
+            foreach (var offer in definition.Market.Items)
+            {
+                var id = offer.Common.Id.Value;
+                var max = offer.Common.CostsCoins.Count;
+                var levelValue = offerLevels[id];
+                var clamped = Math.Max(0, Math.Min(max, levelValue));
+                if (clamped != levelValue)
+                {
+                    offerLevels[id] = clamped;
+                    log.Add($"Clamped offer {id} level from {levelValue} to {clamped}");
+                }
+            }
+
+            owned.Sort(string.CompareOrdinal);
+            openDoors.Sort(string.CompareOrdinal);
+            var fixedData = new SaveData
+            {
+                SchemaVersion = data.SchemaVersion,
+                CampaignId = data.CampaignId,
+                LevelId = data.LevelId,
+                CreatedAtUtc = data.CreatedAtUtc,
+                LastSavedAtUtc = data.LastSavedAtUtc,
+                ActivePlaytimeSeconds = data.ActivePlaytimeSeconds,
+                Wallet = new WalletSave { BalanceCoins = data.Wallet.BalanceCoins, CarryHair = data.Wallet.CarryHair },
+                Loadout = new LoadoutSave { Owned = owned, Equipped = equipped },
+                Container = new ContainerSave { ContainerId = containerId, ContentsHair = contents },
+                OfferLevels = offerLevels,
+                Zones = zones,
+                OpenDoors = openDoors,
+                Lifetime = new LifetimeSave
+                {
+                    HairCollected = data.Lifetime.HairCollected,
+                    HairDeposited = data.Lifetime.HairDeposited,
+                    CoinsEarned = data.Lifetime.CoinsEarned,
+                    CoinsSpent = data.Lifetime.CoinsSpent,
+                    Deposits = data.Lifetime.Deposits,
+                },
+            };
+            return new SaveValidation(true, Array.Empty<string>(), log, fixedData);
+        }
+
+        private static List<string> Problems(SaveData data, GameDefinition definition)
+        {
+            var problems = new List<string>();
+            if (!string.Equals(data.LevelId, definition.Level.Id.Value, StringComparison.Ordinal))
+            {
+                problems.Add($"levelId {data.LevelId} is not {definition.Level.Id}");
+            }
+
+            if (data.Wallet.BalanceCoins < 0)
+            {
+                problems.Add("wallet.balanceCoins is below 0");
+            }
+
+            if (!Guid.TryParseExact(data.CampaignId, "D", out _))
+            {
+                problems.Add($"campaignId {data.CampaignId} is not a GUID");
+            }
+
+            Amount(problems, "activePlaytimeSeconds", data.ActivePlaytimeSeconds);
+            Amount(problems, "wallet.carryHair", data.Wallet.CarryHair);
+            Amount(problems, "container.contentsHair", data.Container.ContentsHair);
+            Amount(problems, "lifetime.hairCollected", data.Lifetime.HairCollected);
+            Amount(problems, "lifetime.hairDeposited", data.Lifetime.HairDeposited);
+            foreach (var pair in data.Zones)
+            {
+                Amount(problems, "zones." + pair.Key, pair.Value);
+            }
+
+            if (!data.Loadout.Owned.Contains(data.Loadout.Equipped, StringComparer.Ordinal))
+            {
+                problems.Add($"loadout.equipped {data.Loadout.Equipped} is not owned");
+            }
+
+            return problems;
+        }
+
+        private static void Amount(List<string> problems, string path, double value)
+        {
+            if (!(value >= 0) || double.IsInfinity(value))
+            {
+                problems.Add($"{path} {Format(value)} is negative, NaN or infinite");
+            }
+        }
+
+        private static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    }
+}

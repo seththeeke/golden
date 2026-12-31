@@ -4,6 +4,7 @@ using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.Market;
+using Golden.Core.Persistence;
 
 namespace Golden.Core.Definitions
 {
@@ -17,11 +18,13 @@ namespace Golden.Core.Definitions
     /// <param name="Economy">The economy's values.</param>
     /// <param name="Market">Every offer the pantry sells, dev-only offers included.</param>
     /// <param name="DevMarketPriceCoins">The price of every level of every offer that is not dev-only while the development market is on (docs/specs/08-pantry-and-upgrades.md rule 3.4).</param>
+    /// <param name="Persistence">Saving's values (docs/specs/09-persistence.md).</param>
     public sealed record GameDefinition(
         LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld,
         Catalog<EquipmentId, EquipmentDefinition> Equipment,
         Catalog<ContainerId, ContainerDefinition> Containers, ContainerRules ContainerRules,
         EconomyDefinition Economy,
         Catalog<CatalogItemId, IMarketOffer> Market,
-        decimal DevMarketPriceCoins);
+        decimal DevMarketPriceCoins,
+        PersistenceDefinition Persistence);
 }

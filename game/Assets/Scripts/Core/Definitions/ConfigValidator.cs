@@ -28,6 +28,7 @@ namespace Golden.Core.Definitions
             ValidateEconomy(definition.Economy, problems);
             ValidateMarket(definition, problems);
             ValidateDoors(definition.Level, problems);
+            PositiveAt(problems, "Persistence.AutosaveIntervalSeconds", definition.Persistence.AutosaveIntervalSeconds);
             return problems;
         }
 

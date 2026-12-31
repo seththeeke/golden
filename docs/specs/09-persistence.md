@@ -19,14 +19,13 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 | `UPG-1` | `ItemPurchased` | Trigger |
 | `PLR-3` | `PauseController.Paused` event, `GameText` in `Golden.Runtime.Text` | Save on pause, messages |
 | `HUD-1` | `HudController.ShowMessage(string)` | Messages |
-| `HUD-2` | `IDevCommand`, `DevContext`, `DevCommandCatalog.All` | Save commands |
 
 ## 2. Scope
 
 1. `SAVE-1`: `SaveData`, `SaveJson`, `SaveMapper`, `SaveValidator`, `SaveMigrations`, the v1 fixture.
 2. `SAVE-2`: `ISaveStorage`, `InMemorySaveStorage`, `FileSaveStorage`, `SaveStorageContract`.
 3. `SAVE-3`: `SaveLoader`, `SaveSystem`, `PersistenceConfig`, save events.
-4. `SAVE-4`: loading in `GameRoot`, `SaveLifecycle`, save messages, save developer commands.
+4. `SAVE-4`: loading in `GameRoot`, `SaveLifecycle`, save messages, and the save isolation of rule 3.8. The four save developer commands of section 4.4 join `HUD-2`, which builds the developer panel they live in.
 5. Out of scope: Steam cloud saves (Phase 7), separate speed-run saves (Phase 2).
 
 ## 3. Rules
@@ -109,6 +108,11 @@ Builds saving and loading: a versioned JSON save of the whole `GameState`, exact
 2. `SaveLifecycle` calls `Flush()` in `LateUpdate`; `RequestSave(PAUSE)` on `PauseController.Paused`; `SaveNow(QUIT)` on `PauseController.Exiting`; `SaveNow(FOCUS_LOST)` on `OnApplicationFocus(false)`; `SaveNow(QUIT)` on `OnApplicationQuit`.
 3. On `SaveFailed`, `SaveLifecycle` shows `GameText.SaveFailed` (`Could not save progress.`), at most once per 60 s.
 4. `GameServices` gains the storage; services in `GameRoot` step 1 use `FileSaveStorage`.
+
+### 3.8 Save Isolation
+
+1. With the hair switch off (`docs/specs/04-hair-world.md` rule 3.9) the level has no zones, and a save would reset every pile on the next load with hair on. `GameRoot` then uses a new `InMemorySaveStorage`: the session starts new and nothing is written to disk.
+2. `GameRoot.SaveStorageOverride`, an internal static `Func<ISaveStorage>?`, replaces `FileSaveStorage` when set. A `[SetUpFixture]` in the PlayMode test assembly sets it to a new `InMemorySaveStorage` per session for every PlayMode test and clears it after, so tests never read or overwrite the owner's saves in `Application.persistentDataPath`. `SavePlayTests` set it to one shared storage across a scene reload.
 
 ## 4. Types
 
@@ -275,7 +279,7 @@ public sealed class SaveLifecycle : MonoBehaviour, IGameRootConsumer
 }
 
 // Scripts/DevTools/Commands/SaveCommands.cs, namespace Golden.DevTools.Commands (one class per file)
-// Group "Save": "Save now" (SaveNow(MANUAL)); "Reload" (SaveNow(MANUAL), then reload the active scene);
+// HUD-2 builds these with the developer panel. Group "Save": "Save now" (SaveNow(MANUAL)); "Reload" (SaveNow(MANUAL), then reload the active scene);
 // "Delete save and restart" (Delete(slot), then reload the active scene); "Open saves folder" (EditorUtility.RevealInFinder in the Editor, Application.OpenURL of the folder in a player).
 public sealed class SaveNowCommand : IDevCommand { }
 public sealed class ReloadCommand : IDevCommand { }
@@ -318,7 +322,7 @@ The playground saves to slot `playground` in `Application.persistentDataPath/sav
 | Unit (EditMode) | `SaveSystemTests` | A deposit requests a save and `Flush` writes once; three triggers in one frame write once; autosave at 60 s of ticks and not while paused; `SaveNow` writes and clears pending; a failing storage publishes `SaveFailed` and the next trigger retries; `GameSaved` carries the trigger |
 | Unit (EditMode) | `PersistenceConfigTests` (Config) | Conversion; a missing `persistence` is reported |
 | Functional (PlayMode) | `FileSaveStorageContractTests` | Every `SaveStorageContract` case on `FileSaveStorage` in a temporary directory |
-| Functional (PlayMode) | `SavePlayTests` | Buy the handheld vacuum, reload the scene: balance, loadout, contents and zone amounts match; a garbage main file with a valid backup restores and shows the restored message; garbage in both starts new, shows the reset message, and keeps two quarantined files; pausing writes a save; a save of the full playground state takes under 5 ms, recorded in this spec's progress appendix |
+| Functional (PlayMode) | `SavePlayTests` | Buy the lint roller, reload the scene: balance, loadout, contents and zone amounts match; a garbage main file with a valid backup restores and shows the restored message; garbage in both starts new, shows the reset message, and keeps two quarantined files; pausing writes a save; a save of the full playground state takes under 5 ms, recorded in this spec's progress appendix |
 
 ## 9. Legs
 
@@ -348,12 +352,12 @@ The playground saves to slot `playground` in `Application.persistentDataPath/sav
 
 ### SAVE-4: Saving in the game
 
-1. Requires: SAVE-3, UPG-3, HUD-2.
+1. Requires: SAVE-3, UPG-3.
 2. Build: section 4.4 following rule 3.7; `GameRoot` load; `SaveLifecycle` on `GameRoot`; the four commands in `DevCommandCatalog.All`.
 3. Tests: `SavePlayTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
-5. Playground check: Collect some hair without depositing, buy something, stop Play Mode, press Play again: coins, tools, the bag's contents and every pile are as you left them. F1 > Save > Delete save and restart starts fresh inside the ring.
+5. Playground check: Collect some hair without depositing, buy something, stop Play Mode, press Play again: coins, tools, the bag's contents and every pile are as you left them.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-31, SAVE-1 to SAVE-4: One commit. The Core and Config legs (`SaveData` to `SaveSystem`, `InMemorySaveStorage`, `SaveStorageContract` with 14 cases, `PersistenceConfig`) were written by a parallel agent and unit tested in a dotnet harness; `FileSaveStorage`, `SaveLifecycle`, the `GameRoot` load step, the save isolation of rule 3.8 and the PlayMode tests were written beside it. Beyond rule 3.3 the validator logs `Added starting tool`, `Equipped starting tool` and `Added offer`; a second quarantine of the same file in the same second gets a unique name so no damaged file is overwritten. `PlaygroundBuilder.EnsurePersistence` writes `PlaygroundPersistence.asset`, and `WireConsumers` binds consumers on the `GameRoot` object last, so `SaveLifecycle` binds after the HUD and the pause menu. One save of the full playground state takes 0.033 ms against in-memory storage. The four save developer commands moved to `HUD-2`. PlayMode persistence tests 20 of 20 pass in the Editor; batch verify: EditMode 687 of 687, coverage lowest 100%, PlayMode 444 of 444, build passes.

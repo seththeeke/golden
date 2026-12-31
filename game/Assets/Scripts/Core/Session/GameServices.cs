@@ -6,5 +6,6 @@ namespace Golden.Core.Session
     /// <param name="Clock">The wall clock.</param>
     /// <param name="Random">The random source.</param>
     /// <param name="Log">The game log.</param>
-    public sealed record GameServices(IClock Clock, IRandom Random, IGameLog Log);
+    /// <param name="SaveStorage">Where saves are stored (docs/specs/09-persistence.md rule 3.4).</param>
+    public sealed record GameServices(IClock Clock, IRandom Random, IGameLog Log, ISaveStorage SaveStorage);
 }

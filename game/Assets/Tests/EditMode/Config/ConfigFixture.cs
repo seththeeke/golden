@@ -38,6 +38,9 @@ namespace Golden.Config.Tests
             var economy = Create<EconomyConfig>(created, "PlaygroundEconomy");
             economy.Configure(10, "coins");
             balance.ConfigureEconomy(economy);
+            var persistence = Create<PersistenceConfig>(created, "PlaygroundPersistence");
+            persistence.Configure(60);
+            balance.ConfigurePersistence(persistence);
             balance.ConfigureMarket(PlaygroundOffers(roller, sack, created));
         }
 

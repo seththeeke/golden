@@ -99,6 +99,7 @@ namespace Golden.Config
             var containers = new List<ContainerDefinition>();
             var thresholds = new List<double>();
             EconomyConfig? economy = null;
+            PersistenceConfig? persistence = null;
             var offers = new List<IMarketOffer>();
             if (balance == null)
             {
@@ -170,6 +171,12 @@ namespace Golden.Config
                     problems.Add(new ConfigProblem($"{balance.name}.economy", "is not set"));
                 }
 
+                persistence = balance.Persistence;
+                if (persistence == null)
+                {
+                    problems.Add(new ConfigProblem($"{balance.name}.persistence", "is not set"));
+                }
+
                 foreach (var threshold in balance.ContainerWarningThresholds)
                 {
                     thresholds.Add(Exact.Of(threshold));
@@ -234,7 +241,8 @@ namespace Golden.Config
                 new ContainerRules(thresholds),
                 new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName),
                 new Catalog<CatalogItemId, IMarketOffer>(offers, item => item.Common.Id),
-                balance!.DevMarketPriceCoins);
+                balance!.DevMarketPriceCoins,
+                persistence!.ToDefinition());
         }
     }
 }

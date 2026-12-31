@@ -103,6 +103,7 @@ namespace Golden.Editor
             PlaygroundBuilder.BuildPauseMenu(scene);
             PlaygroundBuilder.BuildAudio(scene);
             PlaygroundBuilder.WirePlayerInstance(scene);
+            PlaygroundBuilder.WireSaveLifecycle(scene);
             PlaygroundBuilder.WireConsumers(scene, ConsumerRoots);
             EnsureInBuildSettings();
             EditorSceneManager.MarkSceneDirty(scene);
