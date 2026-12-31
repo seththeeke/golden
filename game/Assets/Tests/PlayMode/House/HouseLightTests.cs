@@ -10,10 +10,16 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md rule 3.7: the recessed lights of the Great Room and the entry, fixed for the whole game.</summary>
+    /// <summary>
+    /// docs/specs/23-house-graybox.md rules 3.7 and 3.10: the sun, the recessed lights of the Great Room and the entry, and the
+    /// house's bloom, fixed for the whole game.
+    /// </summary>
     public sealed class HouseLightTests
     {
         private const float Tolerance = 0.001f;
+
+        /// <summary>The sun, 50 downlights and the four ring chandeliers' point lights (rule 3.14).</summary>
+        private const int LightCount = 55;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -23,48 +29,98 @@ namespace Golden.Runtime.Tests.House
         [TearDown]
         public void TearDown() => PlayerTestSupport.RestoreTime();
 
-        /// <summary>Rule 3.7: name, position, range and intensity of each downlight.</summary>
-        private static IEnumerable<(string Name, Vector3 Position, float Range, float Intensity)> Downlights()
+        /// <summary>Rules 3.7.1 and 3.10.4: name and position of each downlight.</summary>
+        private static IEnumerable<(string Name, Vector3 Position)> Downlights()
         {
             var index = 1;
             foreach (var z in new[] { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f })
             {
                 foreach (var x in new[] { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f })
                 {
-                    yield return ($"GreatRoomDownlight{index++:00}", new Vector3(x, 6.076f, z), 9f, 10f);
+                    yield return ($"GreatRoomDownlight{index++:00}", new Vector3(x, 6.076f, z));
                 }
             }
 
-            yield return ("EntryDownlight", new Vector3(0f, 6.076f, -10.8204f), 9f, 10f);
+            yield return ("EntryDownlightWest", new Vector3(-1.1f, 6.076f, -10.8204f));
+            yield return ("EntryDownlightEast", new Vector3(1.1f, 6.076f, -10.8204f));
         }
 
         [UnityTest]
-        public IEnumerator EachRecessedLightPointsStraightDownWithItsRangeAndIntensity()
+        public IEnumerator EachRecessedLightPointsStraightDownWithItsAnglesRangeAndIntensity()
         {
             yield return _player.Load("House");
             var expected = Downlights().ToList();
-            Assert.AreEqual(49, expected.Count);
-            foreach (var (name, position, range, intensity) in expected)
+            Assert.AreEqual(50, expected.Count);
+            Assert.IsNull(GameObject.Find("/Lighting/EntryDownlight"), "the single entry downlight is gone");
+            foreach (var (name, position) in expected)
             {
-                var fixture = GameObject.Find("Lighting/" + name);
+                var fixture = GameObject.Find("/Lighting/" + name);
                 Assert.IsNotNull(fixture, $"the house has no Lighting/{name}");
                 Assert.Less(Vector3.Distance(position, fixture.transform.position), Tolerance, $"{name} at {fixture.transform.position}");
                 var light = fixture.GetComponentInChildren<Light>();
                 Assert.IsNotNull(light, $"{name} has no Light");
                 Assert.AreEqual(LightType.Spot, light.type, name);
                 Assert.Less(Vector3.Angle(Vector3.down, light.transform.forward), 0.1f, $"{name} does not point straight down");
-                Assert.AreEqual(range, light.range, Tolerance, $"{name} range");
-                Assert.AreEqual(intensity, light.intensity, Tolerance, $"{name} intensity");
-                Assert.AreEqual(100f, light.spotAngle, Tolerance, $"{name} spot angle");
-                Assert.AreEqual(60f, light.innerSpotAngle, Tolerance, $"{name} inner angle");
+                Assert.AreEqual(10f, light.range, Tolerance, $"{name} range");
+                Assert.AreEqual(6f, light.intensity, Tolerance, $"{name} intensity");
+                Assert.AreEqual(170f, light.spotAngle, Tolerance, $"{name} spot angle");
+                Assert.AreEqual(150f, light.innerSpotAngle, Tolerance, $"{name} inner angle");
                 Assert.AreEqual(LightShadows.None, light.shadows, $"{name} shadows");
 
                 var trim = fixture.transform.Find("Trim");
                 Assert.IsNotNull(trim, $"{name} has no Trim");
                 var renderer = trim.GetComponent<Renderer>();
                 Assert.AreEqual(ShadowCastingMode.Off, renderer.shadowCastingMode, $"{name} trim casts a shadow");
+                Assert.AreEqual("HouseEmissive", renderer.sharedMaterial.name, $"{name} trim material");
                 Assert.IsTrue(renderer.sharedMaterial.IsKeywordEnabled("_EMISSION"), $"{name} trim does not glow");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheTrimsGlowAtHalfAStop()
+        {
+            yield return _player.Load("House");
+            var material = GameObject.Find("/Lighting/GreatRoomDownlight01").transform.Find("Trim").GetComponent<Renderer>().sharedMaterial;
+            var expected = (Color)new Color32(0xFF, 0xE2, 0xB8, 0xFF) * Mathf.Pow(2f, 0.5f);
+            var emission = material.GetColor("_EmissionColor");
+            Assert.AreEqual(expected.r, emission.r, 0.01f, "emission red");
+            Assert.AreEqual(expected.g, emission.g, 0.01f, "emission green");
+            Assert.AreEqual(expected.b, emission.b, 0.01f, "emission blue");
+        }
+
+        [UnityTest]
+        public IEnumerator TheSunStandsLowerAndBrighter()
+        {
+            yield return _player.Load("House");
+            var sun = GameObject.Find("/Lighting/Sun");
+            Assert.IsNotNull(sun, "the house has no Lighting/Sun");
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(24f, 160f, 0f), sun.transform.rotation), 0.1f, $"the sun's rotation {sun.transform.eulerAngles}");
+            var light = sun.GetComponent<Light>();
+            Assert.AreEqual(LightType.Directional, light.type);
+            Assert.AreEqual(2.6f, light.intensity, Tolerance, "the sun's intensity");
+        }
+
+        // The tests assembly has no URP reference, so the Volume and its bloom are read by name.
+        [UnityTest]
+        public IEnumerator TheVolumeUsesTheHouseProfileWithSofterBloom()
+        {
+            yield return _player.Load("House");
+            var volumeObject = GameObject.Find("/Lighting/Volume");
+            Assert.IsNotNull(volumeObject, "the house has no Lighting/Volume");
+            var volume = volumeObject.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "Volume");
+            Assert.IsNotNull(volume, "Lighting/Volume has no Volume component");
+            Assert.AreEqual(true, Member(volume!, "isGlobal"), "the Volume is global");
+            var profile = Member(volume!, "sharedProfile") as Object;
+            Assert.IsNotNull(profile, "the Volume has no profile");
+            Assert.AreEqual("HouseVolume", profile!.name, "the Volume's profile");
+
+            var components = (IEnumerable<object>)Member(profile, "components")!;
+            var bloom = components.FirstOrDefault(c => c.GetType().Name == "Bloom");
+            Assert.IsNotNull(bloom, "the house profile has no Bloom");
+            Assert.AreEqual(true, Member(bloom!, "active"), "bloom is active");
+            Assert.AreEqual(1.4f, (float)Member(Member(bloom!, "threshold")!, "value")!, Tolerance, "bloom threshold");
+            Assert.AreEqual(0.15f, (float)Member(Member(bloom!, "intensity")!, "value")!, Tolerance, "bloom intensity");
+            Assert.IsNotNull(components.FirstOrDefault(c => c.GetType().Name == "Tonemapping"), "the house profile keeps the playground's tonemapping");
         }
 
         [UnityTest]
@@ -72,7 +128,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House");
             var lights = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Light>(true)).ToArray();
-            Assert.AreEqual(50, lights.Length, "expected the sun and 49 downlights");
+            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 50 downlights and 4 ring chandelier lights");
             var before = lights.Select(l => (l.enabled, l.intensity, l.color)).ToList();
 
             yield return PlayerTestSupport.Hold(3f, _ => { });
@@ -84,6 +140,21 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(before[i].intensity, lights[i].intensity, $"{name} intensity");
                 Assert.AreEqual(before[i].color, lights[i].color, $"{name} color");
             }
+        }
+
+        /// <summary>A public property or field of <paramref name="target"/>, read by reflection.</summary>
+        private static object? Member(object target, string name)
+        {
+            var type = target.GetType();
+            var property = type.GetProperty(name);
+            if (property != null)
+            {
+                return property.GetValue(target);
+            }
+
+            var field = type.GetField(name);
+            Assert.IsNotNull(field, $"{type.Name} has no {name}");
+            return field!.GetValue(target);
         }
     }
 }

@@ -28,7 +28,7 @@ namespace Golden.Editor
 
         /// <summary>The roots whose consumers GameRoot binds, in binding order (rule 3.6.4).</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly string[] ConsumerRoots = { "Player", "Hud", "PauseMenu", "Audio" };
+        private static readonly string[] ConsumerRoots = { "Player", "Hud", "Stations", "PantryPanel", "PauseMenu", "Audio" };
 
         private const float Wall = 0.2f;
         private const float Height = 6.096f;
@@ -45,18 +45,6 @@ namespace Golden.Editor
         private const float DoorThickness = 0.08f;
         private const float FrontWindowSill = 3.3528f;
         private const float FrontWindowHead = 5.4864f;
-
-        // Rule 3.4: three 28 ft windows from 10 to 19 ft, 1 ft piers between them and 1 ft returns at the side walls.
-        private const float NorthSill = 3.048f;
-        private const float NorthHead = 5.7912f;
-
-        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly (string Name, float X0, float X1)[] NorthWindows =
-        {
-            ("NorthWindowWest", -13.1064f, -4.572f),
-            ("NorthWindowCenter", -4.2672f, 4.2672f),
-            ("NorthWindowEast", 4.572f, 13.1064f),
-        };
 
         private const float FrameBar = 0.06f;
         private const float FrameDepth = 0.1f;
@@ -86,12 +74,15 @@ namespace Golden.Editor
             BuildGreatRoom(house.transform, grid, wall);
             BuildEntry(house.transform, grid, wall);
             HouseFurniture.Build(scene);
+            HouseLiving.Build(scene);
             HouseTrim.Build(scene);
 
             var lighting = PlaygroundBuilder.BuildSun(scene);
-            BuildLights(lighting.transform);
+            HouseLighting.Build(lighting.transform);
+            HouseDecor.Build(scene);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
+            HouseStations.Build(scene);
             PlaygroundBuilder.BuildHud(scene);
             PlaygroundBuilder.BuildPauseMenu(scene);
             PlaygroundBuilder.BuildAudio(scene);
@@ -103,7 +94,7 @@ namespace Golden.Editor
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The Great Room's floor, ceiling and walls: the south wall open to the entry and the north wall around three windows.</summary>
+        /// <summary>The Great Room's floor, ceiling and walls: the south wall open to the entry, the side walls with their doors, and the north wall with its windows and fireplace.</summary>
         private static void BuildGreatRoom(Transform house, Material grid, Material wall)
         {
             var room = new GameObject("GreatRoom").transform;
@@ -112,26 +103,13 @@ namespace Golden.Editor
             var outerZ = GreatHalfZ + Wall;
             Slab(room, "Floor", -outerX, outerX, -Wall, 0f, -outerZ, outerZ, grid, false);
             Slab(room, "Ceiling", -outerX, outerX, Height, Height + Wall, -outerZ, outerZ, wall, true);
-            Slab(room, "WallWest", -outerX, -GreatHalfX, 0f, Height, -outerZ, outerZ, wall, true);
-            Slab(room, "WallEast", GreatHalfX, outerX, 0f, Height, -outerZ, outerZ, wall, true);
+            HouseSideWalls.Build(room, wall);
 
             // Rule 3.2.2: the south wall is open over the entry's width from floor to ceiling.
             Slab(room, "WallSouthWest", -outerX, -EntryHalfX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
             Slab(room, "WallSouthEast", EntryHalfX, outerX, 0f, Height, -outerZ, -GreatHalfZ, wall, true);
 
-            // Rule 3.4.2: below the sills, above the heads, and the returns and piers between the windows.
-            Slab(room, "WallNorthLower", -outerX, outerX, 0f, NorthSill, GreatHalfZ, outerZ, wall, true);
-            Slab(room, "WallNorthUpper", -outerX, outerX, NorthHead, Height, GreatHalfZ, outerZ, wall, true);
-            var edges = new[] { -outerX }.Concat(NorthWindows.SelectMany(w => new[] { w.X0, w.X1 })).Append(outerX).ToArray();
-            for (var i = 0; i < edges.Length; i += 2)
-            {
-                Slab(room, $"WallNorthPier{(i / 2) + 1}", edges[i], edges[i + 1], NorthSill, NorthHead, GreatHalfZ, outerZ, wall, true);
-            }
-
-            foreach (var (name, x0, x1) in NorthWindows)
-            {
-                Window(room, name, x0, x1, NorthSill, NorthHead, GreatHalfZ + (Wall / 2f), 3);
-            }
+            HouseNorthWall.Build(room, wall);
         }
 
         /// <summary>The entry's floor, ceiling, side walls, and front wall with the closed double doors and the window above them (rules 3.2 and 3.3).</summary>
@@ -208,34 +186,6 @@ namespace Golden.Editor
             }
 
             return material;
-        }
-
-        /// <summary>
-        /// The recessed downlights of rule 3.7: 48 in the Great Room in six rows of eight, south row first and west first, and one in
-        /// the entry. Each is the playground's downlight: a glowing 0.2 m trim disc and a spot light pointing straight down.
-        /// </summary>
-        private static void BuildLights(Transform lighting)
-        {
-            var index = 1;
-            foreach (var z in new[] { -7.62f, -4.572f, -1.524f, 1.524f, 4.572f, 7.62f })
-            {
-                foreach (var x in new[] { -11.7348f, -8.382f, -5.0292f, -1.6764f, 1.6764f, 5.0292f, 8.382f, 11.7348f })
-                {
-                    Downlight(lighting, $"GreatRoomDownlight{index++:00}", new Vector3(x, Height - 0.02f, z), 9f, 10f);
-                }
-            }
-
-            Downlight(lighting, "EntryDownlight", new Vector3(0f, Height - 0.02f, -10.8204f), 9f, 10f);
-        }
-
-        private static void Downlight(Transform lighting, string name, Vector3 position, float range, float intensity)
-        {
-            var fixture = PlaygroundBuilder.Fixture(lighting, name, position);
-            PlaygroundBuilder.Glow(PlaygroundBuilder.Part(PrimitiveType.Cylinder, "Trim", fixture, new Vector3(0f, 0.01f, 0f), new Vector3(0.2f, 0.01f, 0.2f), Placeholder("Emissive")));
-            var spot = PlaygroundBuilder.AddLight(fixture, Vector3.zero, LightType.Spot, range, intensity, LightShadows.None);
-            spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            spot.spotAngle = 100f;
-            spot.innerSpotAngle = 60f;
         }
 
         private static void Bar(Transform parent, string name, Vector3 center, Vector3 size, Material material) =>

@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8: the baseboards and crown molding of rule 3.9.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8: the baseboards and crown molding of rules 3.9 and 3.11.3.</summary>
     public sealed class HouseTrimTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -34,19 +34,37 @@ namespace Golden.Runtime.Tests.House
         // Rule 3.3.1.
         private const float FrontHalfWidth = 1.2192f;
 
+        // Rule 3.4.5: the fireplace base's and the chimney's half widths.
+        private const float FireplaceBaseHalfWidth = 1.8288f;
+        private const float ChimneyHalfWidth = 0.9144f;
+
+        // Rule 3.11: each door's casing reaches 0.4572 + 0.08 m from its center along the wall.
+        private const float CasingHalfWidth = 0.5372f;
+        private const float KitchenZ = -0.8f;
+        private const float WestHallZ = 5.5f;
+        private const float MasterBedroomZ = -2.6f;
+        private const float EastHallZ = 6.1f;
+
         /// <summary>
-        /// Every run of rule 3.9.4: along x (a wall at fixed z) or along z (a wall at fixed x), the wall face, the inward sign and the
-        /// span the run covers. The spans leave gaps only at the opening between the rooms and at the front doorway.
+        /// Every run of rules 3.9.4 and 3.11.3: along x (a wall at fixed z) or along z (a wall at fixed x), the wall face, the inward sign
+        /// and the span the run covers. Baseboards leave gaps at the openings, at each door's casing and at the fireplace base; crowns
+        /// leave gaps at the opening between the rooms and at the chimney, and run over the doors.
         /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly (string Name, TrimKind Kind, string Room, bool AlongX, float Face, float Inward, float From, float To)[] Runs =
         {
-            ("GreatRoomBaseboardWest", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, -GreatHalfZ, GreatHalfZ),
+            ("GreatRoomBaseboardWest1", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, -GreatHalfZ, KitchenZ - CasingHalfWidth),
+            ("GreatRoomBaseboardWest2", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, KitchenZ + CasingHalfWidth, WestHallZ - CasingHalfWidth),
+            ("GreatRoomBaseboardWest3", TrimKind.BASEBOARD, GreatRoom, false, -GreatHalfX, 1f, WestHallZ + CasingHalfWidth, GreatHalfZ),
             ("GreatRoomCrownWest", TrimKind.CROWN, GreatRoom, false, -GreatHalfX, 1f, -GreatHalfZ, GreatHalfZ),
-            ("GreatRoomBaseboardEast", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, -GreatHalfZ, GreatHalfZ),
+            ("GreatRoomBaseboardEast1", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, -GreatHalfZ, MasterBedroomZ - CasingHalfWidth),
+            ("GreatRoomBaseboardEast2", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, MasterBedroomZ + CasingHalfWidth, EastHallZ - CasingHalfWidth),
+            ("GreatRoomBaseboardEast3", TrimKind.BASEBOARD, GreatRoom, false, GreatHalfX, -1f, EastHallZ + CasingHalfWidth, GreatHalfZ),
             ("GreatRoomCrownEast", TrimKind.CROWN, GreatRoom, false, GreatHalfX, -1f, -GreatHalfZ, GreatHalfZ),
-            ("GreatRoomBaseboardNorth", TrimKind.BASEBOARD, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, GreatHalfX),
-            ("GreatRoomCrownNorth", TrimKind.CROWN, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, GreatHalfX),
+            ("GreatRoomBaseboardNorth1", TrimKind.BASEBOARD, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, -FireplaceBaseHalfWidth),
+            ("GreatRoomBaseboardNorth2", TrimKind.BASEBOARD, GreatRoom, true, GreatHalfZ, -1f, FireplaceBaseHalfWidth, GreatHalfX),
+            ("GreatRoomCrownNorth1", TrimKind.CROWN, GreatRoom, true, GreatHalfZ, -1f, -GreatHalfX, -ChimneyHalfWidth),
+            ("GreatRoomCrownNorth2", TrimKind.CROWN, GreatRoom, true, GreatHalfZ, -1f, ChimneyHalfWidth, GreatHalfX),
             ("GreatRoomBaseboardSouth1", TrimKind.BASEBOARD, GreatRoom, true, -GreatHalfZ, 1f, -GreatHalfX, -EntryHalfX),
             ("GreatRoomCrownSouth1", TrimKind.CROWN, GreatRoom, true, -GreatHalfZ, 1f, -GreatHalfX, -EntryHalfX),
             ("GreatRoomBaseboardSouth2", TrimKind.BASEBOARD, GreatRoom, true, -GreatHalfZ, 1f, EntryHalfX, GreatHalfX),
@@ -142,7 +160,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load(Scene);
             var open = 0f;
-            yield return WalkNorth(new Vector3(0f, 0f, -6f), d => open = d);
+            yield return WalkNorth(new Vector3(9f, 0f, -6f), d => open = d);
             var alongWall = 0f;
             yield return WalkNorth(new Vector3(-13f, 0f, -6f), d => alongWall = d);
 
@@ -166,7 +184,7 @@ namespace Golden.Runtime.Tests.House
 
         private static Renderer Run(string name)
         {
-            var run = GameObject.Find($"Trim/{name}");
+            var run = GameObject.Find($"/Trim/{name}");
             Assert.IsNotNull(run, $"Trim/{name} is missing");
             var renderer = run.GetComponent<Renderer>();
             Assert.IsNotNull(renderer, $"{name} has no renderer");

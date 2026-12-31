@@ -1,0 +1,126 @@
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Golden.Editor
+{
+    /// <summary>
+    /// Builds the Great Room's west and east walls around the four closed door placeholders (docs/specs/23-house-graybox.md rule 3.11).
+    /// Each wall is full-height slabs between the openings and a header above each one; each door is a fixed leaf centered in the wall
+    /// with a collider, a collider-less pull on the room side, and a collider-less three-bar casing proud of the wall's room face.
+    /// </summary>
+    internal static class HouseSideWalls
+    {
+        private const string DoorPath = PlaygroundBuilder.ArtFolder + "/Door.mat";
+        private const string FramePath = PlaygroundBuilder.ArtFolder + "/Frame.mat";
+
+        private const float Wall = 0.2f;
+        private const float Height = 6.096f;
+
+        // Rule 3.2: the Great Room's interior half sizes.
+        private const float GreatHalfX = 13.4112f;
+        private const float GreatHalfZ = 9.144f;
+
+        // Rule 3.11.2: a 3 by 8 ft opening, a 0.05 m leaf, and 0.08 m casing bars 0.02 m proud of the room face.
+        internal const float OpeningHalfWidth = 0.4572f;
+        internal const float OpeningHeight = 2.4384f;
+        internal const float CasingWidth = 0.08f;
+        private const float LeafThickness = 0.05f;
+        private const float CasingDepth = 0.02f;
+
+        // The pull matches the front doors' (rule 3.3.2): 0.03 by 0.45 by 0.03 m, centered at y 1.1, 0.12 m from the leaf's edge.
+        private const float PullThickness = 0.03f;
+        private const float PullLength = 0.45f;
+        private const float PullHeight = 1.1f;
+        private const float PullInset = 0.12f;
+
+        /// <summary>Half the width along the wall from a door's center to its casing's outer edge.</summary>
+        internal const float CasingHalfWidth = OpeningHalfWidth + CasingWidth;
+
+        /// <summary>Rule 3.11.1: each door's name, its wall (-1 west, +1 east) and its center along z.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        internal static readonly (string Name, float Side, float Z)[] Doors =
+        {
+            ("DoorKitchen", -1f, -0.8f),
+            ("DoorWestHall", -1f, 5.5f),
+            ("DoorMasterBedroom", 1f, -2.6f),
+            ("DoorEastHall", 1f, 6.1f),
+        };
+
+        /// <summary>Builds <c>WallWest1..</c>, <c>WallEast1..</c>, their headers and the four doors under <paramref name="greatRoom"/>.</summary>
+        internal static void Build(Transform greatRoom, Material wall)
+        {
+            var door = Load(DoorPath);
+            var frame = Load(FramePath);
+            BuildWall(greatRoom, "WallWest", -1f, wall, door, frame);
+            BuildWall(greatRoom, "WallEast", 1f, wall, door, frame);
+        }
+
+        /// <summary>One side wall: full-height pieces between its openings, a header above each, and each opening's door.</summary>
+        private static void BuildWall(Transform room, string name, float side, Material wall, Material door, Material frame)
+        {
+            var (x0, x1) = side < 0f ? (-GreatHalfX - Wall, -GreatHalfX) : (GreatHalfX, GreatHalfX + Wall);
+            var outerZ = GreatHalfZ + Wall;
+            var doors = Doors.Where(d => d.Side * side > 0f).OrderBy(d => d.Z).ToArray();
+            var from = -outerZ;
+            for (var i = 0; i < doors.Length; i++)
+            {
+                var z = doors[i].Z;
+                Slab(room, $"{name}{i + 1}", x0, x1, 0f, Height, from, z - OpeningHalfWidth, wall);
+                Slab(room, $"{name}Header{i + 1}", x0, x1, OpeningHeight, Height, z - OpeningHalfWidth, z + OpeningHalfWidth, wall);
+                from = z + OpeningHalfWidth;
+            }
+
+            Slab(room, $"{name}{doors.Length + 1}", x0, x1, 0f, Height, from, outerZ, wall);
+            foreach (var (doorName, _, z) in doors)
+            {
+                BuildDoor(room, doorName, new Vector3((x0 + x1) / 2f, 0f, z), -side, door, frame);
+            }
+        }
+
+        /// <summary>
+        /// A door placeholder at the wall's center plane: <c>Leaf</c> with a collider, <c>Pull</c> on the room side 0.12 m from the leaf's
+        /// north edge, and <c>CasingSouth</c>, <c>CasingNorth</c> and <c>CasingHead</c> around the opening on the room face.
+        /// <paramref name="inward"/> is +1 when the room lies toward +x.
+        /// </summary>
+        private static void BuildDoor(Transform room, string name, Vector3 position, float inward, Material door, Material frame)
+        {
+            var root = new GameObject(name) { layer = PlaygroundBuilder.EnvironmentLayer };
+            root.transform.SetParent(room, false);
+            root.transform.localPosition = position;
+
+            var leaf = PlaygroundBuilder.Box(root.transform, "Leaf", new Vector3(0f, OpeningHeight / 2f, 0f), new Vector3(LeafThickness, OpeningHeight, OpeningHalfWidth * 2f), door);
+            PlaygroundBuilder.Shell(leaf);
+
+            var pullX = inward * ((LeafThickness / 2f) + (PullThickness / 2f));
+            var pullSize = new Vector3(PullThickness, PullLength, PullThickness);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "Pull", root.transform, new Vector3(pullX, PullHeight, OpeningHalfWidth - PullInset), pullSize, frame);
+
+            var casingX = inward * ((Wall / 2f) + (CasingDepth / 2f));
+            var sideZ = OpeningHalfWidth + (CasingWidth / 2f);
+            var sideSize = new Vector3(CasingDepth, OpeningHeight, CasingWidth);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingSouth", root.transform, new Vector3(casingX, OpeningHeight / 2f, -sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingNorth", root.transform, new Vector3(casingX, OpeningHeight / 2f, sideZ), sideSize, frame);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "CasingHead", root.transform, new Vector3(casingX, OpeningHeight + (CasingWidth / 2f), 0f), new Vector3(CasingDepth, CasingWidth, CasingHalfWidth * 2f), frame);
+        }
+
+        private static Material Load(string path)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                throw new System.InvalidOperationException($"{path} is missing; rebuild the playground first.");
+            }
+
+            return material;
+        }
+
+        /// <summary>A wall box spanning the given bounds, with a collider, casting shadows.</summary>
+        private static void Slab(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1, Material material)
+        {
+            var center = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f);
+            var size = new Vector3(x1 - x0, y1 - y0, z1 - z0);
+            PlaygroundBuilder.Shell(PlaygroundBuilder.Box(parent, name, center, size, material));
+        }
+    }
+}

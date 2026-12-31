@@ -60,7 +60,8 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator EachPieceStandsWhereRule38PutsItWithOneColliderOfItsSize()
         {
             yield return _player.Load(Scene);
-            Assert.AreEqual(Pieces().Length, GameObject.Find("Furniture").transform.childCount, "pieces under Furniture");
+            var entryPieces = GameObject.Find("Furniture").GetComponentsInChildren<FurnitureAuthoring>().Count(f => f.name.StartsWith("Entry", System.StringComparison.Ordinal));
+            Assert.AreEqual(Pieces().Length, entryPieces, "entry pieces under Furniture");
             foreach (var (name, kind, position, size, _) in Pieces())
             {
                 var piece = Piece(name);

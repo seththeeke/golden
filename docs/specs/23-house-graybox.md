@@ -2,7 +2,7 @@
 
 Status: Approved, 2026-12-30.
 
-Builds the production house, room by room, as primitive geometry that functions in play before any Blender model is layered on. The house is its own scene, `House.unity`, with its own level and balance assets, the same player, HUD, pause menu and audio as the playground, and no new gameplay code. The floor plan is `docs/level-design.excalidraw`, with the top of the drawing north. The house is built like a real house: the shell first, then each component. A tall entry opens north, with no wall between, into the Great Room, an 88 by 60 ft room. Both have 20 ft ceilings. Three wide windows fill the upper half of the Great Room's north wall, and recessed lights fill both ceilings. The entry's front is a pair of grand closed double doors under a window. The entry holds a bench with shoes under it and a coat rack on the wall above it, low-fidelity pieces that Blender models replace. Baseboards and crown molding run around every wall. The house has no hair, no garbage bin, no pantry and no doors to other rooms yet.
+Builds the production house, room by room, as primitive geometry that functions in play before any Blender model is layered on. The house is its own scene, `House.unity`, with its own level and balance assets, the same player, HUD, pause menu and audio as the playground, and no new gameplay code. The floor plan is `docs/level-design.excalidraw`, with the top of the drawing north. The house is built like a real house: the shell first, then each component. A tall entry opens north, with no wall between, into the Great Room, an 88 by 60 ft room. Both have 20 ft ceilings. Three wide windows fill the upper half of the Great Room's north wall, and recessed lights fill both ceilings. The entry's front is a pair of grand closed double doors under a window. The entry holds a bench with shoes under it and a coat rack on the wall above it, low-fidelity pieces that Blender models replace. Baseboards and crown molding run around every wall. A stone fireplace with a chimney to the ceiling fills the north wall's center, between tall windows above and lower windows below on each side. A living room on a carpet faces the fireplace: three couches in a U with lamp end tables at its corners, a square coffee table and a long table with stools behind. Four placeholder doors lead off the Great Room, the pantry and the deposit bin stand in its south-west corner, and a placeholder dog greets the player past the entry. Pictures, a painting, a mirror and chandeliers dress the walls and ceilings. The house has no hair yet.
 
 ## 1. Dependencies
 
@@ -27,7 +27,10 @@ Builds the production house, room by room, as primitive geometry that functions 
 3. `HOUSE-3`: the shell of rules 3.2 to 3.4 as revised on 2026-12-30: the 88 by 60 ft Great Room, the 20 ft entry open to it, the grand front doors with the window above them, and the three north windows; the lights of rule 3.7 for the larger rooms.
 4. `HOUSE-4`: the entry's bench, shoes and coat rack (rule 3.8).
 5. `HOUSE-5`: baseboards and crown molding (rule 3.9).
-6. Out of scope: hair zones, the garbage bin and the pantry, doors to other rooms, the other rooms of the drawing, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
+6. `HOUSE-6`: rules 3.4 and 3.10 to 3.12 as revised on 2026-12-31: the fireplace, the lower windows, the four door placeholders, the pantry and deposit bin, the stronger sunlight and the softer recessed lights.
+7. `HOUSE-7`: the living room furniture (rule 3.13).
+8. `HOUSE-8`: the dressing (rule 3.14).
+9. Out of scope: hair zones, working doors to other rooms, the other rooms of the drawing, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
 
 ## 3. Rules
 
@@ -58,12 +61,18 @@ Builds the production house, room by room, as primitive geometry that functions 
 4. `FrontWindow` sits above the doors, 8 ft wide (x -1.2192 to 1.2192), from 11 ft (3.3528 m) to 18 ft (5.4864 m). Its glass is `Glass.mat`, 0.02 m thick at the wall's center plane, with no collider and no shadow. Its frame is `Frame.mat`, 0.06 m bars 0.1 m deep: a sill, a head, two jambs and one center mullion, casting shadows, with no collider.
 5. The front wall is built as `FrontWallWest` and `FrontWallEast` beside the door and window, full height; `FrontWallMiddle` between the door head and the window sill; and `FrontWallTop` above the window.
 
-### 3.4 The North Windows
+### 3.4 The North Wall: Windows and Fireplace
 
-1. Three windows, `NorthWindowWest`, `NorthWindowCenter` and `NorthWindowEast`, span the Great Room's north wall in its upper half: each 28 ft wide (8.5344 m), from a sill at 10 ft (3.048 m) to a head at 19 ft (5.7912 m), separated by 1 ft (0.3048 m) piers and set 1 ft from each side wall. Their x ranges are -13.1064 to -4.572, -4.2672 to 4.2672, and 4.572 to 13.1064.
-2. The north wall is built as `WallNorthLower` below the sills across the full wall, `WallNorthUpper` above the heads, and `WallNorthPier1` to `WallNorthPier4` from west to east: the two end returns and the two piers between the windows.
+1. Two high windows, `NorthWindowWest` and `NorthWindowEast`, sit in the north wall's upper half: each 28 ft wide (8.5344 m), from a sill at 10 ft (3.048 m) to a head at 19 ft (5.7912 m), at x -13.1064 to -4.572 and 4.572 to 13.1064.
+2. Two low windows, `NorthLowWindowWest` and `NorthLowWindowEast`, sit directly below them at the same x ranges, from a sill at 2 ft (0.6096 m) to a head at 8 ft (2.4384 m).
 3. Each window's glass is `Glass.mat`, 0.02 m thick at the wall's center plane, with no collider and no shadow. Each frame is `Frame.mat`, 0.06 m bars 0.1 m deep: a sill, a head, two jambs and three mullions dividing the window into four equal panes, casting shadows, with no collider.
-4. The windows look north to the sun in the north-west, so sunlight enters through them and falls across the Great Room's floor.
+4. The north wall is built as `WallNorthBase` below the low sills, `WallNorthBand` between the low heads and the high sills, `WallNorthUpper` above the high heads, and on each side a return between the side wall and the windows (`WallNorthReturnWest`, `WallNorthReturnEast`) from 0.6096 to 5.7912 m; between the windows the wall is solid from x -4.572 to 4.572 (`WallNorthCenter`) from 0.6096 to 5.7912 m.
+5. The fireplace stands against the wall's center, under `GreatRoom/Fireplace`, in `Stone.mat` (`#9E9A94`), with colliders on layer `Environment`:
+   1. The base, 12 ft wide (x -1.8288 to 1.8288) and 8 ft high (2.4384 m), protrudes 2 ft (to z 8.5344). It is built as `BaseWest` and `BaseEast` beside a 5 by 3.5 ft firebox opening (x -0.762 to 0.762, up to 1.0668 m) and `BaseLintel` above it. The firebox's back and floor, `Firebox`, are `Soot.mat` (`#1E1A18`), 0.4 m behind the base's face.
+   2. `Mantel`, a shelf 13 ft wide (x -1.9812 to 1.9812), 0.0762 m thick and 0.7 m deep from the wall, sits on top of the base.
+   3. `Chimney`, 6 ft wide (x -0.9144 to 0.9144), rises from the base's top to the ceiling and protrudes 16 in (to z 8.7376).
+   4. `Hearth`, a landing of `Tile.mat` (`#BFB8AE`) 14 ft wide (x -2.1336 to 2.1336) and 4 ft deep (z 7.3152 to 8.5344), 0.02 m thick on the floor, with no collider, lies in front of the base.
+6. Sunlight enters through all four windows and falls across the Great Room's floor.
 
 ### 3.5 Daylight and Spawn
 
@@ -80,8 +89,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 ### 3.7 Recessed Lights
 
 1. The Great Room has 48 recessed downlights, `GreatRoomDownlight01` to `GreatRoomDownlight48`, in six rows of eight: rows at z -7.62, -4.572, -1.524, 1.524, 4.572 and 7.62 (south row first), columns at x -11.7348, -8.382, -5.0292, -1.6764, 1.6764, 5.0292, 8.382 and 11.7348 (west first), each 0.02 m below the ceiling at y 6.076.
-2. The entry has one, `EntryDownlight`, at (0, 6.076, -10.8204).
-3. Each is the playground's downlight: a 0.2 m `Emissive.mat` trim disc that casts no shadow and a child spot light pointing straight down, warm white `#FFD9A8`, realtime, no shadows, spot angle 100, inner angle 60, range 9 and intensity 10.
+2. The entry's downlights are those of rule 3.10.4.
+3. Each is the playground's downlight: a 0.2 m `Emissive.mat` trim disc that casts no shadow and a child spot light pointing straight down, warm white `#FFD9A8`, realtime, no shadows, with the angles, range, intensity and trim of rule 3.10.2.
 4. No component switches, dims or animates a light (`docs/specs/15-lighting.md` rule 3.3.2).
 
 ### 3.8 Entry Furniture
@@ -104,15 +113,68 @@ Builds the production house, room by room, as primitive geometry that functions 
 1. Every wall of the house has a baseboard along the floor and crown molding along the ceiling, on the room side, in `Frame.mat`, with no collider, so they never block the player or the focus ray. They cast shadows.
 2. A baseboard is a box 0.1334 m high (5.25 in) and 0.019 m deep (0.75 in) against the wall.
 3. Crown molding is a wedge whose cross-section is a right triangle with a 0.1 m leg down the wall and a 0.1 m leg along the ceiling; its hypotenuse faces the room. It is one mesh, `Assets/Art/Generated/House/Crown.asset`, 1 m long along local x, scaled along x to each run's length.
-4. Runs are straight and stop at openings: the baseboard stops at the front doorway and at the opening between the entry and the Great Room; the crown runs the full length of each wall above the windows and the front door, and stops at the opening between the rooms. Runs meet square at inside corners and end square at the outside corners where the entry's side walls meet the Great Room's south wall.
+4. Runs are straight and stop at openings: the baseboard stops at the front doorway and at the opening between the entry and the Great Room; the crown runs the full length of each wall above the windows, doors and the front door, and stops at the opening between the rooms and at the chimney; the baseboard also stops at the fireplace base. Runs meet square at inside corners and end square at the outside corners where the entry's side walls meet the Great Room's south wall.
 5. Each run is a child of the root `Trim`, named `<Room>Baseboard<Wall>` or `<Room>Crown<Wall>` with a numbered suffix when a wall has more than one run (for example `GreatRoomBaseboardSouth1`), and holds `TrimAuthoring` with its kind and room id.
+
+### 3.10 Daylight, Recessed Lights and Bloom
+
+1. The house's sun is the playground's sun turned lower and toward the room: rotation (24, 160, 0), intensity 2.6, so light through the high windows reaches the room's middle.
+2. The recessed lights spread wider and softer: every downlight's spot angle is 170 and inner angle 150, range 10 and intensity 6, so each lights the top of the walls with no bright scallops. Their trims use `HouseEmissive.mat`, emission `#FFE2B8` at HDR intensity 0.5 (the color times 2^0.5).
+3. The house's global volume uses `Assets/Config/House/HouseVolume.asset`, a copy of the playground's profile with bloom threshold 1.4 and intensity 0.15.
+5. The house's trilight ambient is brighter than the playground's, sky `#9AA0A8`, equator `#8A8276`, ground `#4A4238`, standing in for the light a real room bounces onto its ceiling and upper walls.
+4. The entry has two downlights, `EntryDownlightWest` and `EntryDownlightEast`, at (-1.1, 6.076, -10.8204) and (1.1, 6.076, -10.8204), on each side of the chandelier (rule 3.14).
+
+### 3.11 Door Placeholders
+
+1. Four closed door placeholders stand in the Great Room's side walls where the floor plan's doors are: `DoorKitchen` (west wall, z -0.8), `DoorWestHall` (west wall, z 5.5), `DoorMasterBedroom` (east wall, z -2.6) and `DoorEastHall` (east wall, z 6.1).
+2. Each is a 3 by 8 ft opening (0.9144 m wide along z, 2.4384 m high) through its wall, filled by a fixed leaf 0.05 m thick in `Door.mat` centered in the wall, with a pull in `Frame.mat` on the room side, and a casing of three 0.08 m `Frame.mat` bars (two sides and a head) 0.02 m proud of the wall's room face, without colliders. The leaf blocks the player and the focus ray. None is a `DoorStation`.
+3. Baseboards stop at each opening; crown molding runs over it.
+
+### 3.12 Pantry and Deposit Bin
+
+1. `Stations` holds the playground's `GarbageBin.prefab` and `Pantry.prefab`, unchanged, with the pantry's `PantryPanel`, wired as in the playground. The bin stands at (-8.03, 0, -7.62) and the pantry at (-10.18, 0, -7.66), the floor plan's diamond and ellipse, both facing north into the room.
+2. The house's balance profile is the playground's, so the pantry's items, prices and bin payouts are the playground's.
+
+### 3.13 Living Room Furniture
+
+1. The living room faces the fireplace under the root `Furniture`, each piece furniture of rule 3.8.1, with its own prefab:
+
+| Kind | Prefab | Size (x, y, z) | Material |
+|---|---|---|---|
+| `COUCH` | `Couch` (the playground's) | 2.2 by 0.9 by 0.9 m | `Fabric.mat` |
+| `END_TABLE` | `EndTable` | 0.6 by 0.55 by 0.6 m | `Wood.mat` |
+| `LAMP` | `Lamp` | 0.3 by 0.65 by 0.3 m: a base, a stem and a shade | `Frame.mat` base and stem, `LampShade.mat` (`#E8DCC0`) shade |
+| `COFFEE_TABLE` | `SquareCoffeeTable` | 1.0668 by 0.425 by 1.0668 m (3.5 ft square) | `Wood.mat` |
+| `LONG_TABLE` | `LongTable` | 2.2 by 0.9144 by 0.4 m (counter height) | `DarkWood.mat` |
+| `STOOL` | `Stool` | 0.35 by 0.6604 by 0.35 m (26 in seat) | `DarkWood.mat` |
+
+2. The couches form a U open to the fireplace: `CouchSouth` at (0, 0, -0.6) facing north; `CouchWest` at (-1.55, 0, 0.95) facing east; `CouchEast` at (1.55, 0, 0.95) facing west.
+3. `EndTableWest` and `EndTableEast` stand in the U's two corners at (-1.55, 0, -0.6) and (1.55, 0, -0.6), each with a lamp (`LampWest`, `LampEast`) centered on its top.
+4. `CoffeeTable` stands in the U's middle at (0, 0, 0.95).
+5. `LongTable` stands directly behind `CouchSouth`, its length matching the couch's, at (0, 0, -1.3); `Stool1` to `Stool3` stand on its south side at x -0.7, 0 and 0.7, z -1.75.
+6. Every piece stands on the carpet (rule 3.14).
+
+### 3.14 Dressing
+
+1. Each dressing piece is a root under `Decor`, named as below, holding `DecorAuthoring` with its kind and room id, built of primitives so a Blender model replaces it kind by kind. Floor-standing pieces (the fireplace tools and the dog) hold one `BoxCollider` on layer `Environment` around their parts; the others hold no collider. Parts have no colliders and cast shadows.
+2. `Carpet` (`CARPET`): 20 by 16 ft (6.096 by 4.8768 m) and 0.015 m thick, centered at (0, 0, 0.5), in `Carpet.mat` (`#7A5C4A`).
+3. `FireplacePainting` (`PAINTING`): 4.5 by 3.5 ft (1.3716 by 1.0668 m) and 0.05 m deep, on the chimney's face centered at y 4.2672 (14 ft), with a 0.06 m `Frame.mat` border and a `Canvas.mat` (`#6E8B74`) face.
+4. `EntryMirror` (`MIRROR`): 2 by 5.5 ft (0.6096 by 1.6764 m), its bottom 0.15 m above the floor, on the entry's east wall opposite the bench, centered at z -10.8204, a `Mirror.mat` (`#C9D3D8`, smoothness 0.95, metallic 1) face in a 0.05 m `Frame.mat` border, 0.04 m deep.
+5. `EntryChandelier` (`CHANDELIER`): hangs from the entry ceiling's center (0, 6.096, -10.8204) on a 1.2 m rod; two tiers of rings (0.9 and 0.6 m across) with eight arms, in `Frame.mat`, with no light and no emission.
+6. `RingChandelier1` to `RingChandelier4` (`RING_CHANDELIER`): at x -6.7056 and 6.7056, z -3.048 and 3.048 (south-west first, then south-east, north-west, north-east), each a 1.2 m ring in `Frame.mat` hung 2.4 m below the ceiling by three cables, carrying 12 `HouseEmissive.mat` bulbs and one point light at the ring's center: warm white, range 8, intensity 3, no shadows.
+7. `FireplaceTools` (`FIREPLACE_TOOLS`): a stand 0.3 by 0.8 by 0.3 m on the floor east of the base at (2.25, 0, 8.3), with a base plate, a post, a top bar and three hanging tools, in `Frame.mat`.
+8. `Dog` (`DOG`): a placeholder dog of boxes (body, head, snout, ears, four legs, tail), about 0.9 m long and 0.65 m high, in `DogCoat.mat` (`#C8914A`), standing past the entry on the left at (-2.8, 0, -8.2), facing south-east toward the player coming in.
+9. Pictures (`PICTURE`), `Picture<Wall><n>`: framed rectangles 0.03 m deep in a 0.05 m `Frame.mat` border with a `Canvas.mat` face, centered 1.6 m above the floor (5.25 ft), hung where the walls are bare: on the Great Room's west and east walls between and beside the doors, and on its south wall on each side of the entry opening, at least 0.3 m from any door casing, window or wall end. The progress appendix lists each one's position and size.
 
 ## 4. Types
 
 `Golden.Runtime` gains the trim identity and three furniture kinds; neither changes any rule:
 
 ```csharp
-// Scripts/Runtime/Furniture/FurnitureKind.cs: appends BENCH, SHOE, COAT_RACK after DRESSER.
+// Scripts/Runtime/Furniture/FurnitureKind.cs: appends BENCH, SHOE, COAT_RACK after DRESSER, then END_TABLE, LAMP, LONG_TABLE, STOOL.
+
+// Scripts/Runtime/Architecture/DecorKind.cs: CARPET, PAINTING, PICTURE, MIRROR, CHANDELIER, RING_CHANDELIER, FIREPLACE_TOOLS, DOG.
+// Scripts/Runtime/Architecture/DecorAuthoring.cs: Kind, RoomId and internal Configure(DecorKind, string), as TrimAuthoring.
 
 // Scripts/Runtime/Architecture/TrimKind.cs
 namespace Golden.Runtime.Architecture
@@ -157,6 +219,18 @@ namespace Golden.Editor
         internal static void Build(Scene scene);
     }
 
+    // Scripts/Editor/HouseLiving.cs: writes rule 3.13's prefabs and places the living room under the root Furniture, after HouseFurniture.
+    internal static class HouseLiving
+    {
+        internal static void Build(Scene scene);
+    }
+
+    // Scripts/Editor/HouseDecor.cs: builds rule 3.14's pieces under the root Decor, and the ring chandeliers' lights.
+    internal static class HouseDecor
+    {
+        internal static void Build(Scene scene);
+    }
+
     // Scripts/Editor/HouseTrim.cs: builds rule 3.9's runs under the root Trim.
     internal static class HouseTrim
     {
@@ -190,6 +264,9 @@ None new. The house scene holds:
 | `GameRoot` | `GameRoot` (`level` `HouseLevel`, `consumers` per rule 3.6.4, no registries) and `ConfigErrorScreen` (`panelSettings` `GoldenPanelSettings`) |
 | `Player` | A `Player.prefab` instance at the spawn of rule 3.5.2 |
 | `House` | `Entry` and `GreatRoom`, each holding its floor, walls and ceiling; `GreatRoom/NorthWindowWest`, `NorthWindowCenter` and `NorthWindowEast` and `Entry/FrontWindow`, each holding its glass and frame; `Entry/FrontDoorWest` and `Entry/FrontDoorEast` |
+| `Stations` | `GarbageBin`, `Pantry` (rule 3.12) |
+| `PantryPanel` | The pantry's UIDocument and `PantryPanel` |
+| `Decor` | Rule 3.14's pieces |
 | `Furniture` | `EntryBench`, `EntryShoe1` to `EntryShoe4`, `EntryCoatRack` |
 | `Trim` | The baseboard and crown runs of rule 3.9 |
 | `Lighting` | `Sun`, `Volume`, the downlights of rule 3.7 |
@@ -206,8 +283,13 @@ None. The playground does not change; the house is a second consumer of the same
 | Tier | Class | Cases |
 |---|---|---|
 | Functional (PlayMode) | `HouseShellTests` | The house scene starts a session for level `house` with rooms `house-entry` and `house-great-room`, no zones and no doors, with no configuration error, and the scene holds no garbage bin or pantry; the player spawns at (0, 0, -11.7) facing north; rays from each room's center meet its walls at the interior bounds of rule 3.2 and its ceiling at 6.096 m; a ray north from the entry at y 4 crosses into the Great Room with nothing between; holding W from the spawn for 3 s carries the player into the Great Room; holding S from the spawn leaves the player in front of the closed front doors; walking into each Great Room wall leaves the player inside the interior bounds; a ray along the sun's reverse direction through each north window's center reaches the sky, and rays the same way through each pier's center and through a point below the sill hit the wall; a ray from the entry toward the front window's center reaches the sky |
-| Functional (PlayMode) | `HouseLightTests` | The 48 Great Room downlights and the entry downlight exist at the positions of rule 3.7, as spot lights pointing straight down with range 9, intensity 10 and no shadows, and their trims glow; every light's enabled state, intensity and color are unchanged after 3 s of play |
+| Functional (PlayMode) | `HouseLightTests` | The 48 Great Room downlights and the two entry downlights exist at the positions of rules 3.7 and 3.10, as spot lights pointing straight down with the angles, range and intensity of rule 3.10.2 and no shadows, and their trims glow; the sun and the volume's bloom hold rule 3.10's values; every light's enabled state, intensity and color are unchanged after 3 s of play |
 | Functional (PlayMode) | `HouseFurnitureTests` | `EntryBench`, the four shoes and `EntryCoatRack` exist at the positions of rule 3.8, each with `FurnitureAuthoring` of its kind and label, one `BoxCollider` on layer `Environment` of its size, and no collider on its parts; each is an instance of its own prefab; the player walking west into the bench stops at its front |
+| Functional (PlayMode) | `HouseFireplaceTests` | The fireplace's parts hold rule 3.4.5's bounds with colliders on `Environment`; a ray north into the firebox opening reaches the firebox; the hearth lies on the floor with no collider; the chimney reaches the ceiling; sunlight passes each of the four windows and stops at the center wall |
+| Functional (PlayMode) | `HouseDoorTests` | The four door placeholders stand in their walls at rule 3.11's positions, each leaf blocks the focus ray and the player, and the casings and pulls hold no collider |
+| Functional (PlayMode) | `HouseStationTests` | The garbage bin and the pantry stand at rule 3.12's positions facing north with their station components, the pantry's panel exists, and focusing the bin shows its prompt |
+| Functional (PlayMode) | `HouseLivingTests` | Every piece of rule 3.13 exists at its position and facing with `FurnitureAuthoring` of its kind and its root name as label, one `BoxCollider` of its size on layer `Environment`, and collider-less parts; each lamp's collider rests on its end table's top; the player walking north from the entry stops at the stools |
+| Functional (PlayMode) | `HouseDecorTests`, `HouseHangingTests` | Every piece of rule 3.14 exists at its position with `DecorAuthoring` of its kind and room; only the fireplace tools and the dog hold a collider; the four ring chandeliers each hold one point light of range 8 and intensity 3 with no shadows, and the entry chandelier none; the painting lies on the chimney's face; every picture lies on a wall face clear of doors and windows; the player walking into the dog stops |
 | Functional (PlayMode) | `HouseTrimTests` | Every wall has a baseboard and a crown run on its room side, with no gap longer than the openings of rule 3.9.4; every run holds `TrimAuthoring` of its kind and room and has no collider; baseboards are 0.1334 m high and 0.019 m deep with their bottoms at y 0; crown runs touch the ceiling; the player walking along the Great Room's west wall for 3 s is not slowed by the baseboard |
 
 ## 9. Legs
@@ -252,8 +334,46 @@ None. The playground does not change; the house is a second consumer of the same
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: In `House.unity`, a baseboard runs along the floor of every wall and crown molding along every ceiling edge; walking along a wall never catches on the trim.
 
+### HOUSE-6: Fireplace, lower windows, doors, stations and light
+
+1. Requires: HOUSE-5.
+2. Build: rules 3.4, 3.10, 3.11 and 3.12; `Stone.mat`, `Soot.mat`, `Tile.mat`, `HouseEmissive.mat`, `HouseVolume.asset`; trim runs broken at the doors and around the fireplace base.
+3. Tests: `HouseShellTests`, `HouseLightTests` and `HouseTrimTests` for the revised rules; the house holds the garbage bin and the pantry.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: In `House.unity`, a stone fireplace rises to the ceiling between tall and low windows; sunlight reaches the room's middle; four closed doors line the side walls; the pantry and the bin stand in the south-west corner and work as in the playground.
+
+### HOUSE-7: Living room furniture
+
+1. Requires: HOUSE-6.
+2. Build: rule 3.13; `FurnitureKind` values `END_TABLE`, `LAMP`, `LONG_TABLE`, `STOOL`; `HouseLiving`; its prefabs.
+3. Tests: `HouseLivingTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: three couches in a U face the fireplace around a square coffee table, with lamps on the corner end tables and a long table with stools behind.
+
+### HOUSE-8: Dressing
+
+1. Requires: HOUSE-6.
+2. Build: rule 3.14; `DecorKind`, `DecorAuthoring`; `HouseDecor`.
+3. Tests: `HouseDecorTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: a carpet under the living room, a painting over the mantel, pictures on the walls, a mirror and an unlit chandelier in the entry, four ring chandeliers glowing over the Great Room, fireplace tools by the hearth, and a dog waiting left of the entry.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HOUSE-1: `HouseBuilder` builds `House.unity` with `House/GreatRoom` and `House/Entry`, the arched window with its two spandrels and half-disc glass (`Assets/Art/Generated/House/Spandrel.asset`, `ArchGlass.asset`), the closed front doors, the spawn, `HouseLevel.asset` and `HouseBalance.asset`, and adds the scene to the Editor's scene list. The house loads `Grid`, `Wall`, `Door`, `Glass` and `Frame` from `Assets/Art/Placeholder` as they are and wires only the scene's player instance (`PlaygroundBuilder.WirePlayerInstance`), so building the house changes no playground asset. `LevelConfig`'s setters are internal to `Golden.Config`, so `HouseBuilder` writes the level through `SerializedObject`. `PlayerTestSupport.Load(string scene)` loads any scene by name. `HouseShellTests` (7) pass; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 202 of 202, build passes.
 2. 2026-12-30, HOUSE-2: Twelve Great Room downlights and the entry downlight under `Lighting`, each the playground's trim disc and spot light, the trims using `Emissive.mat` as it is. `Emissive.mat` had lost `_EMISSION` because URP turns the keyword off unless the emission mode is realtime direct, so `PlaygroundBuilder.EmissiveMaterial` and the committed material now use `RealtimeDirectEmission`, and the playground's fixtures glow again (lesson 28). `HouseLightTests` (2) pass; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 204 of 204, build passes.
 3. 2026-12-30, HOUSE-3, HOUSE-4, HOUSE-5: One commit, because the three legs rebuild the same scene. `HouseBuilder` builds the 88 by 60 ft Great Room with its south wall open over the entry's width, the 20 ft entry, the 8 by 10 ft front doors with vertical pulls and `FrontWindow` above them, the three north windows (`Window` builds each frame and pane), and 49 downlights; `Spandrel.asset` and `ArchGlass.asset` are deleted. `HouseFurniture` writes `Bench`, `Shoe` and `CoatRack` prefabs and places them under `Furniture`. `HouseTrim` builds 17 runs under `Trim` from one span table, with the generated `Crown.asset`. The furniture and trim code was written by parallel agents against the revised rules and merged before the first build. House PlayMode tests 19 of 19 pass in the Editor; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 214 of 214, build passes.
+4. 2026-12-31, HOUSE-6, HOUSE-7, HOUSE-8: One commit, because the three legs rebuild the same scene; six parallel agents wrote `HouseNorthWall`, `HouseSideWalls` with the `HouseTrim` breaks, `HouseLighting` and `HouseStations`, `HouseLiving`, `HouseDecor`, and `HouseHanging`, and `HouseBuilder` calls each. `Couch.prefab` faces local -z (`docs/specs/14-furniture.md`), so `CouchSouth`, `CouchWest` and `CouchEast` stand at yaw 180, -90 and 90 to face the fireplace. `HouseVolume.asset` copies each playground override into its own sub-asset so the two profiles share none. After the first captures, the downlights' cones widened to 170 and 150 and rule 3.10.5's ambient was added, because at 150 and 110 the upper walls and the ceiling still fell into a dark band. House PlayMode tests 50 of 50 pass in the Editor; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 245 of 245, build passes. The pictures (Great Room, centers at y 1.6; west and east walls give z, the south wall x):
+
+| Picture | Wall | Along | Width by height (m) |
+|---|---|---|---|
+| `PictureWest1` | West | -5.0 | 1.5 by 1.0 |
+| `PictureWest2` | West | 2.35 | 1.2 by 0.9 |
+| `PictureWest3` | West | 7.6 | 0.8 by 1.0 |
+| `PictureEast1` | East | -6.1 | 1.5 by 1.0 |
+| `PictureEast2` | East | 1.75 | 1.2 by 0.9 |
+| `PictureEast3` | East | 7.9 | 0.6 by 0.8 |
+| `PictureSouth1` | South | -6.0 | 1.5 by 1.0 |
+| `PictureSouth2` | South | -3.3 | 0.8 by 1.0 |
+| `PictureSouth3` | South | 3.3 | 0.8 by 1.0 |
+| `PictureSouth4` | South | 6.0 | 1.5 by 1.0 |

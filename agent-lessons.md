@@ -430,3 +430,18 @@ The LIGHT-2 lamps shipped without their glow, and a HOUSE-2 test failed for a re
 
 1. An emissive URP material sets `globalIlluminationFlags` to `MaterialGlobalIlluminationFlags.RealtimeDirectEmission` along with `EnableKeyword("_EMISSION")`.
 2. Check a material's keywords after a recompile or reimport, not only right after the code that sets them; a test that reads `IsKeywordEnabled` in Play Mode covers this.
+
+# 29. A reused staging folder carries another run's files
+
+## Problem Statement
+
+Parallel agents wrote into `scratchpad/stage-<name>` folders, and the integrator merged each folder with `rsync -a` into `game/Assets`. Two folders, `stage-furniture` and `stage-doors`, already held files from an earlier session's agents with the same folder names: old copies of `GameRoot.cs`, `GameText.cs`, door and audio scripts, tests and a snippet file. The merge overwrote current files with them, and the compile failed with missing members.
+
+## Why it was bad
+
+Each time, the run lost a compile cycle and had to find, restore and delete the stale files by hand from `git status`. A stale file that still compiled would have shipped an old copy of a runtime file without any error.
+
+## What to do instead
+
+1. Before starting an agent, empty its staging folder (`rm -rf scratchpad/stage-<name>`), or give each run a fresh folder name.
+2. Before merging, list the folder's files and merge only the files the agent's report names.
