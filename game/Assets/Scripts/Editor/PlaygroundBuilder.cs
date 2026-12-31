@@ -413,8 +413,6 @@ namespace Golden.Editor
         /// <summary>Writes <c>Pantry.prefab</c> per docs/specs/08-pantry-and-upgrades.md section 6.</summary>
         private static GameObject PantryPrefab()
         {
-            var bodyMaterial = LitMaterial("Pantry", Hex(0x8B5A2B));
-            var trimMaterial = LitMaterial("PantryTrim", Hex(0x3B2412));
             var root = new GameObject("Pantry") { layer = Golden.Runtime.Interaction.InteractionScanner.StationLayer };
             try
             {
@@ -422,8 +420,10 @@ namespace Golden.Editor
                 box.center = new Vector3(0f, 1.0f, 0f);
                 box.size = new Vector3(1.2f, 2.0f, 0.6f);
                 root.AddComponent<Golden.Runtime.Stations.PantryStation>();
-                var body = Part(PrimitiveType.Cube, "Body", root.transform, new Vector3(0f, 1.0f, 0f), new Vector3(1.2f, 2.0f, 0.6f), bodyMaterial);
-                var doorLine = Part(PrimitiveType.Cube, "DoorLine", root.transform, new Vector3(0f, 1.0f, 0.305f), new Vector3(0.02f, 1.9f, 0.01f), trimMaterial);
+                var model = Model("Pantry");
+                var body = ModelPart(model, "Body", root.transform, Vector3.zero);
+                var doorLine = ModelPart(model, "Handles", root.transform, Vector3.zero);
+                doorLine.name = "DoorLine";
                 root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, doorLine });
                 Directory.CreateDirectory(Path.GetDirectoryName(PantryPrefabPath)!);
                 return PrefabUtility.SaveAsPrefabAsset(root, PantryPrefabPath);

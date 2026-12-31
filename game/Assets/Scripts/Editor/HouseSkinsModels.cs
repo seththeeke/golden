@@ -35,6 +35,8 @@ namespace Golden.Editor
             ModelOver(decor, Require(scene, "Decor/FireplaceTools"), "FireplaceTools");
             BuildCarpets(scene, decor);
             BuildFixtures(scene, root);
+            BuildDog(scene, Group(root, "SkinCharacters"));
+            BuildGarden(scene, Group(root, "SkinExterior"));
         }
 
         /// <summary>Draws <paramref name="model"/> at <paramref name="piece"/>'s pose in place of every renderer under it.</summary>

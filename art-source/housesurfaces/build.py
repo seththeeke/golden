@@ -334,7 +334,23 @@ def leaf_card():
     save("LeafCard_Albedo", albedo, alpha)
 
 
+def concrete():
+    """Light grey brushed concrete with expansion joints every 1.2 m; 2.4 m square."""
+    size, meters = 1024, 2.4
+    px = size / meters
+    rng = np.random.default_rng(37)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    mottle = fractal(size, size, 8, 8, 4, rng)
+    brush = fractal(size, size, 256, 8, 2, rng)
+    joint = np.maximum(soft_lines(yy, 1.2 * px, 2.5), soft_lines(xx, 1.2 * px, 2.5))
+    albedo = hex_rgb(0xB4B0A8)[None, None, :] * (0.94 + 0.08 * (mottle[..., None] - 0.5) + 0.04 * (brush[..., None] - 0.5))
+    albedo *= (1 - 0.35 * joint[..., None])
+    save("Concrete_Albedo", albedo)
+    save("Concrete_Normal", normal_from_height(0.5 * brush + 0.3 * mottle - 0.8 * joint, 3.0))
+
+
 TEXTURES = {
+    "Concrete": concrete,
     "OakFloor": oak_floor,
     "Plaster": plaster,
     "Ceiling": ceiling,

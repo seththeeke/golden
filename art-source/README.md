@@ -14,6 +14,8 @@ art-source/
   common/golden_shapes.py     boxes, cylinders, tori, tubes, lathes and extrusions for furniture and fixtures
   housesurfaces/build.py      the house's tiling surface textures (docs/specs/26-house-art.md)
   housetrim/build.py          the white baseboard and crown molding profiles
+  <model>/build.py            one folder per house model: furniture, fixtures, doors, pantry, wall art, garden
+  goldenretriever/            every golden retriever model, kept apart (its own README)
   hands/build.py              writes hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx
   tweezers/build.py           writes tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx
   garbagebin/build.py         writes garbagebin/GarbageBin.blend and .../GarbageBin/GarbageBin.fbx

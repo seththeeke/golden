@@ -259,7 +259,7 @@ None of the five has a prerequisite or a scope.
 | `PantryStation` | `Golden.Runtime` | `Scripts/Runtime/Stations/PantryStation.cs` | Rule 3.3.1 |
 | `PantryPanel` | `Golden.Runtime` | `Scripts/Runtime/Pantry/PantryPanel.cs` | Rules 3.3.2 to 3.3.6; reads `Market` and `Economy`; calls `Purchase`; publishes `PanelToggled` (`SND-1`) |
 
-`Assets/Prefabs/Stations/Pantry.prefab`: root `Pantry` on layer `Station` with `BoxCollider` center (0, 1.0, 0) size (1.2, 2.0, 0.6), `PantryStation` and `InteractableHighlight`; child `Body`, a cube primitive without collider at (0, 1.0, 0), scale (1.2, 2.0, 0.6), material `Pantry.mat` (URP Lit, `#8B5A2B`); child `DoorLine`, a cube without collider at (0, 1.0, 0.305), scale (0.02, 1.9, 0.01), material `PantryTrim.mat` (URP Lit, `#3B2412`). `InteractableHighlight.renderers` lists `Body` and `DoorLine`. The `PantryPanel` lives on a root `PantryPanel` object with a `UIDocument` using `GoldenPanelSettings` and `PantryPanel.uxml`, sort order 10, and the player's `PlayerInputReader`.
+`Assets/Prefabs/Stations/Pantry.prefab`: root `Pantry` on layer `Station` with `BoxCollider` center (0, 1.0, 0) size (1.2, 2.0, 0.6), `PantryStation` and `InteractableHighlight`; children `Body` and `DoorLine` at (0, 0, 0) with no collider, drawing the `Pantry` model's `Body` (the sage shaker cabinet) and `Handles` (its brass pulls and name plate) of `docs/specs/26-house-art.md` section 4.9. `InteractableHighlight.renderers` lists `Body` and `DoorLine`. The `PantryPanel` lives on a root `PantryPanel` object with a `UIDocument` using `GoldenPanelSettings` and `PantryPanel.uxml`, sort order 10, and the player's `PlayerInputReader`.
 
 ## 7. Playground
 

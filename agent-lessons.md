@@ -460,3 +460,18 @@ A presentation-only change broke gameplay tests, and the cause showed only in th
 
 1. Never give a new object the same name as an existing root or group, even under another root; the skin groups are `SkinFurniture`, `SkinDecor` and so on.
 2. Run the full PlayMode suite after adding any object to a scene, not only the tests of the new feature.
+
+# 29. A baked reflection probe sees only static objects
+
+## Problem Statement
+
+The entry mirror's baked reflection probe showed only the sky. A baked probe renders only objects flagged Reflection Probe Static, and no skin was flagged, so the bake saw an empty world.
+
+## Why it was bad
+
+The mirror looked like a window to the sky, and the cubemap had to be inspected to see why.
+
+## What to do instead
+
+1. Before `Lightmapping.BakeReflectionProbe`, flag every object the probe should see with `StaticEditorFlags.ReflectionProbeStatic`, and bake after the last object exists.
+2. Check a baked cubemap by converting it (`sips -s format png <probe>.exr`) and looking at it before judging the material.

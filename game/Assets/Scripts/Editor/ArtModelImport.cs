@@ -21,7 +21,7 @@ namespace Golden.Editor
                 ConfigureTexture(AssetDatabase.GUIDToAssetPath(guid));
             }
 
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelsFolder }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { ModelsFolder, "Assets/Art/Characters" }))
             {
                 Configure(AssetDatabase.GUIDToAssetPath(guid));
             }

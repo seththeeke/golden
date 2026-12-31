@@ -103,6 +103,22 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 3. Each picture is an oak gallery frame with a cream mat around an original image painted by `art-source/wallart/build.py`: `FireplacePainting`, a cartoon golden retriever portrait; `PictureWest1`, hills under a sun; `PictureWest2`, a mid-century geometric; `PictureEast1`, a seascape; `PictureEast2`, a botanical; `PictureEast3`, three arches.
 4. `PictureSouth1`, the picture between the dog and the bin, becomes `DryEraseBoard`: an aluminum-framed whiteboard with a tray, two markers and an eraser, written in marker: `Welcome home!`, `1.  Clean up the fur`, `2.  Make sure to throw it away  ->  bin`, `3.  There are more tools in the pantry` and `- the management (not the dog)`. The writing is rendered with a hand font into its texture; no font ships with the game.
 
+### 4.9 Pantry
+
+`Pantry` is a sage shaker pantry in two objects, one material each, because `InteractableHighlight` tints one color per renderer: `Body`, the carcass, toe kick, crown cap and two tall recessed-panel doors; and `Handles`, two brass bar pulls and a brass name plate. `Pantry.prefab`'s `Body` and `DoorLine` draw them in place, keeping their names and file IDs, so the playground and the house share the model.
+
+### 4.10 The Golden Retriever
+
+1. Every golden retriever model lives in `art-source/goldenretriever/` and `Assets/Art/Characters/GoldenRetriever/`, kept apart from every other model so the character grows by itself; `art-source/goldenretriever/README.md` states its rules.
+2. `GoldenRetriever` draws `Decor/Dog`, facing its +z: a smooth body fused from volumes, separate floppy `Ears` a shade darker, feathered `Fur` tuft cards on the chest, belly, legs, ears, back and plumed tail, glossy `Eyes`, a black `Nose`, a pink `Tongue` and a red `Collar` with a brass tag. The coat (`DogCoat`, `#DDB06A`) and feathering (`DogFeather`, `#EDC487`, the `HairTuftCard` texture) use `Golden/CartoonFur`, so the dog and its hair piles read as the same fur.
+
+### 4.11 Garden
+
+1. `Exterior/Ground` draws as `Lawn` (4 m texture) and `Exterior/FrontWalk` as `Concrete`, light grey with expansion joints every 1.2 m (2.4 m texture).
+2. Grass: 36 patches of `GrassPatchA` to `GrassPatchD`, each 4 by 4 m of 420 grass clumps (two crossed `GrassCard` quads 0.18 to 0.32 m tall), in the front yard clear of the walk and the entry (centers at x ±4.3, ±8.3, ±12.3 and z -11.6 to -23.6) and outside the north windows (x -10 to 10, z 7.8 and 11.8). They cast no shadows.
+3. Bushes: `BushA` to `BushC`, a dark puffy body under `LeafCard` tufts, draw the 16 shrubs at each shrub's center, its height times 0.95 and 0.7 of their width so their leaves stay clear of the wall, and six more stand outside the north windows at z 7.2.
+4. Grass and bush leaves use `Golden/CartoonFur` with green shade and glow colors, so sunlight glows through them from behind.
+
 ## 5. Configuration
 
 None. Colors, textures and smoothness are art values in the materials of `Assets/Art/Materials/House/` and of each model's `Materials` folder.
@@ -151,8 +167,17 @@ None. The playground does not change.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: grand white front doors with brass pulls; white interior doors; smooth downlights, brass sconces and chandeliers; a brass-framed mirror that reflects the entry; framed art, a dog portrait over the mantel, and the dry-erase board's instructions beside the bin.
 
+### HART-4: Pantry, golden retriever and garden
+
+1. Requires: `HART-3`.
+2. Build: sections 4.9 to 4.11; `art-source/pantry/`, `art-source/goldenretriever/` with its README, `art-source/garden/`; the `Concrete` texture; `Pantry.prefab` changed in place; `PlaygroundBuilder.PantryPrefab`; `ArtModelImport` also configures `Assets/Art/Characters`; `golden_blender.export_fbx` takes a `folder`; `Pantry.mat` and `PantryTrim.mat` removed; `docs/specs/08-pantry-and-upgrades.md` section 6.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: a sage shaker pantry with brass pulls stands by the bin; a fluffy golden retriever greets the player past the entry; the windows look out on grass and leafy bushes over a lawn and a concrete walk.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
 2. 2026-12-31, HART-2: twelve furniture and fireplace models, 228 to 2,536 triangles each; the mantel, logs, tile surround and both carpets. A box's top face runs u along -x, so a rug's texture offset starts from its east edge.
 3. 2026-12-31, HART-3: doors, four fixtures, the mirror frame and probe, six pictures and the board. A baked reflection probe renders only reflection-probe static objects, so the first bake showed only sky. A UV quad's u runs along -x, because Unity mirrors Blender's x.
+4. 2026-12-31, HART-4: `Pantry` 1,884, `GoldenRetriever` 21,494, each `GrassPatch` 3,360 and each `Bush` 3,680 triangles. A bush's leaves reach about 0.95 of its width from its center, so the first bushes poked through the walls; they are now 0.7 wide and the north row stands at z 7.2.
