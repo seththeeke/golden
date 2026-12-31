@@ -221,7 +221,7 @@ namespace Golden.Editor
         /// <summary>Writes <c>GarbageBin.prefab</c> per docs/specs/07-economy-and-disposal.md section 6.</summary>
         private static GameObject GarbageBinPrefab()
         {
-            var material = LitMaterial("Bin", Hex(0x2E8B57));
+            var model = Model("GarbageBin");
             var root = new GameObject("GarbageBin") { layer = Golden.Runtime.Interaction.InteractionScanner.StationLayer };
             try
             {
@@ -229,14 +229,15 @@ namespace Golden.Editor
                 box.center = new Vector3(0f, 0.5f, 0f);
                 box.size = new Vector3(0.6f, 1.0f, 0.6f);
                 root.AddComponent<Golden.Runtime.Stations.GarbageBinStation>();
-                var body = Part(PrimitiveType.Cylinder, "Body", root.transform, new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.5f, 0.6f), material);
+                var body = ModelPart(model, "Body", root.transform, Vector3.zero);
+                var liner = ModelPart(model, "Liner", root.transform, Vector3.zero);
                 var hinge = new GameObject("LidHinge");
                 hinge.layer = root.layer;
                 hinge.transform.SetParent(root.transform, false);
                 hinge.transform.localPosition = new Vector3(0f, 1.0f, -0.3f);
-                var lid = Part(PrimitiveType.Cube, "Lid", hinge.transform, new Vector3(0f, 0.025f, 0.3f), new Vector3(0.64f, 0.05f, 0.64f), material);
+                var lid = ModelPart(model, "LidHinge/Lid", hinge.transform, new Vector3(0f, 0.025f, 0.3f));
                 root.AddComponent<Golden.Presentation.Stations.GarbageBinFeedback>().Configure(hinge.transform, LitMaterial("Hair", Hex(0xD9A441)));
-                root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, lid });
+                root.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { body, lid, liner });
                 Directory.CreateDirectory(Path.GetDirectoryName(GarbageBinPrefabPath)!);
                 return PrefabUtility.SaveAsPrefabAsset(root, GarbageBinPrefabPath);
             }
@@ -246,17 +247,16 @@ namespace Golden.Editor
             }
         }
 
-        private static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
+        /// <summary>A child of <paramref name="parent"/> drawing the mesh and materials of <paramref name="model"/>'s part at <paramref name="path"/>.</summary>
+        private static Renderer ModelPart(GameObject model, string path, Transform parent, Vector3 localPosition)
         {
-            var part = GameObject.CreatePrimitive(type);
-            part.name = name;
-            part.layer = parent.gameObject.layer;
-            Object.DestroyImmediate(part.GetComponent<Collider>());
+            var source = model.transform.Find(path);
+            var part = new GameObject(source.name) { layer = parent.gameObject.layer };
             part.transform.SetParent(parent, false);
             part.transform.localPosition = localPosition;
-            part.transform.localScale = localScale;
-            var renderer = part.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            part.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+            var renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
             return renderer;
         }
 
