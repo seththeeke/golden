@@ -222,6 +222,12 @@ namespace Golden.Editor
             var size = box.transform.lossyScale;
             var owner = box.transform.parent == null ? "Root" : box.transform.parent.name;
             var key = $"{owner}_{box.name}_{material.name}";
+            var siblings = box.transform.parent;
+            if (siblings != null && siblings.Cast<Transform>().Count(t => t.name == box.name) > 1)
+            {
+                // Siblings sharing a name (the pool room's six floors) each keep their own mesh.
+                key += "_" + box.transform.GetSiblingIndex();
+            }
             var mesh = WorldBoxMesh(key, box.transform.position, size, meters);
             skin.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = skin.AddComponent<MeshRenderer>();

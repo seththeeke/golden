@@ -505,3 +505,18 @@ The owner tested an Editor with no house in it, and two rounds went to finding o
 
 1. Reopen with the absolute project path, `unity open <repo>/game`, then `unity status --until-ready --project-path <repo>/game`.
 2. Once ready, open the scene the owner will test (`EditorSceneManager.OpenScene("Assets/Scenes/House/House.unity")` through `unity command script eval`) and confirm the active scene's path before reporting.
+
+# 34. Generated assets keyed by object name collide on siblings that share a name
+
+## Problem Statement
+
+`HouseSkins.SurfaceCopy` saved each surface mesh as `<parent>_<name>_<material>.asset`. The pool room holds six boxes all named `Floor`, so all six skins wrote and then shared one mesh, the last floor strip, and the lawn under the house showed through the pool deck. Every test passed, because each graybox floor was still replaced by a skin.
+
+## Why it was bad
+
+The bug drew grass inside a room, and only a rendered view of the room showed it.
+
+## What to do instead
+
+1. Key a generated asset by something unique: when siblings share a name, add the sibling index, as `SurfaceCopy` does now.
+2. After a rebuild, render each changed room and look at it; a test that only checks that a renderer was replaced cannot see what the replacement draws.

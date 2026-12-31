@@ -65,6 +65,7 @@ namespace Golden.Editor
             { "Stone", ("Marble", 0xF2F0EC, 0.62f, 0f) },
             { "StoneLight", ("PoolDeck", 0xE4DED2, 0.18f, 0f) },
             { "Tile", ("WhiteTile", 0xFFFFFF, 0.75f, 0f) },
+            { "PoolTile", ("WhiteTile", 0x9FD6DE, 0.8f, 0f) },
             { "Concrete", ("Concrete", 0xFFFFFF, 0.15f, 0f) },
             { "Soot", (null, 0x232326, 0.35f, 0f) },
             { "Foliage", ("Leather", 0x4F7F3A, 0.2f, 0f) },
@@ -271,7 +272,7 @@ namespace Golden.Editor
                     continue;
                 }
 
-                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{name}.mat");
+                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{(name == "PoolTile" ? "Tile" : name)}.mat");
                 if (source == null && name == "FountainWater")
                 {
                     continue;

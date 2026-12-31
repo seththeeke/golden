@@ -105,7 +105,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         /// <summary>The scene paths every renderer of which a skin draws over (docs/specs/26-house-art.md section 4.12); a room joins in the leg that models it.</summary>
-        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen", "/House/MasterBedroom", "/House/MasterBath", "/House/MasterCloset", "/MasterFurniture", "/MasterBathFurniture", "/MasterClosetFurniture", "/Lighting/MasterBedroom", "/Lighting/MasterBath", "/Lighting/MasterCloset", "/House/KidBoy", "/House/KidGirl", "/House/KidsBath", "/KidBoyFurniture", "/KidGirlFurniture", "/KidsBathFurniture", "/Lighting/KidBoy", "/Lighting/KidGirl", "/Lighting/KidsBath", "/House/HallWest", "/House/HallPool", "/House/HallEast", "/House/HallKids", "/House/HallNorth", "/HallFurniture", "/Lighting/HallWest", "/Lighting/HallPool", "/Lighting/HallEast", "/Lighting/HallKids", "/Lighting/HallNorth", "/House/GameRoom", "/GameRoomFurniture", "/Lighting/GameRoom", "/House/Gym", "/GymFurniture", "/Lighting/Gym", "/House/Garage", "/GarageFurniture", "/Lighting/Garage" };
+        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen", "/House/MasterBedroom", "/House/MasterBath", "/House/MasterCloset", "/MasterFurniture", "/MasterBathFurniture", "/MasterClosetFurniture", "/Lighting/MasterBedroom", "/Lighting/MasterBath", "/Lighting/MasterCloset", "/House/KidBoy", "/House/KidGirl", "/House/KidsBath", "/KidBoyFurniture", "/KidGirlFurniture", "/KidsBathFurniture", "/Lighting/KidBoy", "/Lighting/KidGirl", "/Lighting/KidsBath", "/House/HallWest", "/House/HallPool", "/House/HallEast", "/House/HallKids", "/House/HallNorth", "/HallFurniture", "/Lighting/HallWest", "/Lighting/HallPool", "/Lighting/HallEast", "/Lighting/HallKids", "/Lighting/HallNorth", "/House/GameRoom", "/GameRoomFurniture", "/Lighting/GameRoom", "/House/Gym", "/GymFurniture", "/Lighting/Gym", "/House/Garage", "/GarageFurniture", "/Lighting/Garage", "/House/Pool", "/PoolFurniture", "/Lighting/Pool" };
 
         [UnityTest]
         public IEnumerator EveryRendererOfAModeledRoomDrawsThroughASkin()
@@ -116,6 +116,13 @@ namespace Golden.Runtime.Tests.House
             {
                 foreach (var renderer in GameObject.Find(path).GetComponentsInChildren<Renderer>(true))
                 {
+                    if (path == "/House/Pool" && renderer.sharedMaterial.name == "PoolWater")
+                    {
+                        // The pool's simulated water draws itself (section 4.12.6).
+                        Assert.IsFalse(renderer.forceRenderingOff, "the pool water is hidden");
+                        continue;
+                    }
+
                     Assert.That(replaced.Contains(renderer), $"{path}: {renderer.transform.parent.name}/{renderer.name} has no skin");
                 }
             }

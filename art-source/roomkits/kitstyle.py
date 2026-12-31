@@ -49,6 +49,7 @@ STYLE = {
     "Stone": ("hard", "Marble"),
     "StoneLight": ("hard", "PoolDeck"),
     "Tile": ("hard", "WhiteTile"),
+    "PoolTile": ("hard", "WhiteTile"),
     "Concrete": ("hard", "Concrete"),
     "Glass": ("flat", None),
     "Mirror": ("flat", None),

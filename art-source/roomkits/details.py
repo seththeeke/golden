@@ -106,6 +106,12 @@ def sports_car(b, parts):
         b.part(part)
 
 
+def pool_basin(b, parts):
+    """The pool's walls and floors in pale aqua pool tile."""
+    for part in parts:
+        b.part(dict(part, mat="PoolTile") if part["mat"] == "Tile" else part)
+
+
 HOOKS = {
     ("Doors", "Panel"): pocket_door,
     ("Garage", "SportsCar"): sports_car,
@@ -113,3 +119,6 @@ HOOKS = {
 
 for _letter in ("", "B", "C", "D", "E", "F", "G"):
     HOOKS[("GameRoom", "GamePoster" + _letter)] = poster
+
+for _basin in ("BasinSouth", "BasinWest", "BasinFloorDeep", "BasinFloorShallow", "BasinFloorSlope"):
+    HOOKS[("Pool", _basin)] = pool_basin
