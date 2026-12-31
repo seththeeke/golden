@@ -206,7 +206,8 @@ namespace Golden.Config
                 new Catalog<RoomId, RoomDefinition>(rooms, room => room.Id),
                 new Catalog<ZoneId, HairZoneDefinition>(zones, zone => zone.Id),
                 new EquipmentId(starting!.EquipmentId),
-                new ContainerId(startingContainer!.ContainerId));
+                new ContainerId(startingContainer!.ContainerId),
+                new Catalog<DoorId, Golden.Core.Doors.DoorDefinition>(new Golden.Core.Doors.DoorDefinition[0], door => door.Id));
             return new GameDefinition(
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),

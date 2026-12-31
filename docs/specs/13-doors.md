@@ -92,7 +92,7 @@ public sealed class DoorSystem
 1. `LevelDefinition` gains a trailing `Catalog<DoorId, DoorDefinition> Doors`.
 2. `GameState` gains `public IReadOnlyCollection<DoorId> OpenDoors`, backed by an internal `SortedSet<DoorId> MutableOpenDoors` taken as a trailing constructor parameter; `CreateNew` starts it empty.
 3. `GameSession` gains `public DoorSystem Doors { get; }`, built after `Hair`.
-4. `TestDefinitions.Level()` holds rooms `playground` and `north-room` and the doors `TestDefinitions.WestDoor()` (`pg-door-west`, `West Door`, `playground` to `north-room`, no `BlockedBy`) and `TestDefinitions.EastDoor()` (`pg-door-east`, `East Door`, `playground` to `north-room`, `BlockedBy` `pg-pile-06`), with zone `pg-pile-06` (150 hair, room `playground`).
+4. `TestDefinitions.Level()` holds no doors. `TestDefinitions.DoorGame()` is `Game()` on `DoorLevel()`: `Level()` with room `north-room`, zone `pg-pile-06` (150 hair in `room-a` at x 6, z 9) and the doors `WestDoor()` (`pg-door-west`, `West Door`, `room-a` to `north-room`, no `BlockedBy`) and `EastDoor()` (`pg-door-east`, `East Door`, `room-a` to `north-room`, `BlockedBy` `pg-pile-06`).
 
 ### 4.2 DOOR-2
 
@@ -201,7 +201,7 @@ Total playground hair becomes 1,120. `pg-pile-06` reaches the wall and covers th
 | Tier | Class | Cases |
 |---|---|---|
 | Unit (EditMode) | `DoorTests` | A new game has no door open; the west door checks `NONE` and the east door `BLOCKED_BY_HAIR`; opening the west door returns `NONE`, adds it to `OpenDoors` and publishes one `DoorOpened`; opening it again returns `ALREADY_OPEN` and publishes nothing; opening the east door while `pg-pile-06` blocks returns `BLOCKED_BY_HAIR` and changes nothing; removing 136 of its 150 hair makes it check `NONE` and open; `DevRefillAll` after opening leaves both doors open; `DevOpenAll` opens the east door through its hair, publishes in id order and skips open doors; an unknown id throws `KeyNotFoundException` naming it |
-| Unit (EditMode) | `DoorValidatorTests` | `TestDefinitions.Game()` has no door problem; each row of rule 3.3 gives its message at its path |
+| Unit (EditMode) | `DoorValidatorTests` | `TestDefinitions.Game()` and `DoorGame()` have no problem; each row of rule 3.3 gives its message at its path |
 | Unit (EditMode) | `DoorConfigTests` | `Build` with two scene doors puts both in `Level.Doors`; two doors with one id report `duplicate door id pg-door-west` |
 | Functional (PlayMode) | `DoorPlayTests` | From (-6, 0, 8.5) facing the west door the prompt is `E  Open door`; pressing E turns its collider off that frame, plays `DOOR_OPEN`, and slides its panel 1.4 m west within 0.45 s; then walking north for 3 s takes the player past z = 12; from (6, 0, 7.6) facing the east door the prompt is the grey `Blocked by hair` and E leaves it closed; after `DevClear(pg-pile-06)` the prompt is `E  Open door` and E opens it; walking into a closed door does not pass it |
 | Functional (PlayMode) | `PlaygroundSceneTests` changes | `Room` holds the pieces of section 7 on layer `Environment`; a ray toward +z from (-6, 1, 8) hits `pg-door-west` and, once open, passes into the north room to `NorthWallNorth` |
@@ -227,4 +227,4 @@ Total playground hair becomes 1,120. `pg-pile-06` reaches the wall and covers th
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, DOOR-1: `DoorId`, `DoorDefinition`, `DoorRefusal`, `DoorOpened`, `DoorSystem` (check, open, permanent, `DevOpenAll`), `LevelDefinition.Doors`, `GameState.OpenDoors`, `GameSession.Doors`, the validator door rules, `TestDefinitions.DoorGame()`. `DoorTests` and `DoorValidatorTests` pass; EditMode 369 of 369.

@@ -26,6 +26,7 @@ namespace Golden.Core.Definitions
             ValidateContainers(definition, problems);
             ValidateEconomy(definition.Economy, problems);
             ValidateMarket(definition, problems);
+            ValidateDoors(definition.Level, problems);
             return problems;
         }
 
@@ -45,6 +46,43 @@ namespace Golden.Core.Definitions
             Positive(problems, nameof(player.LookSensitivityDegreesPerCount), player.LookSensitivityDegreesPerCount);
             Positive(problems, nameof(player.StrideMeters), player.StrideMeters);
             Positive(problems, nameof(player.CoyoteTimeSeconds), player.CoyoteTimeSeconds);
+        }
+
+        private static void ValidateDoors(LevelDefinition level, List<ConfigProblem> problems)
+        {
+            foreach (var door in level.Doors.Items)
+            {
+                var path = $"Level.Doors[{door.Id}]";
+                if (string.IsNullOrWhiteSpace(door.DisplayName))
+                {
+                    problems.Add(new ConfigProblem(path, "display name is empty"));
+                }
+
+                foreach (var room in new[] { door.FromRoom, door.ToRoom })
+                {
+                    if (!level.Rooms.TryGet(room, out _))
+                    {
+                        problems.Add(new ConfigProblem(path, $"unknown room {room}"));
+                    }
+                }
+
+                if (door.FromRoom == door.ToRoom)
+                {
+                    problems.Add(new ConfigProblem(path, $"joins room {door.FromRoom} to itself"));
+                }
+
+                if (door.BlockedBy is ZoneId zone)
+                {
+                    if (!level.Zones.TryGet(zone, out var blocking))
+                    {
+                        problems.Add(new ConfigProblem(path, $"unknown zone {zone}"));
+                    }
+                    else if (blocking.RoomId != door.FromRoom)
+                    {
+                        problems.Add(new ConfigProblem(path, $"blocking zone {zone} is not in room {door.FromRoom}"));
+                    }
+                }
+            }
         }
 
         private static void ValidateLevel(LevelDefinition level, List<ConfigProblem> problems)

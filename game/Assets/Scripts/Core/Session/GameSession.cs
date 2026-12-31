@@ -2,6 +2,7 @@ using System;
 using Golden.Core.Definitions;
 using Golden.Core.Collection;
 using Golden.Core.Containers;
+using Golden.Core.Doors;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
@@ -24,6 +25,7 @@ namespace Golden.Core.Session
             Events = new GameEvents(services.Log);
             Stats = new StatSheet(definition.Player);
             Hair = new HairWorld(definition, state, Events);
+            Doors = new DoorSystem(definition, state, Hair, Events);
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
             Economy = new EconomySystem(definition, state, Container, Events);
@@ -48,6 +50,9 @@ namespace Golden.Core.Session
 
         /// <summary>Hair in zones.</summary>
         public HairWorld Hair { get; }
+
+        /// <summary>The level's doors (docs/specs/13-doors.md).</summary>
+        public DoorSystem Doors { get; }
 
         /// <summary>Owned and equipped tools.</summary>
         public Loadout Loadout { get; }

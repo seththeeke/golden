@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Containers;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
@@ -54,7 +55,31 @@ namespace Golden.Core.Testing
             Rooms(Room()),
             Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5)),
             new EquipmentId("tweezers"),
-            new ContainerId("small-bag"));
+            new ContainerId("small-bag"),
+            Doors());
+
+        /// <summary>A door catalog.</summary>
+        public static Catalog<DoorId, DoorDefinition> Doors(params DoorDefinition[] doors) => new Catalog<DoorId, DoorDefinition>(doors, door => door.Id);
+
+        /// <summary>The room "north-room", which the doors of <see cref="DoorLevel"/> lead to.</summary>
+        public static RoomDefinition NorthRoom() => new RoomDefinition(new RoomId("north-room"), "North Room");
+
+        /// <summary>"pg-door-west", "West Door", "room-a" to "north-room", never blocked.</summary>
+        public static DoorDefinition WestDoor() => new DoorDefinition(new DoorId("pg-door-west"), "West Door", new RoomId("room-a"), new RoomId("north-room"), null);
+
+        /// <summary>"pg-door-east", "East Door", "room-a" to "north-room", blocked by "pg-pile-06".</summary>
+        public static DoorDefinition EastDoor() => new DoorDefinition(new DoorId("pg-door-east"), "East Door", new RoomId("room-a"), new RoomId("north-room"), new ZoneId("pg-pile-06"));
+
+        /// <summary><see cref="Level"/> with <see cref="NorthRoom"/>, the zone "pg-pile-06" (150 hair in "room-a" at x 6, z 9) and both doors.</summary>
+        public static LevelDefinition DoorLevel() => Level() with
+        {
+            Rooms = Rooms(Room(), NorthRoom()),
+            Zones = Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5), Zone("pg-pile-06", 150, 6, 9)),
+            Doors = Doors(WestDoor(), EastDoor()),
+        };
+
+        /// <summary><see cref="Game"/> on <see cref="DoorLevel"/>.</summary>
+        public static GameDefinition DoorGame() => Game() with { Level = DoorLevel() };
 
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);

@@ -15,10 +15,12 @@ namespace Golden.Core.State
     public sealed class GameState
     {
         private readonly Dictionary<CatalogItemId, int> _offerLevels;
+        private readonly SortedSet<DoorId> _openDoors;
 
         internal GameState(
             string campaignId, LevelId levelId, DateTimeOffset createdAtUtc, IReadOnlyDictionary<ZoneId, ZoneState> zones,
-            LoadoutState loadout, ContainerState container, WalletState wallet, Dictionary<CatalogItemId, int> offerLevels)
+            LoadoutState loadout, ContainerState container, WalletState wallet, Dictionary<CatalogItemId, int> offerLevels,
+            SortedSet<DoorId> openDoors)
         {
             Wallet = wallet;
             Container = container;
@@ -29,6 +31,7 @@ namespace Golden.Core.State
             CreatedAtUtc = createdAtUtc;
             Lifetime = new LifetimeStats();
             _offerLevels = offerLevels;
+            _openDoors = openDoors;
         }
 
         /// <summary>The campaign's id, a GUID in "D" format.</summary>
@@ -63,6 +66,11 @@ namespace Golden.Core.State
 
         internal Dictionary<CatalogItemId, int> MutableOfferLevels => _offerLevels;
 
+        /// <summary>The open doors, in ordinal id order; a door never closes once open (docs/specs/13-doors.md rule 3.1.3).</summary>
+        public IReadOnlyCollection<DoorId> OpenDoors => _openDoors;
+
+        internal SortedSet<DoorId> MutableOpenDoors => _openDoors;
+
         /// <summary>The starting state for <paramref name="definition"/>.</summary>
         public static GameState CreateNew(GameDefinition definition, IClock clock, IRandom random) =>
             new GameState(
@@ -73,6 +81,7 @@ namespace Golden.Core.State
                 new LoadoutState(new[] { definition.Level.StartingEquipmentId }, definition.Level.StartingEquipmentId),
                 new ContainerState(definition.Level.StartingContainerId, 0),
                 new WalletState(definition.Economy.StartingCoins, 0),
-                definition.Market.Items.ToDictionary(offer => offer.Common.Id, offer => 0));
+                definition.Market.Items.ToDictionary(offer => offer.Common.Id, offer => 0),
+                new SortedSet<DoorId>());
     }
 }
