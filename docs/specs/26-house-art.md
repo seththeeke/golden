@@ -101,7 +101,7 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 1. `MirrorFrame` draws the entry mirror's frame: an antique brass molding swept along its sides, bottom and arch. The mirror's arch face is drawn again 0.006 m forward in `MirrorGlass` (metallic 1, smoothness 0.98).
 2. `EntryMirrorProbe`, a box-projected reflection probe over the entry, is baked last from every skin, which `HouseSkins` marks reflection-probe static, and used as a custom cubemap, so the mirror shows the entry, its bench, coat rack and doors.
 3. Each picture is an oak gallery frame with a cream mat around an original image painted by `art-source/wallart/build.py`: `FireplacePainting`, a cartoon golden retriever portrait; `PictureWest1`, hills under a sun; `PictureWest2`, a mid-century geometric; `PictureEast1`, a seascape; `PictureEast2`, a botanical; `PictureEast3`, three arches.
-4. `PictureSouth1`, the picture between the dog and the bin, becomes `DryEraseBoard`: an aluminum-framed whiteboard with a tray, two markers and an eraser, written in marker: `Welcome home!`, `1.  Clean up the fur`, `2.  Make sure to throw it away  ->  bin`, `3.  There are more tools in the pantry` and `- the management (not the dog)`. The writing is rendered with a hand font into its texture; no font ships with the game.
+4. `PictureSouth1`, the picture between the dog and the bin, becomes `DryEraseBoard`: an aluminum-framed whiteboard with a tray, two markers and an eraser, written in marker: `Welcome home!`, `1.  Clean up the fur`, `2.  Make sure to throw it away  ->  bin`, `3.  There are more tools in the pantry` and `- the management (not the dog)`. The writing is rendered with a hand font into its texture, the title 0.3 m and each line 0.2 m tall, so it reads from across the entry; no font ships with the game.
 
 ### 4.9 Pantry
 
@@ -110,7 +110,10 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 ### 4.10 The Golden Retriever
 
 1. Every golden retriever model lives in `art-source/goldenretriever/` and `Assets/Art/Characters/GoldenRetriever/`, kept apart from every other model so the character grows by itself; `art-source/goldenretriever/README.md` states its rules.
-2. `GoldenRetriever` draws `Decor/Dog`, facing its +z: a smooth body fused from volumes, separate floppy `Ears` a shade darker, feathered `Fur` tuft cards on the chest, belly, legs, ears, back and plumed tail, glossy `Eyes`, a black `Nose`, a pink `Tongue` and a red `Collar` with a brass tag. The coat (`DogCoat`, `#DDB06A`) and feathering (`DogFeather`, `#EDC487`, the `HairTuftCard` texture) use `Golden/CartoonFur`, so the dog and its hair piles read as the same fur.
+2. `GoldenRetriever` draws `Decor/Dog`, facing its +z: a smooth body fused from volumes, separate floppy `Ears` a shade darker, feathered `Fur` tuft cards on the chest, belly, legs, ears, back and plumed tail, glossy `Eyes`, a black `Nose`, a dark `Mouth` and a red `Collar` with a brass tag. The coat (`DogCoat`, `#DDB06A`) and feathering (`DogFeather`, `#EDC487`, the `HairTuftCard` texture) use `Golden/CartoonFur`, so the dog and its hair piles read as the same fur.
+3. The dog pants in a smile: `Jaw`, its origin at the jaw hinge, hangs 20 degrees open with a long pink tongue (`DogTongue`, `#E07A86`) fused into it as a second material, lying on its floor and hanging past its tip.
+4. `Tail`, its plume of fur included, has its origin at the tail base.
+5. `HouseSkins` draws the model at `HouseHanging.DogScale` (1.4), the graybox dog's scale, and adds `DogIdle`: the tail wags 32 degrees each way at 2.6 Hz, lifting 6 degrees at each end of a swing, and the jaw pants 0 to 7 degrees further open at 2.2 Hz. `DogIdle` moves only the model and restores its rest pose when disabled.
 
 ### 4.11 Garden
 
@@ -128,6 +131,7 @@ None. Colors, textures and smoothness are art values in the materials of `Assets
 | Component | Assembly | File | Does |
 |---|---|---|---|
 | `ModelSkin` | `Golden.Presentation` | `Scripts/Presentation/Skins/ModelSkin.cs` | Rule 3.1.1; `Replaced`, `IsShowing`, internal `Configure(Renderer[])` |
+| `DogIdle` | `Golden.Presentation` | `Scripts/Presentation/Characters/DogIdle.cs` | Section 4.10.5; `TailWagDegrees`, `JawOpenDegrees`, internal `Configure(Transform, Transform)` |
 | `HouseSkins` | `Golden.Editor` | `Scripts/Editor/HouseSkins*.cs` | Builds every skin of sections 3 and 4 under `Skins`; `Build(Scene)`, `ApplyToHouse()` |
 
 ## 7. Playground
@@ -138,7 +142,7 @@ None. The playground does not change.
 
 | Tier | Class | Cases |
 |---|---|---|
-| Functional (PlayMode) | `HouseSkinTests` | Every skin under `Skins` shows, draws with enabled renderers, holds no collider, and hides each graybox renderer it replaces; disabling a skin draws its graybox again; every floor, wall and ceiling of the entry and the Great Room is skinned |
+| Functional (PlayMode) | `HouseSkinTests` | Every skin under `Skins` shows, draws with enabled renderers, holds no collider, and hides each graybox renderer it replaces; disabling a skin draws its graybox again; every floor, wall and ceiling of the entry and the Great Room is skinned; the golden retriever's model is at the dog's scale, its jaw holds the tongue, and within 1 s its tail wags more than 20 degrees and its jaw pants more than 4 degrees |
 | Functional (PlayMode) | Every house test of `docs/specs/23-house-graybox.md` | Unchanged; they pass with the skins drawn |
 
 ## 9. Legs
@@ -175,9 +179,18 @@ None. The playground does not change.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: a sage shaker pantry with brass pulls stands by the bin; a fluffy golden retriever greets the player past the entry; the windows look out on grass and leafy bushes over a lawn and a concrete walk.
 
+### HART-5: A bigger, panting golden retriever
+
+1. Requires: `HART-4`.
+2. Build: section 4.10.3 to 4.10.5; the larger board writing of section 4.8.4; `HouseHanging.DogScale` and rule 3.14.8 of `docs/specs/23-house-graybox.md`.
+3. Tests: `HouseSkinTests`, `HouseHangingTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: past the entry a larger golden retriever pants with its mouth open and tongue out while its tail wags; the dry-erase board reads from the door.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
 2. 2026-12-31, HART-2: twelve furniture and fireplace models, 228 to 2,536 triangles each; the mantel, logs, tile surround and both carpets. A box's top face runs u along -x, so a rug's texture offset starts from its east edge.
 3. 2026-12-31, HART-3: doors, four fixtures, the mirror frame and probe, six pictures and the board. A baked reflection probe renders only reflection-probe static objects, so the first bake showed only sky. A UV quad's u runs along -x, because Unity mirrors Blender's x.
 4. 2026-12-31, HART-4: `Pantry` 1,884, `GoldenRetriever` 21,494, each `GrassPatch` 3,360 and each `Bush` 3,680 triangles. A bush's leaves reach about 0.95 of its width from its center, so the first bushes poked through the walls; they are now 0.7 wide and the north row stands at z 7.2.
+5. 2026-12-31, HART-5: `GoldenRetriever` 26,954 triangles. A tongue parented to the jaw exported off the jaw's frame and drew under the floor, so the tongue is fused into the jaw as a second material.

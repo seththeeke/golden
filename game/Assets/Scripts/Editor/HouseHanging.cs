@@ -69,10 +69,13 @@ namespace Golden.Editor
         /// <summary>The stand's front (local +z) faces south into the room.</summary>
         private const float ToolsYaw = 180f;
 
-        // Rule 3.14.8: the dog, about 0.9 m long and 0.65 m high, its local +z toward (1, 0, -1).
+        // Rule 3.14.8: the dog, about 1.26 m long and 0.91 m high, its local +z toward (1, 0, -1).
         private const float DogX = -2.8f;
         private const float DogZ = -8.2f;
         private const float DogYaw = 135f;
+
+        /// <summary>The dog's size against its first 0.9 by 0.65 m graybox; the golden retriever model scales by it too (docs/specs/26-house-art.md section 4.10).</summary>
+        internal const float DogScale = 1.4f;
 
         /// <summary>Adds rule 3.14.5 to 3.14.8's pieces under <paramref name="decor"/>.</summary>
         internal static void Build(Transform decor)
@@ -177,15 +180,15 @@ namespace Golden.Editor
             var parent = root.transform;
             foreach (var (name, x, z) in new[] { ("LegFrontLeft", -0.1f, 0.22f), ("LegFrontRight", 0.1f, 0.22f), ("LegBackLeft", -0.1f, -0.22f), ("LegBackRight", 0.1f, -0.22f) })
             {
-                PlaygroundBuilder.Part(PrimitiveType.Cube, name, parent, new Vector3(x, 0.15f, z), new Vector3(0.08f, 0.3f, 0.08f), coat);
+                PlaygroundBuilder.Part(PrimitiveType.Cube, name, parent, new Vector3(x * DogScale, 0.15f * DogScale, z * DogScale), new Vector3(0.08f * DogScale, 0.3f * DogScale, 0.08f * DogScale), coat);
             }
 
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "Body", parent, new Vector3(0f, 0.42f, -0.02f), new Vector3(0.26f, 0.24f, 0.6f), coat);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "Head", parent, new Vector3(0f, 0.53f, 0.3f), new Vector3(0.2f, 0.2f, 0.2f), coat);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "Snout", parent, new Vector3(0f, 0.49f, 0.4f), new Vector3(0.1f, 0.08f, 0.1f), coat);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "EarLeft", parent, new Vector3(-0.07f, 0.615f, 0.26f), new Vector3(0.05f, 0.07f, 0.05f), coat);
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "EarRight", parent, new Vector3(0.07f, 0.615f, 0.26f), new Vector3(0.05f, 0.07f, 0.05f), coat);
-            var tail = PlaygroundBuilder.Part(PrimitiveType.Cube, "Tail", parent, new Vector3(0f, 0.5f, -0.36f), new Vector3(0.04f, 0.04f, 0.2f), coat);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "Body", parent, new Vector3(0f, 0.42f * DogScale, -0.02f * DogScale), new Vector3(0.26f * DogScale, 0.24f * DogScale, 0.6f * DogScale), coat);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "Head", parent, new Vector3(0f, 0.53f * DogScale, 0.3f * DogScale), new Vector3(0.2f * DogScale, 0.2f * DogScale, 0.2f * DogScale), coat);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "Snout", parent, new Vector3(0f, 0.49f * DogScale, 0.4f * DogScale), new Vector3(0.1f * DogScale, 0.08f * DogScale, 0.1f * DogScale), coat);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "EarLeft", parent, new Vector3(-0.07f * DogScale, 0.615f * DogScale, 0.26f * DogScale), new Vector3(0.05f * DogScale, 0.07f * DogScale, 0.05f * DogScale), coat);
+            PlaygroundBuilder.Part(PrimitiveType.Cube, "EarRight", parent, new Vector3(0.07f * DogScale, 0.615f * DogScale, 0.26f * DogScale), new Vector3(0.05f * DogScale, 0.07f * DogScale, 0.05f * DogScale), coat);
+            var tail = PlaygroundBuilder.Part(PrimitiveType.Cube, "Tail", parent, new Vector3(0f, 0.5f * DogScale, -0.36f * DogScale), new Vector3(0.04f * DogScale, 0.04f * DogScale, 0.2f * DogScale), coat);
             tail.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
             Enclose(root);
         }

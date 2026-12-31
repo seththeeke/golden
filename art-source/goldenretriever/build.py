@@ -4,10 +4,14 @@ Run: blender -b --factory-startup --python art-source/goldenretriever/build.py [
 Writes art-source/goldenretriever/GoldenRetriever.blend and
 game/Assets/Art/Characters/GoldenRetriever/GoldenRetriever.fbx.
 
-Frame: facing +z, origin on the floor under the body. A cartoon golden: a smooth body fused from
-volumes by a voxel remesh, feathered fur on the chest, belly, legs, ears and plumed tail as
-CartoonFur tuft cards, glossy eyes, a black nose, a pink tongue in a smile, and a red collar with
-a brass tag. Coat vertex colors carry baked occlusion (R) and thinness (G), as the hair piles do.
+Frame: facing +z, origin on the floor under the body, at the graybox dog's unit size; HouseSkins
+scales it by the house's DogScale. A cartoon golden: a smooth body fused from volumes by a voxel
+remesh, feathered fur on the chest, belly, legs, ears and back as CartoonFur tuft cards, glossy
+eyes, a black nose, a red collar with a brass tag, and three moving parts for DogIdle:
+  Tail    the plumed tail, its origin at the tail base, so a yaw wags it
+  Jaw     the lower jaw, open in a panting smile, its origin at the hinge, with the long pink
+          tongue fused in as its DogTongue slot (a nested child exports off its parent's frame)
+Coat vertex colors carry baked occlusion (R) and thinness (G), as the hair piles do.
 """
 
 import math
@@ -88,15 +92,34 @@ def body_volume():
         vol.ellipsoid((x, 0.035, -0.23), (0.045, 0.035, 0.06))
     vol.capsule((0, 0.5, 0.24), (0, 0.6, 0.33), 0.095, 0.085)
     vol.ellipsoid((0, 0.66, 0.38), (0.112, 0.105, 0.118))
-    vol.ellipsoid((0, 0.62, 0.48), (0.062, 0.056, 0.085), pitch=6)
-    vol.ellipsoid((0, 0.6, 0.47), (0.06, 0.045, 0.07), pitch=8)
-    vol.capsule((0, 0.47, -0.32), (0, 0.56, -0.43), 0.035, 0.03)
-    vol.capsule((0, 0.56, -0.43), (0, 0.63, -0.55), 0.03, 0.022)
+    vol.ellipsoid((0, 0.635, 0.48), (0.064, 0.05, 0.088), pitch=4)
+    for x in (-1, 1):
+        vol.ellipsoid((x * 0.05, 0.615, 0.455), (0.03, 0.028, 0.045))
     return vol.finish("Body")
 
 
-def fur(body, rng):
-    """Feathering tuft cards on the chest, belly, legs, ears and tail, sampled over the body by area."""
+TAIL_BASE = (0.0, 0.47, -0.31)
+JAW_HINGE = (0.0, 0.6, 0.41)
+
+
+def set_origin(obj, unity_point):
+    """Moves `obj`'s origin to a Unity point, keeping its mesh in place."""
+    offset = g.to_blender(unity_point)
+    for v in obj.data.vertices:
+        v.co -= offset
+    obj.data.update()
+    obj.location = offset
+
+
+def tail_volume():
+    vol = Volume()
+    vol.capsule((0, 0.47, -0.31), (0, 0.56, -0.43), 0.036, 0.03)
+    vol.capsule((0, 0.56, -0.43), (0, 0.64, -0.56), 0.03, 0.022)
+    return vol.finish("Tail", voxel=0.005, smooth=4)
+
+
+def fur(body, rng, count=1100, name="Fur", everywhere=False):
+    """Feathering tuft cards sampled over `body` by area: on the chest, belly, legs, ears, neck and back, or `everywhere` for the tail."""
     bm = bmesh.new()
     src = bmesh.new()
     src.from_mesh(body.data)
@@ -105,7 +128,7 @@ def fur(body, rng):
     records = {"faces": [], "tip": {}, "normal": {}}
     faces = list(src.faces)
     areas = [f.calc_area() for f in faces]
-    for _ in range(1100):
+    for _ in range(count):
         f = rng.choices(faces, weights=areas)[0]
         a, b, c = (hair.unity(v.co) for v in f.verts[:3])
         u1, u2 = rng.random(), rng.random()
@@ -115,11 +138,11 @@ def fur(body, rng):
         n = hair.unity(f.normal).normalized()
         chest = p.z > 0.12 and p.y < 0.5 and n.z > 0.2
         belly = p.y < 0.34 and p.y > 0.2 and n.y < -0.3
-        tail = p.z < -0.38
         legs = p.y < 0.36 and n.z < -0.4
         ears = p.y > 0.55 and abs(p.x) > 0.09
         neck = 0.4 < p.y < 0.6 and 0.15 < p.z < 0.36
         coat = rng.random() < 0.35 and p.y > 0.3 and abs(n.y) < 0.95
+        tail = everywhere
         if not (chest or belly or tail or legs or ears or neck or coat):
             continue
         down = Vector((0, -1, 0))
@@ -143,19 +166,19 @@ def fur(body, rng):
     for f in bm.faces:
         for loop in f.loops:
             loop[color] = (0.85, 0.5 + 0.5 * records["tip"].get(loop.vert, 0.0), 0.0, 1.0)
-    mesh = bpy.data.meshes.new("Fur")
+    mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     custom = [hair.blender_dir(normals[v]).normalized() for v in bm.verts]
     bm.free()
     mesh.materials.append(hair.fur_material("DogFeather", FEATHER, True))
-    obj = bpy.data.objects.new("Fur", mesh)
+    obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     mesh.color_attributes.active_color = mesh.color_attributes["Fur"]
     mesh.normals_split_custom_set_from_vertices(custom)
     return obj
 
 
-def coat_colors(body):
+def coat_colors(body, material=None):
     """Bakes occlusion into the body's vertex colors (R) with low thinness (G)."""
     bm = bmesh.new()
     bm.from_mesh(body.data)
@@ -171,7 +194,7 @@ def coat_colors(body):
     bm.to_mesh(body.data)
     bm.free()
     body.data.color_attributes.active_color = body.data.color_attributes["Fur"]
-    body.data.materials.append(hair.fur_material("DogCoat", COAT, False))
+    body.data.materials.append(material or hair.fur_material("DogCoat", COAT, False))
     g.shade_smooth(body, 180.0)
 
 
@@ -202,10 +225,54 @@ def details():
     eyes = s.part("Eyes", [s.sphere((x, 0.69, 0.468), (0.019, 0.021, 0.014), dark, 3) for x in (-0.048, 0.048)]
                   + [s.sphere((x + 0.006, 0.698, 0.478), (0.005, 0.005, 0.004), shine, 2) for x in (-0.048, 0.048)], 60.0)
     nose = s.part("Nose", [s.sphere((0, 0.64, 0.565), (0.028, 0.02, 0.018), dark, 3)], 60.0)
-    tongue = s.part("Tongue", [s.sphere((0, 0.565, 0.515), (0.026, 0.008, 0.038), pink, 3)], 60.0)
+    mouth = s.part("Mouth", [s.sphere((0, 0.598, 0.468), (0.054, 0.034, 0.066), g.material("DogMouth", 0x6B2A2E, roughness=0.6), 3)], 60.0)
     collar = s.part("Collar", [s.torus((0, 0.545, 0.275), 0.1, 0.014, red, axis="z", major_segments=40, minor_segments=8, pitch=-58),
                                s.cylinder((0, 0.46, 0.33), 0.018, 0.004, brass, axis="z", segments=20)], 60.0)
-    return [eyes, nose, tongue, collar]
+    return [eyes, nose, mouth, collar]
+
+
+JAW_OPEN_DEGREES = 20.0
+
+
+def open_about_hinge(obj, degrees):
+    """Swings `obj`'s mesh down about the jaw hinge's x axis (in Unity terms, a positive pitch)."""
+    a = math.radians(degrees)
+    h = Vector(JAW_HINGE)
+    for v in obj.data.vertices:
+        p = hair.unity(obj.matrix_world @ v.co) - h
+        y = p.y * math.cos(a) - p.z * math.sin(a)
+        z = p.y * math.sin(a) + p.z * math.cos(a)
+        v.co = obj.matrix_world.inverted() @ g.to_blender(h + Vector((p.x, y, z)))
+    obj.data.update()
+
+
+def jaw_and_tongue():
+    """The lower jaw open in a panting smile, fused with a long tongue that lies on its floor and hangs past its tip."""
+    coat = bpy.data.materials.get("DogCoat")
+    pink = g.material("DogTongue", 0xE07A86, roughness=0.4)
+    vol = Volume()
+    vol.ellipsoid((0, 0.588, 0.465), (0.056, 0.024, 0.072), pitch=4)
+    vol.ellipsoid((0, 0.582, 0.43), (0.058, 0.028, 0.05))
+    jaw = vol.finish("Jaw", voxel=0.004, smooth=4)
+    coat_colors(jaw, coat)
+    path = [Vector(p) for p in ((0, 0.611, 0.425), (0, 0.613, 0.49), (0, 0.606, 0.545), (0, 0.585, 0.572), (0, 0.556, 0.582), (0, 0.524, 0.578))]
+    tongue_vol = Volume()
+    for k in range(len(path) - 1):
+        a, b = path[k], path[k + 1]
+        d = b - a
+        pitch = math.degrees(math.atan2(-d.y, d.z))
+        for i in range(8):
+            t = i / 8
+            q = a.lerp(b, t)
+            w = 0.03 - 0.004 * (k + t) / (len(path) - 1)
+            tongue_vol.ellipsoid(tuple(q), (w, 0.011, 0.018), pitch=pitch)
+    tongue = tongue_vol.finish("Tongue", voxel=0.0025, smooth=3)
+    tongue.data.materials.append(pink)
+    g.shade_smooth(tongue, 180.0)
+    jaw = s.part("Jaw", [jaw, tongue], 180.0)
+    open_about_hinge(jaw, JAW_OPEN_DEGREES)
+    set_origin(jaw, JAW_HINGE)
+    return jaw
 
 
 def build():
@@ -213,7 +280,12 @@ def build():
     rng = random.Random(SEED)
     body = body_volume()
     coat_colors(body)
-    parts = [body, fur(body, rng), ears()] + details()
+    tail = tail_volume()
+    coat_colors(tail, body.data.materials[0])
+    tail_fur = fur(tail, rng, 260, "TailFur", everywhere=True)
+    tail = s.part("Tail", [tail, tail_fur], 180.0)
+    set_origin(tail, TAIL_BASE)
+    parts = [body, fur(body, rng), ears(), tail, jaw_and_tongue()] + details()
     root = g.empty("GoldenRetriever")
     for p in parts:
         p.parent = root

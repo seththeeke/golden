@@ -261,11 +261,11 @@ def render_board_texture(width, height):
     scene = bpy.context.scene
     font = bpy.data.fonts.load(MARKER_FONT) if os.path.exists(MARKER_FONT) else None
     lines = [
-        ("Welcome home!", 0x2F5FA8, 0.17, 0.34),
-        ("1.  Clean up the fur", 0x2F5FA8, 0.115, 0.12),
-        ("2.  Make sure to throw it away  ->  bin", 0xC0392B, 0.115, -0.06),
-        ("3.  There are more tools in the pantry", 0x2E7D4F, 0.115, -0.24),
-        ("- the management (not the dog)", 0x555555, 0.075, -0.4),
+        ("Welcome home!", 0x2F5FA8, 0.3, 0.4),
+        ("1.  Clean up the fur", 0x2F5FA8, 0.2, 0.14),
+        ("2.  Make sure to throw it away  ->  bin", 0xC0392B, 0.2, -0.11),
+        ("3.  There are more tools in the pantry", 0x2E7D4F, 0.2, -0.36),
+        ("- the management (not the dog)", 0x555555, 0.12, -0.58),
     ]
     for text, color, size, y in lines:
         curve = bpy.data.curves.new("Line", "FONT")
@@ -276,18 +276,18 @@ def render_board_texture(width, height):
             curve.font = font
         obj = bpy.data.objects.new("Line", curve)
         scene.collection.objects.link(obj)
-        obj.location = (-1.32, y, 0.0)
+        obj.location = (-1.36, y, 0.0)
         mat = bpy.data.materials.new("Ink")
         mat.diffuse_color = (*g.srgb_to_linear(color), 1)
         curve.materials.append(mat)
     heart = bpy.data.curves.new("Heart", "FONT")
     heart.body = "<3"
-    heart.size = 0.14
+    heart.size = 0.22
     if font is not None:
         heart.font = font
     hobj = bpy.data.objects.new("Heart", heart)
     scene.collection.objects.link(hobj)
-    hobj.location = (1.0, 0.3, 0)
+    hobj.location = (1.05, 0.42, 0)
     hmat = bpy.data.materials.new("HeartInk")
     hmat.diffuse_color = (*g.srgb_to_linear(0xC0392B), 1)
     heart.materials.append(hmat)

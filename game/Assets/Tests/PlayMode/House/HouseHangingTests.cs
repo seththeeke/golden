@@ -121,8 +121,8 @@ namespace Golden.Runtime.Tests.House
 
             var dog = Piece("Dog");
             var size = dog.GetComponent<BoxCollider>().size;
-            Assert.AreEqual(0.9f, size.z, 0.05f, $"the dog's length {size}");
-            Assert.AreEqual(0.65f, size.y, 0.02f, $"the dog's height {size}");
+            Assert.AreEqual(0.9f * 1.4f, size.z, 0.07f, $"the dog's length {size}");
+            Assert.AreEqual(0.65f * 1.4f, size.y, 0.03f, $"the dog's height {size}");
             Assert.Less(Vector3.Angle(new Vector3(1f, 0f, -1f), dog.transform.forward), 0.1f, "the dog does not face south-east");
             var parts = Enumerable.Range(0, dog.transform.childCount).Select(i => dog.transform.GetChild(i).name).ToArray();
             foreach (var part in new[] { "Body", "Head", "Snout", "EarLeft", "EarRight", "LegFrontLeft", "LegFrontRight", "LegBackLeft", "LegBackRight", "Tail" })

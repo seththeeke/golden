@@ -26,7 +26,8 @@ namespace Golden.Editor
         {
             var dog = Require(scene, "Decor/Dog");
             var skin = SkinAt(parent, "GoldenRetriever", dog.transform, RenderersUnder(dog));
-            AddModel(skin, DogModel, Vector3.zero, Quaternion.identity, Vector3.one);
+            var model = AddModel(skin, DogModel, Vector3.zero, Quaternion.identity, Vector3.one * HouseHanging.DogScale);
+            model.AddComponent<Golden.Presentation.Characters.DogIdle>().Configure(model.transform.Find("Tail"), model.transform.Find("Jaw"));
             var folder = $"{CharactersFolder}/GoldenRetriever/Materials";
             Fur($"{folder}/DogCoat.mat", 0xDDB06A, null, 0.3f, 0xFFE2A8, 0xA8774A);
             Fur($"{folder}/DogFeather.mat", 0xEDC487, "HairTuftCard", 0.9f, 0xFFE2A8, 0xA8774A);

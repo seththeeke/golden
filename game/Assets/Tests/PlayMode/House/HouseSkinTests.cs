@@ -80,6 +80,31 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
+        public IEnumerator TheGoldenRetrieverWagsAndPants()
+        {
+            yield return Load();
+            var idle = GameObject.Find("/Skins").GetComponentInChildren<Golden.Presentation.Characters.DogIdle>();
+            Assert.IsNotNull(idle, "the golden retriever has no DogIdle");
+            Assert.IsNotNull(idle.transform.Find("Tail"), "the model has no Tail");
+            var jaw = idle.transform.Find("Jaw").GetComponent<Renderer>();
+            Assert.That(jaw.sharedMaterials.Any(m => m.name == "DogTongue"), "the tongue does not ride the jaw");
+            float widest = 0f, openest = 0f, waited = 0f;
+            while (waited < 1f)
+            {
+                yield return null;
+                waited += Time.deltaTime;
+                widest = Mathf.Max(widest, Mathf.Abs(idle.TailWagDegrees));
+                openest = Mathf.Max(openest, idle.JawOpenDegrees);
+            }
+
+            Assert.Greater(widest, 20f, "the tail does not wag");
+            Assert.Greater(openest, 4f, "the jaw does not pant");
+            var dog = GameObject.Find("/Decor/Dog").GetComponent<BoxCollider>();
+            Assert.AreEqual(1.4f, idle.transform.localScale.x, 0.001f, "the model is not at the dog's scale");
+            Assert.Greater(dog.size.y, 0.85f, "the dog's collider did not grow with it");
+        }
+
+        [UnityTest]
         public IEnumerator EveryFloorWallAndCeilingIsSkinned()
         {
             yield return Load();
