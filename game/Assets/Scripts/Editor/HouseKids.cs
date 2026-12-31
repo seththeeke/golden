@@ -55,7 +55,7 @@ namespace Golden.Editor
         private const float BathWest = 33.5f;
         private const float BathEast = 39.5f;
         private const float BathSouth = 9.6f;
-        private const float BathNorth = 21.0f;
+        private const float BathNorth = 17.2f;
 
         /// <summary>Rule 3.23.2: the north hall's east interior edge; the girl's south wall west of it is the hall's.</summary>
         private const float HallNorthEast = 22.9f;
@@ -84,8 +84,13 @@ namespace Golden.Editor
         private const float BoyWindowZ = 7.0f;
         private const float GirlWestWindowZ = 17.3f;
 
+        // The girl's floor-to-ceiling window in her own east wall north of the bath (z 17.4 to 21.0), 2.4 m wide.
+        private const float GirlEastWindowZ = 19.2f;
+        private const float GirlEastWindowHalfWidth = 1.2f;
+        private const int GirlEastWindowMullions = 2;
+
         // The bath's two high windows, one in its east wall between the vanity and the shower, one in its south wall west of the tub.
-        private const float BathEastWindowZ = 17.2f;
+        private const float BathEastWindowZ = 14.9f;
         private const float BathSouthWindowX = 36.2f;
         private const float BathWindowHalfWidth = 0.6f;
         private const float BathWindowSill = 2.3f;
@@ -177,12 +182,13 @@ namespace Golden.Editor
         private const float DresserPropOffset = 0.45f;
         private const float DeskPropOffset = 0.45f;
 
-        // The girl's room: the bed, nightstands, desk and dresser on the south wall, the closet on the east wall south of the studio's desk run.
-        private const float GirlBedX = 28.0f;
-        private const float GirlDresserX = 31.0f;
+        // The girl's room: the desk, the bed and nightstands, the dresser and the closet along the south wall, west to east; the closet
+        // stands in the south-east corner clear of the bath door's 1.2 m zone.
+        private const float GirlBedX = 27.2f;
+        private const float GirlDresserX = 29.8f;
         private const float GirlDeskX = 24.8f;
-        private const float GirlClosetZ = 18.45f;
-        private const float GirlClosetLength = 3.4f;
+        private const float GirlClosetX = 32.05f;
+        private const float GirlClosetLength = 2.4f;
         private const float GirlRugZ = 16.6f;
 
         // Rule 3.30.3 (revised 2026-12-31): the studio's continuous L of desks, the north run wall to wall, the west run from z 14.4 to the
@@ -231,7 +237,7 @@ namespace Golden.Editor
         private const float TubWidth = 0.85f;
         private const float TubHeight = 0.58f;
         private const float CurtainRodY = 2.0f;
-        private const float VanityZ = 13.4f;
+        private const float VanityZ = 12.6f;
         private const float VanityWidth = 2.6f;
         private const float VanityDepth = 0.56f;
         private const float VanityCabinet = 0.82f;
@@ -246,7 +252,7 @@ namespace Golden.Editor
         private const float ShowerCladding = 0.01f;
         private const float ShowerDoorWidth = 0.6f;
         private const float ToiletX = 36.0f;
-        private const float LinenZ = 20.3f;
+        private const float LinenX = 34.05f;
         private const float LinenWidth = 0.9f;
         private const float LinenHeight = 2.2f;
         private const float LinenDepth = 0.45f;
@@ -408,17 +414,21 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// The girl's shell: the floor and ceiling, the west and north walls around their floor-to-ceiling windows, and the short piece
-        /// of the south wall between the north hall and the boy's room. Her whole east wall (z 13.6 to 21.0) is the bath's west wall, which
-        /// runs on to z 21.2 and closes the corner, so her north wall and ceiling stop at its face, x 33.3.
+        /// The girl's shell: the floor and ceiling, the west and north walls around their floor-to-ceiling windows, her own exterior east
+        /// wall north of the bath (z 17.4 to 21.0) around its window, and the short piece of the south wall between the north hall and the
+        /// boy's room. South of z 17.4 her east wall is the bath's west wall; her north wall and ceiling run on to x 33.5 and close the
+        /// north-east corner.
         /// </summary>
         private static void GirlShell(Transform room, Palette m)
         {
             var p = Girl;
             Slab(room, "Floor", p.MinX - Wall, p.MaxX, -Wall, 0f, p.MinZ, p.MaxZ + Wall, m.Grid, false);
-            Slab(room, "Ceiling", p.MinX - Wall, p.MaxX, Height, Height + Wall, p.MinZ, p.MaxZ + Wall, m.Wall, true);
+            Slab(room, "Ceiling", p.MinX - Wall, p.MaxX + Wall, Height, Height + Wall, p.MinZ, p.MaxZ + Wall, m.Wall, true);
             WallRun(room, "WallWest", false, p.MinZ, p.MaxZ, p.MinX - Wall, p.MinX, new[] { WindowGap(GirlWestWindowZ) }, m.Wall);
-            WallRun(room, "WallNorth", true, p.MinX - Wall, p.MaxX, p.MaxZ, p.MaxZ + Wall, GirlNorthWindowX.Select(WindowGap).ToArray(), m.Wall);
+            WallRun(room, "WallNorth", true, p.MinX - Wall, p.MaxX + Wall, p.MaxZ, p.MaxZ + Wall, GirlNorthWindowX.Select(WindowGap).ToArray(), m.Wall);
+            var eastGap = (Center: GirlEastWindowZ, HalfWidth: GirlEastWindowHalfWidth, Bottom: Sill, Top: Head);
+            WallRun(room, "WallEast", false, Bath.MaxZ + Wall, p.MaxZ, p.MaxX, p.MaxX + Wall, new[] { eastGap }, m.Wall);
+            Window(room, "GirlWindowEast", new Vector3(p.MaxX + (Wall / 2f), 0f, GirlEastWindowZ), false, 2f * GirlEastWindowHalfWidth, Sill, Head, GirlEastWindowMullions, true, m);
             Slab(room, "WallSouth", HallNorthEast, Boy.MinX - Wall, 0f, Height, p.MinZ - Wall, p.MinZ, m.Wall, true);
 
             Window(room, "GirlWindowWest", new Vector3(p.MinX - (Wall / 2f), 0f, GirlWestWindowZ), false, 2f * WindowHalfWidth, Sill, Head, WindowMullions, true, m);
@@ -429,7 +439,7 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// The bath's shell: the floor and ceiling, the whole west wall (z 9.4 to 21.2, closing both west corners) with both empty door
+        /// The bath's shell: the floor and ceiling, the whole west wall (z 9.4 to 17.4, closing both west corners) with both empty door
         /// openings and their casings on both faces, the exterior north wall, and the exterior south and east walls each around a high
         /// window above the fixtures.
         /// </summary>
@@ -607,8 +617,8 @@ namespace Golden.Editor
         }
 
         /// <summary>
-        /// Rules 3.30.1 and 3.30.3: the girl's bed, nightstands and lamps, dresser, desk and chair on the south wall, the closet on the
-        /// east wall and the rug; the studio of <see cref="Studio"/>; and the colour-splash posters.
+        /// Rules 3.30.1 and 3.30.3: the girl's desk and chair, bed, nightstands and lamps, dresser and closet on the south wall and the
+        /// rug; the studio of <see cref="Studio"/>; and the colour-splash posters.
         /// </summary>
         private static void GirlFurniture(Transform root, Palette m)
         {
@@ -619,7 +629,7 @@ namespace Golden.Editor
             var (dresserAt, dresserYaw) = Against(p, WallSide.SOUTH, GirlDresserX, DresserDepth);
             Dresser(root, "GirlDresser", dresserAt, dresserYaw, m.SplashTeal, m);
             DeskAndChair(root, "Girl", p, WallSide.SOUTH, GirlDeskX, m.SplashTeal, m);
-            var (closetAt, closetYaw) = Against(p, WallSide.EAST, GirlClosetZ, ClosetDepth);
+            var (closetAt, closetYaw) = Against(p, WallSide.SOUTH, GirlClosetX, ClosetDepth);
             Closet(root, "GirlCloset", closetAt, closetYaw, GirlClosetLength, m.SplashPurple, m);
             Rug(root, "GirlRug", GirlRoom, new Vector3(GirlBedX, 0f, GirlRugZ), new Vector2(3.0f, 2.4f), m.SplashPink, m);
 
@@ -731,8 +741,7 @@ namespace Golden.Editor
         /// <summary>
         /// Rule 3.30.4 (revised 2026-12-31): the shared bath at full adult size: a 1.8 by 0.85 m tub in the south-east corner with an
         /// L-shaped curtain rod and a curtain, a 2.6 m double vanity on the east wall with a mirror over each sink, a 1.2 m square glass
-        /// shower in the north-east corner, a toilet on the north wall, a linen cabinet in the west wall's north end, four towel bars and
-        /// two bath mats. The fixtures carry one collider each; the mirrors, the towel bars and the mats carry none. Both doors keep 1.2 m
+        /// shower in the north-east corner, a toilet and a linen cabinet on the north wall, four towel bars and two bath mats. The fixtures carry one collider each; the mirrors, the towel bars and the mats carry none. Both doors keep 1.2 m
         /// clear in front of them.
         /// </summary>
         private static void BathFurniture(Transform root, Palette m)
@@ -762,7 +771,7 @@ namespace Golden.Editor
             Toilet(toilet, m);
             Enclose(toilet);
 
-            var (linenAt, linenYaw) = Against(p, WallSide.WEST, LinenZ, LinenDepth);
+            var (linenAt, linenYaw) = Against(p, WallSide.NORTH, LinenX, LinenDepth);
             LinenCabinet(Furniture(
                 root, "KidsBathLinen", FurnitureKind.TALL_CABINET, linenAt, linenYaw,
                 new Vector3(LinenWidth, LinenHeight, LinenDepth), new Vector3(0f, LinenHeight, 0f), new Vector2(LinenWidth, LinenDepth)), m);
@@ -771,8 +780,8 @@ namespace Golden.Editor
             {
                 (WallSide.WEST, 13.4f),
                 (WallSide.SOUTH, 37.0f),
-                (WallSide.NORTH, 37.4f),
-                (WallSide.EAST, 11.0f),
+                (WallSide.NORTH, 37.2f),
+                (WallSide.SOUTH, 35.0f),
             };
             for (var i = 0; i < bars.Length; i++)
             {

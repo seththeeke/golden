@@ -40,7 +40,7 @@ namespace Golden.Runtime.Tests.House
             ("house-hall-north", 8.2f, 22.9f, 10.8f, 13.4f, false),
             ("house-kid-boy", 24.2f, 33.3f, 4.4f, 13.4f, false),
             ("house-kid-girl", 15.4f, 33.3f, 13.6f, 21.0f, false),
-            ("house-kids-bath", 33.5f, 39.5f, 9.6f, 21.0f, false),
+            ("house-kids-bath", 33.5f, 39.5f, 9.6f, 17.2f, false),
         };
 
         private PlayerTestSupport _player = new PlayerTestSupport();

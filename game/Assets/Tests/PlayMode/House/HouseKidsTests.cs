@@ -55,7 +55,7 @@ namespace Golden.Runtime.Tests.House
         {
             ("/House/KidBoy", BoyFurniture, BoyRoom, 24.2f, 33.3f, 4.4f, 13.4f, new Vector3(28.0f, 3.0f, 9.0f), 8),
             ("/House/KidGirl", GirlFurniture, GirlRoom, 15.4f, 33.3f, 13.6f, 21.0f, new Vector3(26.5f, 3.0f, 17.3f), 20),
-            ("/House/KidsBath", BathFurniture, BathRoom, 33.5f, 39.5f, 9.6f, 21.0f, new Vector3(35.0f, 3.0f, 13.4f), 12),
+            ("/House/KidsBath", BathFurniture, BathRoom, 33.5f, 39.5f, 9.6f, 17.2f, new Vector3(35.0f, 3.0f, 13.4f), 8),
         };
 
         /// <summary>
@@ -69,7 +69,8 @@ namespace Golden.Runtime.Tests.House
             ("/House/KidGirl/GirlWindowNorth1", true, 18.5f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
             ("/House/KidGirl/GirlWindowNorth2", true, 24.3f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
             ("/House/KidGirl/GirlWindowNorth3", true, 30.1f, 1.8f, 0.15f, 3.45f, 21.1f, 1f),
-            ("/House/KidsBath/KidsBathWindowEast", false, 17.2f, 0.6f, 2.3f, 3.3f, 39.6f, 1f),
+            ("/House/KidGirl/GirlWindowEast", false, 19.2f, 1.2f, 0.15f, 3.45f, 33.4f, 1f),
+            ("/House/KidsBath/KidsBathWindowEast", false, 14.9f, 0.6f, 2.3f, 3.3f, 39.6f, 1f),
             ("/House/KidsBath/KidsBathWindowSouth", true, 36.2f, 0.6f, 2.3f, 3.3f, 9.5f, -1f),
         };
 
@@ -263,7 +264,7 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator RaysFromEachRoomMeetItsShellAtItsInteriorBounds()
         {
             yield return _player.Load(Scene, false);
-            foreach (var part in new[] { "/House/KidBoy/WallWest", "/House/KidBoy/WallNorth", "/House/KidGirl/WallSouth", "/House/KidsBath/WallWest1", "/House/KidsBath/WallSouth1", "/House/KidsBath/WallNorth", "/House/KidsBath/WallEast1" })
+            foreach (var part in new[] { "/House/KidBoy/WallWest", "/House/KidBoy/WallNorth", "/House/KidGirl/WallSouth", "/House/KidGirl/WallEast1", "/House/KidsBath/WallWest1", "/House/KidsBath/WallSouth1", "/House/KidsBath/WallNorth", "/House/KidsBath/WallEast1" })
             {
                 Find(part);
             }
@@ -532,7 +533,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheBathHoldsFullSizeFixturesAndTheGirlsEastWallIsTheBathsOnly()
+        public IEnumerator TheBathHoldsFullSizeFixturesAndTheWingsCornersCloseWithOneWallEach()
         {
             yield return _player.Load(Scene, false);
 
@@ -579,18 +580,23 @@ namespace Golden.Runtime.Tests.House
             Assert.IsNotNull(Find($"{BathFurniture}/KidsBathToilet").transform.Find("Bowl"), "the toilet has no bowl");
             Assert.GreaterOrEqual(Find(BathFurniture).transform.Cast<Transform>().Count(t => t.name.StartsWith("KidsBathTowelBar", System.StringComparison.Ordinal)), 3, "the bath's towel bars");
 
-            // The girl's room builds no east wall: its north wall and ceiling stop at x 33.3, and one wall alone, the bath's west wall,
-            // closes the corner at x 33.3 to 33.5, z 21.0 to 21.2.
-            Assert.IsNull(GameObject.Find("/House/KidGirl/WallEast"), "the girl's room still builds an east wall");
+            // The girl's east wall is the bath's west wall up to z 17.4 and her own north of it, around her east window. One wall alone
+            // closes each corner: the bath's west wall at the bath's north-west corner, her north wall at her north-east corner.
             foreach (var renderer in Find("/House/KidGirl").GetComponentsInChildren<Renderer>())
             {
-                Assert.LessOrEqual(renderer.bounds.max.x, 33.3f + Tolerance, $"{renderer.name} reaches into the bath's wall: {renderer.bounds}");
+                Assert.LessOrEqual(renderer.bounds.max.x, 33.5f + Tolerance, $"{renderer.name} reaches past the girl's east wall: {renderer.bounds}");
             }
 
-            var corner = Physics.OverlapBox(new Vector3(33.4f, 1.2f, 21.1f), new Vector3(0.05f, 0.05f, 0.05f), Quaternion.identity, 1 << EnvironmentLayer, QueryTriggerInteraction.Ignore);
-            Assert.AreEqual(1, corner.Length, $"the corner holds {string.Join(", ", corner.Select(c => c.name))}");
-            Assert.AreEqual(33.3f, Nearest(new Vector3(32.0f, 2.8f, 17.3f), Vector3.right).point.x, Tolerance, "the girl's east face");
-            Assert.AreEqual(21.2f, Nearest(new Vector3(33.4f, 1.2f, 24.0f), Vector3.back).point.z, Tolerance, "the corner's outer face");
+            foreach (var point in new[] { new Vector3(33.4f, 1.2f, 17.3f), new Vector3(33.4f, 1.2f, 21.1f), new Vector3(33.4f, 1.2f, 17.45f) })
+            {
+                var corner = Physics.OverlapBox(point, new Vector3(0.04f, 0.04f, 0.04f), Quaternion.identity, 1 << EnvironmentLayer, QueryTriggerInteraction.Ignore);
+                Assert.AreEqual(1, corner.Length, $"the wall at {point} holds {string.Join(", ", corner.Select(c => c.name))}");
+            }
+
+            Assert.AreEqual(33.3f, Nearest(new Vector3(32.0f, 2.8f, 16.5f), Vector3.right).point.x, Tolerance, "the girl's east face on the bath");
+            Assert.AreEqual(33.3f, Nearest(new Vector3(32.0f, 2.8f, 20.7f), Vector3.right).point.x, Tolerance, "the girl's own east face");
+            Assert.AreEqual(21.2f, Nearest(new Vector3(33.4f, 1.2f, 24.0f), Vector3.back).point.z, Tolerance, "the girl's north-east corner's outer face");
+            Assert.AreEqual(17.4f, Nearest(new Vector3(36.0f, 1.2f, 19.0f), Vector3.back).point.z, Tolerance, "the bath's north wall's outer face");
         }
 
         [UnityTest]

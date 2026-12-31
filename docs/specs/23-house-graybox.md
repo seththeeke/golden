@@ -289,7 +289,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 | North hall | `house-hall-north` | `HallNorth` | 8.2 to 22.9 | 10.8 to 13.4 |
 | Boy's bedroom | `house-kid-boy` | `KidBoy` | 24.2 to 33.3 | 4.4 to 13.4 |
 | Girl's bedroom | `house-kid-girl` | `KidGirl` | 15.4 to 33.3 | 13.6 to 21.0 |
-| Jack and Jill bath | `house-kids-bath` | `KidsBath` | 33.5 to 39.5 | 9.6 to 21.0 |
+| Jack and Jill bath | `house-kids-bath` | `KidsBath` | 33.5 to 39.5 | 9.6 to 17.2 |
 
 3. Wall ownership, so no wall is built twice: walls already built (the Great Room's, the kitchen's west wall, the master suite's) are never rebuilt; a hall owns every wall it shares with a room; between the boy's and the girl's rooms the boy's room owns the wall; the Jack and Jill bath owns its west wall; the weight room owns the wall it shares with the game room; the pool owns its west wall to the garden; the garage owns its north wall to the garden. Halls that meet are open to each other where they meet (the west and pool halls; the east, kids' and north halls).
 4. `RoomPlan` (Editor) holds a room's id, display name, root, interior bounds, ceiling, doors (wall side, center along the wall, casing half width) and open spans (wall side, from, to). `HouseTrim` builds every plan's trim and `RoomAuthoring` from the plan, so rule 3.22 holds for each new room by construction, and `HouseLevel.asset` lists every plan's room.
@@ -348,7 +348,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 1. Each bedroom holds a full-size bed, nightstands, a dresser, a desk and a closet built against one wall with sliding doors, and windows on its exterior walls.
 2. The boy's room is superhero-themed: a round star shield, a hammer like the dev tool's model, an armored helmet and other hero props placed on shelves, the desk and the walls, with hero posters.
 3. The girl's room is arts-and-crafts themed with color-splash posters, and holds an expansive studio in its north-west corner (revised 2026-12-31): a continuous run of desks along the west and north walls under and between the windows, wrapping the whole corner, on large colorful rugs, crowded with supplies (paint jars, brushes, paper stacks, markers, yarn, fabric, clay); easels with canvases, a craft table, a painting station, and floor-to-ceiling supply shelves.
-4. The Jack and Jill bath is a plain shared bathroom at full adult size (revised 2026-12-31): a double vanity at least 2.4 m long with two mirrors, a full tub, a separate glass shower, a toilet, a linen cabinet and towel bars.
+4. The Jack and Jill bath is a plain shared bathroom at full adult size, 6.0 by 7.6 m and shorter than the girl's room on its north side, which builds its own exterior east wall north of the bath (revised 2026-12-31): a double vanity at least 2.4 m long with two mirrors, a full tub, a separate glass shower, a toilet, a linen cabinet and towel bars.
 
 ## 4. Types
 
@@ -711,7 +711,8 @@ House PlayMode tests 67 of 67 pass in the Editor; batch verify: EditMode 381 of 
 2026-12-31, HOUSE-19:
 1. The pool room is 16 by 15.9 m with the pool centered at (-27.0, 21.75), 4 m of deck west and east and 5.7 m north and south; its slide is one quarter circle of 2.6 m radius in 24 segments turning 3.75 degrees each, falling at a constant grade to 0.3 m above the water. The exterior ground's hole runs 0.6 m past the basin under the deck.
 2. The garage is 11.64 m deep with 15 downlights, its car 1.25 m from the garage door; the garden fills x -51.0 to -35.2, z 2.7 to 29.7 around its fountain at (-43.1, 16.2), with 16 maze hedges, 6 benches and 9 topiaries.
-3. The Jack and Jill bath is 6.0 by 11.4 m with a 2.6 m double vanity, a 1.8 m tub, a 1.2 m glass shower, a linen cabinet and 12 downlights, and owns the whole east wall of the girl's room; the girl's studio runs desks along her north and west walls on three rugs.
+3. The Jack and Jill bath was 6.0 by 11.4 m with a 2.6 m double vanity, a 1.8 m tub, a 1.2 m glass shower, a linen cabinet and 12 downlights; the owner shortened it to 6.0 by 7.6 m the same day; the girl's studio runs desks along her north and west walls on three rugs.
 4. `WineCellar` fills x -15.9 to -10.868, z -4.4 to -0.6096 in the kitchen; its 576 bottles are four generated meshes in `Assets/Art/Generated/House/`. Two kitchen downlights and pictures 3 and 4 moved clear of it.
 5. The house holds 222 lights. House PlayMode tests 186 of 186 pass in the Editor.
 6. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 400 of 400, build passes.
+7. The shortened bath holds 8 downlights, so the house holds 218 lights; the girl's room builds her east wall north of the bath with a 2.4 m window, and her closet stands on her south wall. House PlayMode tests 186 of 186 pass in the Editor.
