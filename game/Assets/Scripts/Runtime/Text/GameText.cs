@@ -24,6 +24,9 @@ namespace Golden.Runtime.Text
         /// <summary>The pantry panel's footer (docs/specs/08-pantry-and-upgrades.md section 4.5).</summary>
         public const string PantryClose = "Esc or E to close";
 
+        /// <summary>The price of a free offer (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        public const string Free = "Free";
+
         /// <summary>The pantry panel's title (docs/specs/08-pantry-and-upgrades.md section 4.5).</summary>
         public const string PantryTitle = "Pantry";
 
@@ -130,9 +133,14 @@ namespace Golden.Runtime.Text
         /// <summary><c>Requires &lt;name&gt;</c>, a locked row's status line (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
         public static string Requires(string prerequisiteName) => "Requires " + prerequisiteName;
 
-        /// <summary><c>&lt;cost&gt; coin</c> for 1 and <c>&lt;cost&gt; coins</c> otherwise (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
+        /// <summary><c>Free</c> for 0, <c>&lt;cost&gt; coin</c> for 1 and <c>&lt;cost&gt; coins</c> otherwise (docs/specs/08-pantry-and-upgrades.md rule 3.3.4).</summary>
         public static string Price(decimal costCoins)
         {
+            if (costCoins == 0m)
+            {
+                return Free;
+            }
+
             var amount = costCoins.ToString("0.##", CultureInfo.InvariantCulture);
             return costCoins == 1m ? amount + " coin" : amount + " coins";
         }

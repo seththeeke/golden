@@ -6,11 +6,12 @@ using Golden.Runtime.Tests.Player;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md section 8 and leg HOUSE-11: the kitchen of rule 3.18.</summary>
+    /// <summary>docs/specs/23-house-graybox.md section 8 and legs HOUSE-11 and HOUSE-15: the grand kitchen of rule 3.18.</summary>
     public sealed class HouseKitchenTests : InputTestFixture
     {
         private const string Scene = "House";
@@ -18,8 +19,10 @@ namespace Golden.Runtime.Tests.House
         private const string ShellPath = "/House/Kitchen";
         private const string FurniturePath = "/KitchenFurniture";
         private const string LightsPath = "/Lighting/Kitchen";
+        private const string ChandelierName = "IslandChandelier";
         private const int EnvironmentLayer = 6;
         private const float Tolerance = 0.002f;
+        private const float SizeTolerance = 0.01f;
         private const float RayLength = 100f;
 
         // Rule 3.18.1: the interior bounds and the ceiling.
@@ -29,10 +32,14 @@ namespace Golden.Runtime.Tests.House
         private const float North = -0.6096f;
         private const float Height = 3.6576f;
 
-        // Rule 3.18.2: the windows, 8 ft wide from 3.5 to 8.5 ft, in the south wall's center plane.
-        private const float WindowHalfWidth = 1.2192f;
-        private const float WindowSill = 1.0668f;
-        private const float WindowHead = 2.5908f;
+        // Rule 3.9.3 in a 12 ft room: the baseboard's top and the crown's bottom, the bands nothing on a wall may enter.
+        private const float BaseboardTop = 0.1334f;
+        private const float CrownBottom = 3.5576f;
+
+        // Rule 3.18.2: the floor-to-ceiling windows, 12 ft wide from 0.15 to 3.45 m, in the south wall's center plane.
+        private const float WindowHalfWidth = 1.8288f;
+        private const float WindowSill = 0.15f;
+        private const float WindowHead = 3.45f;
         private const float WindowZ = -9.244f;
 
         /// <summary>Where a ray south from the kitchen counts as outside: past the south wall's outer face at z -9.344.</summary>
@@ -41,16 +48,67 @@ namespace Golden.Runtime.Tests.House
         /// <summary>Where each window ray starts, south of the table's chairs and the island's stools.</summary>
         private const float WindowRayStartZ = -8.5f;
 
+        // Rule 3.18.4.1: the base run, the uppers and the appliances.
+        private const float BaseHeight = 0.9652f;
+        private const float BaseDepth = 0.7112f;
+        private const float BaseReach = BaseDepth + 0.05f;
+        private const float UpperBottom = 1.5f;
+        private const float TierSplit = 2.75f;
+        private const float UpperTop = 3.45f;
+        private const float UpperDepth = 0.4f;
+        private const float TallWidth = 0.9144f;
+        private const float TallHeight = 2.4384f;
+        private const float FridgeWidth = 1.2192f;
+        private const float FridgeDepth = 0.762f;
+        private const float RangeWidth = 1.2192f;
+        private const float HoodWidth = 1.6f;
+        private const float DishwasherWidth = 0.6096f;
+        private const float SinkWidth = 0.9144f;
+        private const float RunWest = -30.2f;
+        private const float RunEast = -16.0f;
+
+        // Rule 3.18.4.3: the island.
+        private const float IslandX = -21.5f;
+        private const float IslandZ = -5.0f;
+        private const float IslandLength = 4.8768f;
+        private const float IslandDepth = 1.524f;
+        private const float IslandOverhang = 0.35f;
+        private const int StoolCount = 6;
+
+        // Rule 3.18.4.4: the round table in the south-east corner, and the kitchen door's path its chairs keep clear of.
+        private const float TableX = -13.2f;
+        private const float TableZ = -7.5f;
+        private const float TableDiameter = 1.524f;
+        private const float TableHeight = 0.76f;
+        private const float DoorPathSouth = -6.1f;
+
+        // Rule 3.18.4.7: the chandelier.
+        private const float ChandelierBottom = 2.3f;
+        private const float ChandelierLength = 2.8f;
+        private const float ChandelierWidth = 0.5f;
+        private const int ChandelierLights = 3;
+        private const int CrystalRows = 3;
+        private const float ChandelierLightRange = 5f;
+        private const float ChandelierLightIntensity = 2f;
+
+        // Rule 3.18.4.8 and rule 3.14.9: the pictures.
+        private const int LeastPictures = 4;
+        private const float PictureCenterY = 1.9f;
+        private const float PictureClearance = 0.3f;
+        private const float DoorCasingHalfWidth = 0.5372f;
+        private const float GarageZ = -6.0f;
+        private const float KitchenDoorZ = -5.5f;
+
         /// <summary>Rule 3.18.5: the downlights' height and their least distance from every wall.</summary>
         private const float DownlightY = 3.6376f;
         private const float WallClearance = 0.6f;
         private const int DownlightCount = 20;
 
-        /// <summary>The height of the rays from each chair toward the table: inside the table's 0.04 m top, which spans y 0.72 to 0.76.</summary>
+        /// <summary>The height of the rays from each chair toward the table: inside the table's top, which spans y 0.71 to 0.76.</summary>
         private const float TopRayHeight = 0.74f;
 
-        /// <summary>A point in the room's open middle, above every piece but under the ceiling, east of the island and south of the cabinet run.</summary>
-        private static Vector3 Middle => new Vector3(-20.0f, 3.0f, -4.0f);
+        /// <summary>A point in the room's open east end, under the ceiling, south of the bare north wall and north of the table.</summary>
+        private static Vector3 Middle => new Vector3(-13.5f, 3.0f, -4.0f);
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -81,6 +139,8 @@ namespace Golden.Runtime.Tests.House
             ("IslandStool2", FurnitureKind.STOOL),
             ("IslandStool3", FurnitureKind.STOOL),
             ("IslandStool4", FurnitureKind.STOOL),
+            ("IslandStool5", FurnitureKind.STOOL),
+            ("IslandStool6", FurnitureKind.STOOL),
             ("KitchenTable", FurnitureKind.ROUND_TABLE),
             ("KitchenChair1", FurnitureKind.DINING_CHAIR),
             ("KitchenChair2", FurnitureKind.DINING_CHAIR),
@@ -90,7 +150,7 @@ namespace Golden.Runtime.Tests.House
             ("KitchenChair6", FurnitureKind.DINING_CHAIR),
         };
 
-        /// <summary>Rules 3.18.4.5 and 3.18.4.6: the collider-less dressing pieces.</summary>
+        /// <summary>Rules 3.18.4.5 to 3.18.4.8: the collider-less dressing pieces, the chandelier and the pictures.</summary>
         private static (string Name, DecorKind Kind)[] DecorPieces() => new[]
         {
             ("Pot", DecorKind.DISHWARE),
@@ -99,9 +159,17 @@ namespace Golden.Runtime.Tests.House
             ("CanisterSet", DecorKind.CANISTER_SET),
             ("FruitBowl", DecorKind.FRUIT_BOWL),
             ("KitchenRunner", DecorKind.CARPET),
-            ("PendantWest", DecorKind.PENDANT),
-            ("PendantEast", DecorKind.PENDANT),
+            (ChandelierName, DecorKind.KITCHEN_CHANDELIER),
+            ("KitchenPicture1", DecorKind.PICTURE),
+            ("KitchenPicture2", DecorKind.PICTURE),
+            ("KitchenPicture3", DecorKind.PICTURE),
+            ("KitchenPicture4", DecorKind.PICTURE),
+            ("KitchenPicture5", DecorKind.PICTURE),
+            ("KitchenPicture6", DecorKind.PICTURE),
         };
+
+        /// <summary>The base run's pieces: each reaches 38 in high and from the north wall to the counter's front edge.</summary>
+        private static string[] BasePieces() => new[] { "BaseCabinetWest", "Sink", "Dishwasher", "BaseCabinetCoffee", "Range", "BaseCabinetEast" };
 
         public override void Setup()
         {
@@ -122,6 +190,15 @@ namespace Golden.Runtime.Tests.House
             var found = GameObject.Find(path);
             Assert.IsNotNull(found, $"the house has no {path}");
             return found;
+        }
+
+        private static Bounds ColliderBounds(string name) => Find($"{FurniturePath}/{name}").GetComponent<BoxCollider>().bounds;
+
+        private static Bounds PartBounds(string piece, string part)
+        {
+            var child = Find($"{FurniturePath}/{piece}").transform.Find(part);
+            Assert.IsNotNull(child, $"{piece} has no {part}");
+            return child.GetComponent<Renderer>().bounds;
         }
 
         /// <summary>The nearest Environment hit from <paramref name="origin"/> along <paramref name="direction"/>.</summary>
@@ -156,6 +233,13 @@ namespace Golden.Runtime.Tests.House
             Assert.LessOrEqual(bounds.max.y, Height + Tolerance, $"{name} reaches over the ceiling: {bounds}");
         }
 
+        private static void AssertSize(Vector3 expected, Bounds bounds, string name)
+        {
+            Assert.AreEqual(expected.x, bounds.size.x, SizeTolerance, $"{name}'s width: {bounds}");
+            Assert.AreEqual(expected.y, bounds.size.y, SizeTolerance, $"{name}'s height: {bounds}");
+            Assert.AreEqual(expected.z, bounds.size.z, SizeTolerance, $"{name}'s depth: {bounds}");
+        }
+
         [UnityTest]
         public IEnumerator RaysFromTheRoomMeetTheShellAtItsInteriorBounds()
         {
@@ -181,13 +265,13 @@ namespace Golden.Runtime.Tests.House
             var leaf = door.transform.Find("Leaf");
             Assert.IsNotNull(leaf, "DoorGarage has no Leaf");
             Assert.IsNotNull(leaf.GetComponent<Collider>(), "the garage door's leaf has no collider");
-            Assert.AreEqual(-6.0f, door.transform.position.z, Tolerance, "the garage door's center");
-            var hit = Nearest(new Vector3(West + 2f, 1.2f, -6.0f), Vector3.left);
+            Assert.AreEqual(GarageZ, door.transform.position.z, Tolerance, "the garage door's center");
+            var hit = Nearest(new Vector3(West + 2f, 1.2f, GarageZ), Vector3.left);
             Assert.AreSame(leaf.GetComponent<Collider>(), hit.collider, $"a ray west at the garage door meets {hit.collider.name}");
         }
 
         [UnityTest]
-        public IEnumerator EachWindowStandsAtItsBoundsAndARayThroughItReachesTheSky()
+        public IEnumerator EachFloorToCeilingWindowStandsAtItsBoundsWithItsStopAndARayThroughItReachesTheSky()
         {
             yield return _player.Load(Scene, false);
             foreach (var (name, x) in Windows())
@@ -200,10 +284,12 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(x + WindowHalfWidth, bounds.max.x, Tolerance, $"{name}'s east edge: {bounds}");
                 Assert.AreEqual(WindowSill, bounds.min.y, Tolerance, $"{name}'s sill: {bounds}");
                 Assert.AreEqual(WindowHead, bounds.max.y, Tolerance, $"{name}'s head: {bounds}");
+                Assert.Greater(bounds.min.y, BaseboardTop, $"{name} reaches into the baseboard: {bounds}");
+                Assert.Less(bounds.max.y, CrownBottom, $"{name} reaches into the crown: {bounds}");
                 Assert.AreEqual(WindowZ, bounds.center.z, Tolerance, $"{name}'s plane: {bounds}");
                 HouseWindowStops.AssertStop(window, bounds);
 
-                // From the room's middle height, south and slightly up through the pane, out past the house.
+                // From the window's middle height, south and slightly up through the pane, out past the house.
                 var origin = new Vector3(x, (WindowSill + WindowHead) / 2f, WindowRayStartZ);
                 var direction = new Vector3(0f, 0.25f, -1f).normalized;
                 var hits = Physics.RaycastAll(origin, direction, RayLength, Physics.AllLayers, QueryTriggerInteraction.Ignore)
@@ -235,6 +321,12 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(EnvironmentLayer, piece.layer, name);
                 Assert.IsFalse(colliders[0].isTrigger, name);
                 AssertInsideRoom(colliders[0].bounds, name);
+
+                // Nothing in the kitchen reaches into the crown's band (rule 3.9.3).
+                foreach (var renderer in piece.GetComponentsInChildren<Renderer>())
+                {
+                    Assert.LessOrEqual(renderer.bounds.max.y, UpperTop + Tolerance, $"{name}/{renderer.name} reaches into the crown: {renderer.bounds}");
+                }
             }
         }
 
@@ -256,15 +348,120 @@ namespace Golden.Runtime.Tests.House
 
             var root = Find(FurniturePath);
             Assert.AreEqual(FurniturePieces().Length + DecorPieces().Length, root.transform.childCount, "KitchenFurniture holds pieces rule 3.18.4 does not list");
+            Assert.IsNull(GameObject.Find($"{FurniturePath}/PendantWest"), "the old west pendant is still built");
+            Assert.IsNull(GameObject.Find($"{FurniturePath}/PendantEast"), "the old east pendant is still built");
         }
 
         [UnityTest]
-        public IEnumerator TheRangeAndThePendantsShowNoLight()
+        public IEnumerator TheCabinetRunAndTheAppliancesHoldTheirGrandSizes()
+        {
+            yield return _player.Load(Scene, false);
+            foreach (var name in BasePieces())
+            {
+                var bounds = ColliderBounds(name);
+                Assert.AreEqual(0f, bounds.min.y, Tolerance, $"{name} stands on the floor: {bounds}");
+                Assert.AreEqual(BaseHeight, bounds.max.y, Tolerance, $"{name}'s counter height: {bounds}");
+                Assert.AreEqual(North, bounds.max.z, Tolerance, $"{name}'s back against the north wall: {bounds}");
+                Assert.AreEqual(North - BaseReach, bounds.min.z, Tolerance, $"{name}'s front with the counter overhang: {bounds}");
+            }
+
+            Assert.AreEqual(RangeWidth, ColliderBounds("Range").size.x, SizeTolerance, "the range's width");
+            Assert.AreEqual(DishwasherWidth, ColliderBounds("Dishwasher").size.x, SizeTolerance, "the dishwasher's width");
+            Assert.AreEqual(SinkWidth, ColliderBounds("Sink").size.x, SizeTolerance, "the sink's width");
+            AssertSize(new Vector3(FridgeWidth, TallHeight, FridgeDepth), ColliderBounds("Fridge"), "Fridge");
+            Assert.AreEqual(North, ColliderBounds("Fridge").max.z, Tolerance, "the fridge's back against the north wall");
+            foreach (var name in new[] { "TallCabinet", "WallOvens" })
+            {
+                AssertSize(new Vector3(TallWidth, TallHeight, BaseDepth), ColliderBounds(name), name);
+            }
+
+            Assert.AreEqual(RunWest, ColliderBounds("TallCabinet").min.x, Tolerance, "the run's west end");
+            Assert.AreEqual(RunEast, ColliderBounds("BaseCabinetEast").max.x, Tolerance, "the run's east end");
+
+            foreach (var name in new[] { "UpperCabinetWest", "UpperCabinetEast" })
+            {
+                var bounds = ColliderBounds(name);
+                Assert.AreEqual(UpperBottom, bounds.min.y, Tolerance, $"{name}'s bottom: {bounds}");
+                Assert.AreEqual(UpperTop, bounds.max.y, Tolerance, $"{name}'s top: {bounds}");
+                Assert.AreEqual(UpperDepth, bounds.size.z, SizeTolerance, $"{name}'s depth: {bounds}");
+                Assert.AreEqual(North, bounds.max.z, Tolerance, $"{name} hangs on the north wall: {bounds}");
+                var glass = Find($"{FurniturePath}/{name}").GetComponentsInChildren<Renderer>().Where(r => r.sharedMaterial.name == "Glass").ToArray();
+                Assert.IsNotEmpty(glass, $"{name} has no glass fronts");
+                foreach (var pane in glass)
+                {
+                    Assert.GreaterOrEqual(pane.bounds.min.y, TierSplit - Tolerance, $"{name}/{pane.name} is below the glass tier");
+                }
+            }
+
+            // The range: six burners and a griddle under a canopy hood 1.6 m wide reaching the uppers' top.
+            for (var i = 1; i <= 6; i++)
+            {
+                PartBounds("Range", $"Burner{i}");
+            }
+
+            PartBounds("Range", "Griddle");
+            Assert.AreEqual(HoodWidth, PartBounds("Range", "HoodMantle").size.x, SizeTolerance, "the hood's width");
+            Assert.AreEqual(UpperTop, PartBounds("Range", "HoodChimney").max.y, Tolerance, "the hood's top");
+            Assert.AreEqual(IslandX, ColliderBounds("Range").center.x, Tolerance, "the range centers on the island");
+
+            // The island: 16 by 5 ft at its spot, with its seating overhang on the south and a waterfall at each end.
+            var island = ColliderBounds("Island");
+            AssertSize(new Vector3(IslandLength, BaseHeight, IslandDepth), island, "Island");
+            Assert.AreEqual(IslandX, island.center.x, Tolerance, "the island's x");
+            Assert.AreEqual(IslandZ, island.center.z, Tolerance, "the island's z");
+            Assert.AreEqual(island.min.z + IslandOverhang, PartBounds("Island", "Body").min.z, Tolerance, "the island's south overhang");
+            foreach (var end in new[] { "WaterfallWest", "WaterfallEast" })
+            {
+                Assert.AreEqual(0f, PartBounds("Island", end).min.y, Tolerance, $"the island's {end} reaches the floor");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SixStoolsLineTheIslandsSouthSideClearOfIt()
+        {
+            yield return _player.Load(Scene, false);
+            var island = ColliderBounds("Island");
+            var lastX = float.MinValue;
+            for (var i = 1; i <= StoolCount; i++)
+            {
+                var name = $"IslandStool{i}";
+                var bounds = ColliderBounds(name);
+                Assert.LessOrEqual(bounds.max.z, island.min.z + Tolerance, $"{name} stands in the island: {bounds}");
+                Assert.Greater(bounds.max.z, island.min.z - 0.1f, $"{name} stands too far from the island: {bounds}");
+                Assert.GreaterOrEqual(bounds.min.x, island.min.x, $"{name} is past the island's west end: {bounds}");
+                Assert.LessOrEqual(bounds.max.x, island.max.x, $"{name} is past the island's east end: {bounds}");
+                Assert.Greater(bounds.center.x, lastX, $"{name} is out of order");
+                lastX = bounds.center.x;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheTableStandsInTheSouthEastCornerAndItsChairsKeepTheDoorPathClear()
+        {
+            yield return _player.Load(Scene, false);
+            var table = Find($"{FurniturePath}/KitchenTable");
+            Assert.AreEqual(TableX, table.transform.position.x, Tolerance, "the table's x");
+            Assert.AreEqual(TableZ, table.transform.position.z, Tolerance, "the table's z");
+            var top = table.GetComponent<BoxCollider>().bounds;
+            Assert.AreEqual(TableDiameter, top.size.x, SizeTolerance, "the table's diameter");
+            Assert.AreEqual(TableHeight, top.max.y, Tolerance, "the table's height");
+            Assert.Less(top.max.z, DoorPathSouth, $"the table reaches the kitchen door's path: {top}");
+            for (var i = 1; i <= 6; i++)
+            {
+                var name = $"KitchenChair{i}";
+                var bounds = ColliderBounds(name);
+                Assert.Less(bounds.max.z, DoorPathSouth, $"{name} reaches the kitchen door's path: {bounds}");
+                AssertInsideRoom(bounds, name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheRangeShowsNoLight()
         {
             yield return _player.Load(Scene, false);
             var range = Find($"{FurniturePath}/Range");
             var top = range.GetComponent<BoxCollider>().bounds;
-            foreach (var name in new[] { "Range", "Pot", "Pan", "PendantWest", "PendantEast" })
+            foreach (var name in new[] { "Range", "Pot", "Pan" })
             {
                 var piece = Find($"{FurniturePath}/{name}");
                 Assert.IsEmpty(piece.GetComponentsInChildren<Light>(true), $"{name} holds a light");
@@ -275,7 +472,7 @@ namespace Golden.Runtime.Tests.House
                 }
             }
 
-            // The pot and the pan sit cold on the cooktop, inside the range's footprint.
+            // The pot and the pan sit cold on the grates, inside the range's footprint.
             foreach (var name in new[] { "Pot", "Pan" })
             {
                 var body = Find($"{FurniturePath}/{name}").transform.Find("Body");
@@ -286,6 +483,88 @@ namespace Golden.Runtime.Tests.House
                 Assert.GreaterOrEqual(bounds.min.z, top.min.z, $"{name} hangs off the range's front: {bounds}");
                 Assert.LessOrEqual(bounds.max.z, top.max.z, $"{name} hangs off the range's back: {bounds}");
                 Assert.GreaterOrEqual(bounds.min.y, top.max.y - Tolerance, $"{name} sinks into the range: {bounds}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheChandelierHangsOverTheIslandWithThreeWarmLightsAndShadowlessCrystals()
+        {
+            yield return _player.Load(Scene, false);
+            var chandelier = Find($"{FurniturePath}/{ChandelierName}");
+            var bounds = RendererBounds(chandelier);
+            Assert.AreEqual(ChandelierBottom, bounds.min.y, SizeTolerance, $"the chandelier's bottom: {bounds}");
+            Assert.AreEqual(Height, bounds.max.y, SizeTolerance, $"the chandelier's rods reach the ceiling: {bounds}");
+            Assert.AreEqual(ChandelierLength, bounds.size.x, SizeTolerance, $"the chandelier's length: {bounds}");
+            Assert.AreEqual(ChandelierWidth, bounds.size.z, SizeTolerance, $"the chandelier's width: {bounds}");
+            Assert.AreEqual(IslandX, bounds.center.x, Tolerance, "the chandelier centers on the island's x");
+            Assert.AreEqual(IslandZ, bounds.center.z, Tolerance, "the chandelier centers on the island's z");
+
+            var lights = chandelier.GetComponentsInChildren<Light>(true);
+            Assert.AreEqual(ChandelierLights, lights.Length, "the chandelier's lights");
+            foreach (var light in lights)
+            {
+                Assert.AreEqual(LightType.Point, light.type, light.name);
+                Assert.AreEqual(ChandelierLightRange, light.range, Tolerance, "the chandelier light's range");
+                Assert.AreEqual(ChandelierLightIntensity, light.intensity, Tolerance, "the chandelier light's intensity");
+                Assert.AreEqual(LightShadows.None, light.shadows, "the chandelier light's shadows");
+                Assert.IsTrue(bounds.Contains(light.transform.position), $"a chandelier light stands outside its frame at {light.transform.position}");
+            }
+
+            var crystals = chandelier.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Crystal")).ToArray();
+            Assert.IsNotEmpty(crystals, "the chandelier has no crystal drops");
+            Assert.AreEqual(CrystalRows, crystals.Select(c => Mathf.Round(c.bounds.center.z * 100f)).Distinct().Count(), "the rows of crystal drops");
+            foreach (var drop in chandelier.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Crystal") || r.name.StartsWith("Strand")))
+            {
+                Assert.AreEqual(ShadowCastingMode.Off, drop.shadowCastingMode, $"{drop.name} casts a shadow");
+                Assert.GreaterOrEqual(drop.bounds.min.y, ChandelierBottom, $"{drop.name} hangs below the frame");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AtLeastFourPicturesHangOnTheKitchensBareWalls()
+        {
+            yield return _player.Load(Scene, false);
+            var pictures = Find(FurniturePath).GetComponentsInChildren<DecorAuthoring>()
+                .Where(d => d.Kind == DecorKind.PICTURE && d.RoomId == Room)
+                .ToArray();
+            Assert.GreaterOrEqual(pictures.Length, LeastPictures, "the kitchen's pictures");
+
+            var windows = Windows().Select(w => Find($"{ShellPath}/{w.Name}/Glass").GetComponent<Renderer>().bounds).ToArray();
+            var furniture = FurniturePieces().Select(p => (p.Name, Bounds: ColliderBounds(p.Name))).ToArray();
+            var doors = new[]
+            {
+                ("DoorGarage", new Bounds(new Vector3(West, Height / 2f, GarageZ), new Vector3(1f, 2f * Height, 2f * (DoorCasingHalfWidth + PictureClearance)))),
+                ("KitchenDoor", new Bounds(new Vector3(East, Height / 2f, KitchenDoorZ), new Vector3(1f, 2f * Height, 2f * (DoorCasingHalfWidth + PictureClearance)))),
+            };
+
+            foreach (var picture in pictures)
+            {
+                var name = picture.name;
+                Assert.IsTrue(name.StartsWith("KitchenPicture"), $"{name} is not named KitchenPicture<n>");
+                var bounds = RendererBounds(picture.gameObject);
+                Assert.AreEqual(PictureCenterY, bounds.center.y, SizeTolerance, $"{name}'s height: {bounds}");
+                Assert.Greater(bounds.min.y, BaseboardTop, $"{name} reaches into the baseboard: {bounds}");
+                Assert.Less(bounds.max.y, CrownBottom, $"{name} reaches into the crown: {bounds}");
+                var onWall = Mathf.Abs(bounds.min.x - West) < SizeTolerance || Mathf.Abs(bounds.max.x - East) < SizeTolerance
+                    || Mathf.Abs(bounds.min.z - South) < SizeTolerance || Mathf.Abs(bounds.max.z - North) < SizeTolerance;
+                Assert.IsTrue(onWall, $"{name} does not hang on a wall face: {bounds}");
+
+                foreach (var window in windows)
+                {
+                    var clear = window;
+                    clear.Expand(new Vector3(2f * PictureClearance, 0f, 2f * PictureClearance));
+                    Assert.IsFalse(clear.Intersects(bounds), $"{name} is within {PictureClearance} m of a window: {bounds}");
+                }
+
+                foreach (var (pieceName, pieceBounds) in furniture)
+                {
+                    Assert.IsFalse(pieceBounds.Intersects(bounds), $"{name} overlaps {pieceName}: {bounds}");
+                }
+
+                foreach (var (doorName, door) in doors)
+                {
+                    Assert.IsFalse(door.Intersects(bounds), $"{name} is within {PictureClearance} m of {doorName}'s casing: {bounds}");
+                }
             }
         }
 

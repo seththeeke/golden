@@ -2,7 +2,7 @@
 
 Status: Approved, 2026-12-30.
 
-Builds spending as a primitive. The market holds a list of offers and owns everything they share: levels, a price per level, prerequisites, the purchase rule, descriptions and events. An offer is a plug-in that supplies its outcome. Stat upgrades, tools and containers are the first three plug-ins; a new kind of offer is one new `IMarketOffer` class and one new `MarketOfferConfig` subclass, with no change to the market or the pantry panel. The pantry, a cabinet beside the bin, opens a panel that lists every offer. The game keeps running while the panel is open. Purchases are permanent; nothing sells back.
+Builds spending as a primitive. The market holds a list of offers and owns everything they share: levels, a price per level, prerequisites, the purchase rule, descriptions and events. An offer is a plug-in that supplies its outcome. Stat upgrades, tools and containers are the first three plug-ins; a new kind of offer is one new `IMarketOffer` class and one new `MarketOfferConfig` subclass, with no change to the market or the pantry panel. The pantry, a cabinet beside the bin, opens a panel that lists every offer. The game keeps running while the panel is open. Purchases are permanent; nothing sells back. A development market, on only in the Editor and development builds, lists the free Mjolnir and prices every other offer at 1 coin.
 
 ## 1. Dependencies
 
@@ -19,13 +19,15 @@ Builds spending as a primitive. The market holds a list of offers and owns every
 | `PLR-1` | `PlayerInputReader.OpenUi(object)`, `CloseUi(object)`, `Input.UI.Cancel`, `Input.UI.Interact` | Panel input |
 | `HUD-1` | `GameText` in `Golden.Runtime.Text`, `Assets/UI/GoldenPanelSettings.asset` | Text and panel settings |
 | `ECO-2` | Root `Stations` in `PlaygroundBuilder.Rebuild()` | Places the pantry |
+| `COL-7` | `Mjolnir` equipment asset, `TestDefinitions.Mjolnir()`, `TestDefinitions.DevGame()` | The dev-only offer |
 
 ## 2. Scope
 
 1. `UPG-1`: the market: `IMarketOffer`, `MarketContext`, `MarketSystem`, offer levels in state, `MarketOfferConfig`.
 2. `UPG-2`: the three plug-ins (`StatUpgradeOffer`, `EquipmentOffer`, `ContainerOffer`), their configs, and the five playground offers.
 3. `UPG-3`: `PantryStation`, `PantryPanel`, `Pantry.prefab`.
-4. Out of scope: pausing while the panel is open (`PLR-3` adds it); purchase sounds (`docs/specs/12-audio-feedback.md`); house prices (the production house spec). Playground prices are 1 coin per level.
+4. `UPG-4`: the development market: dev-only offers, the development price, `DevMarket`, `Golden/Dev Market`, and the `BuyMjolnir` offer.
+5. Out of scope: pausing while the panel is open (`PLR-3` adds it); purchase sounds (`docs/specs/12-audio-feedback.md`); house prices (the production house spec). Playground prices are 1 coin per level.
 
 ## 3. Rules
 
@@ -56,11 +58,21 @@ Builds spending as a primitive. The market holds a list of offers and owns every
 1. `PantryStation` implements `IInteractable`: `Prompt` is `GameText.OpenPantry`, `Open pantry`; `CanInteract` is always true; `Interact()` calls `PantryPanel.Open()`.
 2. `Open()` calls `OpenUi(panel)` and shows the panel on its first category tab. The session keeps running; shopping time counts as playtime.
 3. The panel shows the balance at the top as `CoinFormat.Format(balance, currencyName)`, one tab button per entry of `Categories()`, and one row per offer of the selected category from `DescribeAll()`.
-4. A row shows the name; the description; `Level <level>/<max>` when the maximum is above 1; the effect line from `GameText.EffectLine`; the price as `<cost> coin` for 1 and `<cost> coins` otherwise, or `Owned` for a one-level offer at its maximum, or `Maxed`; for `LOCKED`, `Requires <prerequisite display name>`; for `UNAVAILABLE`, `GameText.Refusal(refusal)`; and a `Buy` button enabled only for `AVAILABLE`.
+4. A row shows the name; the description; `Level <level>/<max>` when the maximum is above 1; the effect line from `GameText.EffectLine`; the price as `Free` for 0, `<cost> coin` for 1 and `<cost> coins` otherwise, or `Owned` for a one-level offer at its maximum, or `Maxed`; for `LOCKED`, `Requires <prerequisite display name>`; for `UNAVAILABLE`, `GameText.Refusal(refusal)`; and a `Buy` button enabled only for `AVAILABLE`.
 5. `Buy` calls `Purchase`. Success refreshes every row and the balance, and flashes the row background `#3A7D44` for 0.3 s. Failure shows `GameText.PurchaseFailure(result, prerequisiteName)` under the row until the next refresh.
 6. `UI/Cancel` (Esc) or `UI/Interact` (E) closes the panel from the frame after it opened: the panel hides and `CloseUi(panel)` is called.
 7. `GameText.EffectLine` formats `PERCENT` as `<label> +<before>% to +<after>%`, `FLAT` as `<label> +<before> to +<after>`, `COUNT` as `<label> <before> to <after>`, each number with up to one decimal, and `NONE` as an empty string.
 8. `GameText.Refusal` gives `ALREADY_OWNED` `Already owned.` and `NOT_AN_UPGRADE` `Your bag is already this big.`. `GameText.PurchaseFailure` gives `MAX_LEVEL` `Already at max level.`, `NOT_APPLICABLE` the refusal text, `PREREQUISITE_MISSING` `Requires <name>.`, and `INSUFFICIENT_FUNDS` `Need <shortfall with one decimal> more coins.`
+
+### 3.4 Development Market
+
+1. `DevMarket.Enabled` in `Golden.Runtime.Pantry` turns the development market on or off for a session, on the pattern of the hair switch (`docs/specs/04-hair-world.md` rule 3.9). It is off unless something turns it on. In a development build, the command-line argument `-dev-market` turns it on. In the Editor, the menu item `Golden/Dev Market` is a checked toggle, stored in `EditorPrefs` under `Golden.DevMarket` (default off), and its value is copied into `DevMarket.Enabled` on every entry to Play Mode except one the Test Runner starts (its scene name starts with `InitTestScene`), which sets it off; PlayMode tests set it themselves and turn it off in `TearDown`. A release player ignores it: `Enabled` is true only while `Debug.isDebugBuild` is, which holds in the Editor and in development builds.
+2. `GameRoot` reads the flag once in `Awake`, after building the session and before binding consumers, and sets `MarketSystem.DevMarketEnabled`. `Golden.Core` never reads the flag; the market starts with it off.
+3. Off: an offer marked `DevOnly` is absent. `DescribeAll()` and `Categories()` skip it, and `Level`, `Purchase`, `Describe` and `DevGrantFree` throw `KeyNotFoundException` for it as for an unknown id. Every other offer keeps its configured costs.
+4. On: dev-only offers are listed at their own configured costs, and every level of every other offer costs `GameDefinition.DevMarketPriceCoins` (1 coin in both balance profiles) in `Describe` and `Purchase`. Levels, prerequisites, refusals and the check order of rule 3.1.3 are unchanged. Turning it off again keeps every level and every owned tool.
+5. The validator lets a dev-only offer's costs be whole numbers of 0 or more (`cost <i> must be a whole number of 0 or more`); every other offer keeps rule 4.1's whole numbers above 0. `Market.DevMarketPriceCoins` must be a whole number of 0 or more. An offer that is not dev-only may not require a dev-only one (`prerequisite <i> names dev-only offer <id>`).
+6. The one dev-only offer is `BuyMjolnir`: `mjolnir`, `Mjolnir`, `Utensils`, order 0, one level at 0 coins, granting `Mjolnir` (`docs/specs/05-collection-and-equipment.md` rule 3.7). With the development market on, the pantry's `Utensils` tab lists it first as `Free`, and buying it with 0 coins owns and equips it.
+7. The flag changes no scene, prefab or asset; toggling it never needs a rebuild.
 
 ## 4. Types
 
@@ -238,6 +250,35 @@ public sealed class PantryPanel : MonoBehaviour, IGameRootConsumer
 
 `Assets/UI/PantryPanel.uxml` and `PantryPanel.uss`: a centered panel 760 by 520 px, background `#202020` at 95% opacity, 4 px corners, white 20 px bold text; a header row with `Pantry` and the balance; a tab row; a `ScrollView` of rows separated by 1 px `#444444` lines; a footer `Esc or E to close` at 16 px, `#9E9E9E`. `GameText` adds `OpenPantry`, `PantryClose`, `EffectLine(OfferEffect)`, `Refusal(OfferRefusal)`, `Price(decimal)`, `PurchaseFailure(PurchaseResult, string prerequisiteName)`.
 
+### 4.6 UPG-4, development market
+
+```csharp
+// Golden.Core
+public sealed record OfferCommon(..., IReadOnlyList<Prerequisite> Prerequisites, bool DevOnly = false);
+public sealed record GameDefinition(..., Catalog<CatalogItemId, IMarketOffer> Market, decimal DevMarketPriceCoins);
+public sealed class MarketSystem { public bool DevMarketEnabled { get; set; } }   // rules 3.4.3 and 3.4.4
+
+// Golden.Config
+public abstract class MarketOfferConfig { [SerializeField] private bool devOnly; public bool DevOnly { get; } internal void ConfigureDevOnly(bool value); }
+public sealed class BalanceProfile { [SerializeField] private int devMarketPriceCoins = 1; public int DevMarketPriceCoins { get; } internal void ConfigureDevMarketPrice(int coins); }
+
+// Scripts/Runtime/Pantry/DevMarket.cs, namespace Golden.Runtime.Pantry
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+public static class DevMarket
+{
+    public const string DevMarketArgument = "-dev-market";
+    public static bool Allowed { get; }               // Debug.isDebugBuild
+    public static bool Enabled { get; set; }          // requested and Allowed
+    public static void ApplyArguments(string[] arguments);
+}
+
+// Scripts/Editor/DevMarketMenu.cs, Scripts/Editor/MjolnirAssets.cs, namespace Golden.Editor
+public static class DevMarketMenu { public const string MenuPath = "Golden/Dev Market"; public const string PrefKey = "Golden.DevMarket"; }
+public static class MjolnirAssets { [MenuItem("Golden/Build Mjolnir Assets")] public static void Build(); }
+```
+
+`DefinitionBuilder` passes `BalanceProfile.DevMarketPriceCoins` and each offer's `devOnly`. `TestDefinitions.Game()` sets `DevMarketPriceCoins` to 1; `TestDefinitions.BuyMjolnir()` holds the offer of rule 3.4.6 and `TestDefinitions.DevGame()` adds it to the market. `GameText` adds `Free`.
+
 ## 5. Configuration
 
 Offer assets in `Assets/Config/Catalog/Market/`, all listed in `PlaygroundBalance.market`. Every playground cost is 1 coin.
@@ -251,6 +292,8 @@ Offer assets in `Assets/Config/Catalog/Market/`, all listed in `PlaygroundBalanc
 | `WideSweep` | `StatUpgradeOfferConfig` | `wide-sweep` | `Wide Sweep` | `Area tools such as the lint roller cover more ground.` | `Upgrades` | 5 | 1, 1, 1 | `Area`: `COLLECTION_RADIUS`, `PERCENT`, 0.25 |
 
 None of the five has a prerequisite or a scope.
+
+`UPG-4` adds `BuyMjolnir` (`EquipmentOfferConfig`, `mjolnir`, `Mjolnir`, `Dev only. One strike clears a whole pile.`, `Utensils`, order 0, costs 0, `devOnly` on, granting `Mjolnir`) to the end of `PlaygroundBalance.market`, and `PlaygroundBalance.devMarketPriceCoins` is 1. `HouseBalance` is a copy of `PlaygroundBalance` and holds the same. Menu `Golden/Build Mjolnir Assets` writes `Mjolnir.asset`, `BuyMjolnir.asset` and both balance entries.
 
 ## 6. Unity Components
 
@@ -277,6 +320,10 @@ None of the five has a prerequisite or a scope.
 | Unit (EditMode) | `EquipmentOfferTests` | Buying `lint-roller` owns and equips it; a second purchase is `MAX_LEVEL`; owning the tool another way makes it `UNAVAILABLE` with `ALREADY_OWNED` |
 | Unit (EditMode) | `ContainerOfferTests` | `laundry-sack` keeps 60 contents and gives capacity 500; the effect is `Capacity` 100 to 500; carrying a bigger container refuses with `NOT_AN_UPGRADE` |
 | Unit (EditMode) | `MarketConfigTests` (Config) | Each config type converts to its plug-in; a missing grant, scope or prerequisite reference is reported; `CommittedConfigTests` builds the five playground offers with cost 1 |
+| Unit (EditMode) | `DevMarketPriceTests` (`UPG-4`) | Off: dev-only offers are absent from `DescribeAll` and `Categories`, and `Describe`, `Purchase`, `Level` and `DevGrantFree` throw for `mjolnir`; prices unchanged. On: `mjolnir` is first at 0 and `AVAILABLE` with 0 coins, every other offer costs the development price at each level and a dev-only offer keeps its own cost; buying `mjolnir` with 0 coins owns and equips it and publishes `ItemPurchased(mjolnir, 1, 0, 0)`; a development price of 3 is `INSUFFICIENT_FUNDS` with 2 coins; turning it off keeps levels and hides `mjolnir` again; the playground offers cost the development price |
+| Unit (EditMode) | `DevMarketValidatorTests` (`UPG-4` cases) | `DevGame` is valid with a price of 1 or 0; dev-only costs below 0 or fractional are reported; an offer that is not dev-only requiring a dev-only one is reported, a dev-only one requiring one is not; a development price of -1 or 1.5 is reported |
+| Unit (EditMode) | `DevMarketConfigTests` (Config, `UPG-4` cases) | `devOnly` and a 0 cost convert and validate; the development price is 1 unless configured; a free offer that is not dev-only fails validation. `MarketCommittedConfigTests` builds the five 1-coin offers and a free dev-only `mjolnir`, six in all, with a development price of 1 |
+| Functional (PlayMode) | `DevMarketPantryTests` (`UPG-4`) | With the flag on: `Utensils` lists Mjolnir `Free` and the lint roller at `1 coin`, tabs unchanged, every other offer at 1 coin; buying Mjolnir with 0 coins equips it and its row shows `Owned`. With the flag off: no Mjolnir row and Mjolnir is not owned. `-dev-market` among the arguments turns the flag on in the Editor |
 | Functional (PlayMode) | `PantryTests` | From spawn, looking at the pantry shows `E  Open pantry`; E opens the panel on `Utensils`, frees the cursor and keeps playtime running; tabs are `Utensils`, `Bags`, `Upgrades`; with 1 coin, `ClickBuy("lint-roller")` equips it and its row shows `Owned`; buying `comfy-slippers` with 0 coins shows `Need 1.0 more coins.`; three `long-reach` buys show `Maxed`; Esc closes and restores movement; E closes |
 
 ## 9. Legs
@@ -305,8 +352,17 @@ None of the five has a prerequisite or a scope.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Earn 1 coin at the bin, press E at the brown cabinet, buy the Lint Roller, close with Esc, and roll `pg-pile-04`.
 
+### UPG-4: Development market
+
+1. Requires: UPG-3, COL-7.
+2. Build: rule 3.4 and section 4.6: `OfferCommon.DevOnly`, `GameDefinition.DevMarketPriceCoins`, `MarketSystem.DevMarketEnabled`, the validator rules, `MarketOfferConfig.devOnly`, `BalanceProfile.devMarketPriceCoins`, `DevMarket`, `GameRoot` setting the market's mode, `DevMarketMenu`, `GameText.Free`, `MjolnirAssets`; run `Golden/Build Mjolnir Assets`. Built and committed together with `COL-7`.
+3. Tests: `DevMarketPriceTests`, `DevMarketValidatorTests`, `DevMarketConfigTests`, `MarketCommittedConfigTests`, `DevMarketPantryTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Check Golden > Dev Market and press Play. Open the pantry: Mjolnir is first under Utensils as `Free` and every other offer reads `1 coin`. Buy it, press Esc, aim at a pile and click once: the pile is gone and the bag count does not change. Uncheck Golden > Dev Market and press Play again: Mjolnir is gone and prices are back.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, UPG-1: The market primitive in `Golden.Core.Market`: `IMarketOffer`, `OfferCommon`, `MarketContext`, `MarketSystem` (purchase order, describe, categories, levels, `DevGrantFree`), `GameState.OfferLevels`, the validator's market rules with prerequisite cycles; `MarketTests`, `MarketDescribeTests`, `MarketValidatorTests`, `DevMarketTests` pass. Committed with UPG-2, since the shared definitions compile only with both.
 2. 2026-12-30, UPG-2: The `StatUpgradeOffer`, `EquipmentOffer` and `ContainerOffer` plug-ins and their configs; the five 1-coin playground offers in `Assets/Config/Catalog/Market/` listed in `PlaygroundBalance.market`; `TestDefinitions.LintRoller` replaces the broom and `BiggerTweezers` proves a tool-scoped upgrade. EditMode 344 of 344, PlayMode 89 of 89.
 3. 2026-12-30, UPG-3: `PantryStation` and `Pantry.prefab` at (1.5, 0, -9.3); `PantryPanel` with tabs from the market categories, rows, Buy, flash and failure lines, closing on Esc or E from the next frame; `PantryPanel.uxml` and `.uss`; the `GameText` pantry strings; `PlaygroundBuilder.Rebuild` refuses to run in Play Mode. `PantryTests` and `PantryTextTests` pass; PlayMode 100 of 100.
+4. 2026-12-31, COL-7 and UPG-4 together: Mjolnir and the development market as staged; built with `Golden/Build Mjolnir Assets` and a playground rebuild. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 328 of 328, build passes.

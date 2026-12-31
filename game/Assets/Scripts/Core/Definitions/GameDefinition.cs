@@ -15,11 +15,13 @@ namespace Golden.Core.Definitions
     /// <param name="Containers">Every container.</param>
     /// <param name="ContainerRules">Rules shared by every container.</param>
     /// <param name="Economy">The economy's values.</param>
-    /// <param name="Market">Every offer the pantry sells.</param>
+    /// <param name="Market">Every offer the pantry sells, dev-only offers included.</param>
+    /// <param name="DevMarketPriceCoins">The price of every level of every offer that is not dev-only while the development market is on (docs/specs/08-pantry-and-upgrades.md rule 3.4).</param>
     public sealed record GameDefinition(
         LevelDefinition Level, PlayerDefinition Player, HairWorldDefinition HairWorld,
         Catalog<EquipmentId, EquipmentDefinition> Equipment,
         Catalog<ContainerId, ContainerDefinition> Containers, ContainerRules ContainerRules,
         EconomyDefinition Economy,
-        Catalog<CatalogItemId, IMarketOffer> Market);
+        Catalog<CatalogItemId, IMarketOffer> Market,
+        decimal DevMarketPriceCoins);
 }

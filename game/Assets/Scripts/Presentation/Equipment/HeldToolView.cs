@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Equipment
 {
-    /// <summary>The first-person hands and the equipped tool's model in view, with the pinch, push and roll of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4 and 3.6.7, docs/specs/25-art-pipeline.md section 6).</summary>
+    /// <summary>The first-person hands and the equipped tool's model in view, with the pinch, push, roll and swing of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4, 3.6.7 and 3.6.9, docs/specs/25-art-pipeline.md section 6).</summary>
     public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     {
         private const float OpenYawDegrees = 3f;
@@ -26,6 +26,9 @@ namespace Golden.Presentation.Equipment
         private const float StrokeTiltDegrees = 12f;
         private const float DrumRadiusMeters = 0.03f;
         private const float BuildupPerRoll = 0.15f;
+        private const float SwingDegrees = 50f;
+        private const float SwingDownSeconds = 0.08f;
+        private const float SwingBackSeconds = 0.2f;
         private const float FullBlendShape = 100f;
         private const string LogCategory = "Equipment";
         private const string PinchShape = "Pinch";
@@ -35,6 +38,9 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private GameObject? tweezersModel;
         [SerializeField] private Material? toolMaterial;
         [SerializeField] private Material? rollerMaterial;
+        [SerializeField] private Material? mjolnirHeadMaterial;
+        [SerializeField] private Material? mjolnirGripMaterial;
+        [SerializeField] private Material? mjolnirBandMaterial;
 
         private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
@@ -52,6 +58,10 @@ namespace Golden.Presentation.Equipment
         private GameObject? _lintRoller;
         private Transform? _drum;
         private Material? _rollMaterial;
+        private GameObject? _mjolnir;
+        private Transform? _mjolnirTip;
+        private bool _swinging;
+        private float _swingSeconds;
         private GameObject? _fallback;
         private Transform? _fallbackTip;
         private Transform? _tip;
@@ -87,6 +97,9 @@ namespace Golden.Presentation.Equipment
         /// <summary>How much hair shows on the roll: 0 clean, 1 golden.</summary>
         public float RollerBuildup => _buildup;
 
+        /// <summary>True from a Mjolnir <c>ToolActivated</c> until the hammer is back at rest (rule 3.6.9).</summary>
+        public bool IsSwinging => _swinging;
+
         /// <summary>The model kind shown for the equipped tool, or null for the fallback box.</summary>
         public ToolModelKind? ShownKind => _shown;
 
@@ -115,6 +128,14 @@ namespace Golden.Presentation.Equipment
             this.tweezersModel = tweezersModel;
             this.toolMaterial = toolMaterial;
             this.rollerMaterial = rollerMaterial;
+        }
+
+        /// <summary>Sets the Mjolnir materials (rule 3.6.9); a missing one falls back to <c>toolMaterial</c>. For tests and Editor tooling.</summary>
+        internal void ConfigureMjolnir(Material? head, Material? grip, Material? bands)
+        {
+            mjolnirHeadMaterial = head;
+            mjolnirGripMaterial = grip;
+            mjolnirBandMaterial = bands;
         }
 
         private void Awake() => EnsureBuilt();
@@ -151,6 +172,11 @@ namespace Golden.Presentation.Equipment
             _drum = PrimitiveFactory.Empty("Drum", roller, new Vector3(0f, 0.08f, 0.15f));
             _rollMaterial = rollerMaterial != null ? new Material(rollerMaterial) : null;
             Part(_drum, "Roll", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.06f, 0.06f, 0.06f), _rollMaterial);
+
+            var hammer = MjolnirModel.Build(
+                _model, mjolnirHeadMaterial ?? toolMaterial, mjolnirGripMaterial ?? toolMaterial, mjolnirBandMaterial ?? toolMaterial, _renderers, out var hammerTip);
+            _mjolnir = hammer.gameObject;
+            _mjolnirTip = hammerTip;
 
             var fallback = PrimitiveFactory.Empty("Fallback", _model, Vector3.zero);
             _fallback = fallback.gameObject;
@@ -215,8 +241,19 @@ namespace Golden.Presentation.Equipment
             }
 
             _lintRoller.SetActive(kind == ToolModelKind.LINT_ROLLER);
+            if (_mjolnir != null)
+            {
+                _mjolnir.SetActive(kind == ToolModelKind.MJOLNIR);
+            }
+
             _fallback.SetActive(kind == null);
-            _tip = kind == ToolModelKind.TWEEZERS ? _tweezersTip : kind == ToolModelKind.LINT_ROLLER ? _drum : _fallbackTip;
+            _tip = kind switch
+            {
+                ToolModelKind.TWEEZERS => _tweezersTip,
+                ToolModelKind.LINT_ROLLER => _drum,
+                ToolModelKind.MJOLNIR => _mjolnirTip,
+                _ => _fallbackTip,
+            };
             ResetMotion();
         }
 
@@ -235,6 +272,17 @@ namespace Golden.Presentation.Equipment
                 {
                     _rolling = true;
                     _rollSeconds = 0f;
+                }
+
+                return;
+            }
+
+            if (_shown == ToolModelKind.MJOLNIR)
+            {
+                if (!_swinging)
+                {
+                    _swinging = true;
+                    _swingSeconds = 0f;
                 }
 
                 return;
@@ -287,6 +335,13 @@ namespace Golden.Presentation.Equipment
                 SetStroke(_rolling ? StrokeFraction(_rollSeconds) : 0f);
             }
 
+            if (_swinging)
+            {
+                _swingSeconds += deltaSeconds;
+                _swinging = _swingSeconds < SwingDownSeconds + SwingBackSeconds;
+                SetSwing(_swinging ? SwingFraction(_swingSeconds) : 0f);
+            }
+
             if (_pushing && _model != null)
             {
                 _pushSeconds += deltaSeconds;
@@ -317,6 +372,21 @@ namespace Golden.Presentation.Equipment
         {
             var t = seconds < StrokeOutSeconds ? seconds / StrokeOutSeconds : 1f - ((seconds - StrokeOutSeconds) / StrokeBackSeconds);
             return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+        }
+
+        /// <summary>0 at rest, 1 at the bottom of the swing: down fast, back slower.</summary>
+        private static float SwingFraction(float seconds)
+        {
+            var t = seconds < SwingDownSeconds ? seconds / SwingDownSeconds : 1f - ((seconds - SwingDownSeconds) / SwingBackSeconds);
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+        }
+
+        private void SetSwing(float fraction)
+        {
+            if (_mjolnir != null)
+            {
+                _mjolnir.transform.localRotation = Quaternion.Euler(MjolnirModel.RestPitchDegrees + (SwingDegrees * fraction), 0f, 0f);
+            }
         }
 
         private void SetStroke(float fraction)
@@ -369,6 +439,8 @@ namespace Golden.Presentation.Equipment
             _pinching = false;
             _pushing = false;
             _rolling = false;
+            _swinging = false;
+            SetSwing(0f);
             SetArmYaw(OpenYawDegrees);
             SetStroke(0f);
             SetPush(0f);

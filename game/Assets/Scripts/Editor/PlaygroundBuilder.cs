@@ -511,8 +511,26 @@ namespace Golden.Editor
             var roller = LitMaterial("Roller", Hex(0xF4F1E8));
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
             view.Configure(ToolVisuals(), Model("Hands"), Model("Tweezers"), tool, roller);
+            ConfigureMjolnir(view);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        /// <summary>The Mjolnir viewmodel's materials (docs/specs/05-collection-and-equipment.md rule 3.6.9): the existing <c>Steel.mat</c> for the head, and <c>Leather.mat</c> and <c>Bronze.mat</c>, created when missing, for the grip and strap and for the bands and pommel.</summary>
+        private static void ConfigureMjolnir(Golden.Presentation.Equipment.HeldToolView view)
+        {
+            var steelPath = $"{ArtFolder}/Steel.mat";
+            var steel = AssetDatabase.LoadAssetAtPath<Material>(steelPath);
+            if (steel == null)
+            {
+                throw new FileNotFoundException($"{steelPath} is missing", steelPath);
+            }
+
+            var leather = LitMaterial("Leather", Hex(0x5C3A21));
+            var bronze = LitMaterial("Bronze", Hex(0x9C7A3C));
+            bronze.SetFloat("_Metallic", 0.7f);
+            bronze.SetFloat("_Smoothness", 0.5f);
+            view.ConfigureMjolnir(steel, leather, bronze);
         }
 
         /// <summary>The model <c>Assets/Art/Models/&lt;name&gt;/&lt;name&gt;.fbx</c> (docs/specs/25-art-pipeline.md section 3).</summary>
@@ -542,6 +560,7 @@ namespace Golden.Editor
             {
                 new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS),
                 new Golden.Presentation.Equipment.ToolVisualEntry("lint-roller", Golden.Presentation.Equipment.ToolModelKind.LINT_ROLLER),
+                new Golden.Presentation.Equipment.ToolVisualEntry("mjolnir", Golden.Presentation.Equipment.ToolModelKind.MJOLNIR),
             });
             EditorUtility.SetDirty(catalog);
             return catalog;

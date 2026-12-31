@@ -171,7 +171,15 @@ namespace Golden.Core.Definitions
                 }
 
                 PositiveAt(problems, path + nameof(tool.BaseRangeMeters), tool.BaseRangeMeters);
-                if (tool.Activation == Activation.CLICK)
+                if (tool.ClearsZone)
+                {
+                    // A zone-clearing tool takes no amount and starts no cooldown (docs/specs/05-collection-and-equipment.md rule 3.7).
+                    if (tool.Activation != Activation.CLICK)
+                    {
+                        problems.Add(new ConfigProblem(path + nameof(tool.ClearsZone), "needs a CLICK tool"));
+                    }
+                }
+                else if (tool.Activation == Activation.CLICK)
                 {
                     PositiveAt(problems, path + nameof(tool.BaseAmountPerUse), tool.BaseAmountPerUse);
                     PositiveAt(problems, path + nameof(tool.CooldownSeconds), tool.CooldownSeconds);
@@ -266,7 +274,15 @@ namespace Golden.Core.Definitions
                 for (var i = 0; i < common.CostsCoins.Count; i++)
                 {
                     var cost = common.CostsCoins[i];
-                    if (!(cost > 0) || decimal.Truncate(cost) != cost)
+                    if (common.DevOnly)
+                    {
+                        // A dev-only offer may be free (docs/specs/08-pantry-and-upgrades.md rule 3.4.4).
+                        if (!IsWholeAndNotNegative(cost))
+                        {
+                            problems.Add(new ConfigProblem(path, $"cost {i} must be a whole number of 0 or more"));
+                        }
+                    }
+                    else if (!(cost > 0) || decimal.Truncate(cost) != cost)
                     {
                         problems.Add(new ConfigProblem(path, $"cost {i} must be a whole number above 0"));
                     }
@@ -283,11 +299,20 @@ namespace Golden.Core.Definitions
                     {
                         problems.Add(new ConfigProblem(path, $"prerequisite {i} names unknown offer {prerequisite.OfferId}"));
                     }
+                    else if (required.Common.DevOnly && !common.DevOnly)
+                    {
+                        problems.Add(new ConfigProblem(path, $"prerequisite {i} names dev-only offer {prerequisite.OfferId}"));
+                    }
                     else if (prerequisite.MinLevel < 1 || prerequisite.MinLevel > required.Common.CostsCoins.Count)
                     {
                         problems.Add(new ConfigProblem(path, $"prerequisite {i} level must be within 1 and {required.Common.CostsCoins.Count}"));
                     }
                 }
+            }
+
+            if (!IsWholeAndNotNegative(definition.DevMarketPriceCoins))
+            {
+                problems.Add(new ConfigProblem("Market.DevMarketPriceCoins", "must be a whole number of 0 or more"));
             }
 
             var visiting = new HashSet<CatalogItemId>();
@@ -338,6 +363,8 @@ namespace Golden.Core.Definitions
             visiting.Remove(id);
             done.Add(id);
         }
+
+        private static bool IsWholeAndNotNegative(decimal coins) => coins >= 0 && decimal.Truncate(coins) == coins;
 
         private static void PositiveAt(List<ConfigProblem> problems, string path, double value)
         {

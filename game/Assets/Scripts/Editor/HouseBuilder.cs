@@ -77,7 +77,6 @@ namespace Golden.Editor
             HouseFurniture.Build(scene);
             HouseLiving.Build(scene);
             HouseDining.Build(scene);
-            HouseTrim.Build(scene);
 
             var lighting = PlaygroundBuilder.BuildSun(scene);
             HouseLighting.Build(lighting.transform);
@@ -85,6 +84,7 @@ namespace Golden.Editor
             HouseDecor.Build(scene);
             HouseMasterSuite.Build(scene);
             HouseMasterBathCloset.Build(scene);
+            HouseTrim.Build(scene);
             HouseExterior.Build(scene);
             EnsureGameRoot(scene, level);
             EnsurePlayer(scene);
@@ -101,6 +101,7 @@ namespace Golden.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
+            HouseTrimCheck.Validate(scene, level);
         }
 
         /// <summary>The Great Room's floor, ceiling and walls: the south wall open to the entry, the side walls with their doors, and the north wall with its windows and fireplace.</summary>

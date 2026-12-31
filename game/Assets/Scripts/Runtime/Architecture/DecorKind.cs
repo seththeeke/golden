@@ -83,5 +83,8 @@ namespace Golden.Runtime.Architecture
 
         /// <summary>A closet bay of shoe shelves (rule 3.19.6).</summary>
         CLOSET_SHOES,
+
+        /// <summary>The kitchen's linear crystal chandelier over the island, with three point lights (rule 3.18.4.7).</summary>
+        KITCHEN_CHANDELIER,
     }
 }

@@ -30,9 +30,11 @@ namespace Golden.Editor
             ("house-gr-drift-northeast", 5.7f, 0.55f, 4.9f),
             ("house-gr-pile-master", 8.3f, -4.6f, 2.3f),
             ("house-gr-pile-southeast", 7.6f, -7.4f, 1.7f),
-            ("house-gr-pile-west-hall", -9.0f, 2.6f, 1.6f),
-            ("house-gr-pile-dining-north", -6.5f, 2.9f, 2.5f),
-            ("house-gr-pile-hearth", -2.0f, 3.6f, 1.7f),
+            ("house-gr-pile-west-hall", -8.7f, 2.6f, 2.25f),
+            ("house-gr-pile-dining-north", -6.5f, 2.9f, 3.55f),
+            ("house-gr-pile-hearth", -2.0f, 3.6f, 2.4f),
+            ("house-gr-pile-dining-west", -9.4f, -1.2f, 1.3f),
+            ("house-gr-pile-seating", -4.6f, -1.4f, 1.4f),
             ("house-gr-kitchen-door", -9.9f, -5.5f, 0.7f),
         };
 

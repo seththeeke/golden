@@ -11,10 +11,10 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `02-player-controller.md` | `PLR` | 0 | Input actions, walk, sprint, jump, look, pause | Approved |
 | `03-interaction.md` | `INT` | 1 | Focus ray, prompts, press to interact | Draft |
 | `04-hair-world.md` | `HAIR` | 1 | Hair zones, rooms, removal, cleanliness, authoring, placeholder piles | Draft |
-| `05-collection-and-equipment.md` | `COL` | 1 | Loadout, click and hold tools, targeted and area collection, tweezers, lint roller and two vacuums, placeholder effects | Draft |
+| `05-collection-and-equipment.md` | `COL` | 1 | Loadout, click and hold tools, targeted and area collection, tweezers, lint roller and two vacuums, the Mjolnir development tool, placeholder effects | Draft |
 | `06-container.md` | `CTR` | 1 | Capacity, warnings, held container | Draft |
 | `07-economy-and-disposal.md` | `ECO` | 1 | Wallet, deposit, payout with carry, garbage bin | Draft |
-| `08-pantry-and-upgrades.md` | `UPG` | 1 | Pluggable market of offers, stat, tool and container plug-ins, pantry panel | Draft |
+| `08-pantry-and-upgrades.md` | `UPG` | 1 | Pluggable market of offers, stat, tool and container plug-ins, pantry panel, development market | Draft |
 | `09-persistence.md` | `SAVE` | 1 | Save schema v1, atomic storage, backup, migration, autosave | Draft |
 | `10-hud-and-devtools.md` | `HUD` | 1 | HUD, developer panel, overlays, presentation toggle | Draft |
 | `11-playground.md` | `PG` | 1 | Starting clearing, layout, balance profile, scenarios, smoke gate, Phase 1 acceptance | Draft |
@@ -34,15 +34,15 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 |---|---|
 | 0. Foundation | `FND-1`, `FND-2`, `FND-3`, `FND-4`, `ARC-1`, `ARC-2`, `PLR-1`, `PLR-2` |
 | 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
-| 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2` |
+| 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2`, `COL-7`, `UPG-4` |
 | 1c. Doors | `DOOR-1`, `DOOR-2` |
 | 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
 | 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5` |
-| House track | `HOUSE-1` to `HOUSE-14`, with `HAIR-4` before `HOUSE-14` |
+| House track | `HOUSE-1` to `HOUSE-18`, with `HAIR-4` before `HOUSE-14` |
 
-Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land.
 
 ## 3. Planned Specs
 

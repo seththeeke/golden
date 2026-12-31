@@ -233,7 +233,8 @@ namespace Golden.Config
                 new Catalog<ContainerId, ContainerDefinition>(containers, container => container.Id),
                 new ContainerRules(thresholds),
                 new EconomyDefinition(economy!.HairPerCoin, Math.Floor((decimal)level.StartingCoins * 100) / 100, economy.CurrencyName),
-                new Catalog<CatalogItemId, IMarketOffer>(offers, item => item.Common.Id));
+                new Catalog<CatalogItemId, IMarketOffer>(offers, item => item.Common.Id),
+                balance!.DevMarketPriceCoins);
         }
     }
 }

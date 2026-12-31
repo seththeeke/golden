@@ -34,9 +34,11 @@ namespace Golden.Runtime.Tests.House
             (Drift, 4.9f),
             ("house-gr-pile-master", 2.3f),
             ("house-gr-pile-southeast", 1.7f),
-            ("house-gr-pile-west-hall", 1.6f),
-            ("house-gr-pile-dining-north", 2.5f),
-            ("house-gr-pile-hearth", 1.7f),
+            ("house-gr-pile-west-hall", 2.25f),
+            ("house-gr-pile-dining-north", 3.55f),
+            ("house-gr-pile-hearth", 2.4f),
+            ("house-gr-pile-dining-west", 1.3f),
+            ("house-gr-pile-seating", 1.4f),
             (KitchenPile, 0.7f),
         };
 

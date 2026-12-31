@@ -34,7 +34,9 @@ Builds the production house, room by room, as primitive geometry that functions 
 10. `HOUSE-12`: the master bedroom, bathroom and closet (rule 3.19).
 11. `HOUSE-13`: working doors to the kitchen and the master suite (rule 3.20).
 12. `HOUSE-14`: the Great Room's starting hair (rule 3.21).
-13. Out of scope: hair outside the Great Room, room unlocks, the garage, the other rooms of the drawing, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
+13. `HOUSE-15` to `HOUSE-17`: a grander kitchen and master bedroom, and trim in every room (rules 3.18, 3.19 and 3.22).
+14. `HOUSE-18`: the rest of the house but the dog's bedroom (rules 3.23 to 3.30).
+15. Out of scope: hair outside the Great Room, room unlocks, the garage, the other rooms of the drawing, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
 
 ## 3. Rules
 
@@ -201,15 +203,17 @@ Builds the production house, room by room, as primitive geometry that functions 
 ### 3.18 The Kitchen
 
 1. The kitchen, room `house-kitchen`, lies west of the Great Room: interior x -30.48 to -10.868 and z -9.144 to -0.6096 (64 by 28 ft), floor at y 0, a 12 ft (3.6576 m) ceiling. Its east wall is the Great Room's west wall; its other walls, floor and ceiling are 0.2 m slabs under `House/Kitchen`, with the Great Room's materials, on layer `Environment`.
-2. The kitchen's south wall, on the house's front, holds three windows like the Great Room's lower windows (`Window`, `Glass.mat`, `Frame.mat`): `KitchenWindow1` to `KitchenWindow3`, each 8 ft wide, from 3.5 ft (1.0668 m) to 8.5 ft (2.5908 m), centered at x -27.0, -20.7 and -14.4.
+2. The kitchen's south wall, on the house's front, holds three floor-to-ceiling windows built like the Great Room's (`Window`, `Glass.mat`, `Frame.mat`, the solid stop of rule 3.4.4): `KitchenWindow1` to `KitchenWindow3`, each 12 ft (3.6576 m) wide, from 0.15 m (just above the baseboard) to 3.45 m (just below the crown), centered at x -27.0, -20.7 and -14.4.
 3. `DoorGarage`, a closed placeholder built like `DoorWestHall` (rule 3.11.2), stands in the kitchen's west wall at z -6.0.
-4. Furniture, built by `HouseKitchen` as `HouseFurniture`-style prefabs in `Assets/Prefabs/House/` with one `Environment` box collider each and collider-less parts, under a root `KitchenFurniture`:
-   1. A cabinet run along the north wall: base cabinets 3 ft high (0.9144 m) and 2 ft deep (0.6096 m) with a 0.04 m counter in `Stone.mat`, upper cabinets 0.35 m deep from 1.4 m to 2.3 m, from x -29.8 to -17.0, broken by appliances set into it: `Fridge` (0.9144 by 2.1336 by 0.75 m, two doors), `Range` (0.762 m wide, four burners, an oven door, a hood above it to 2.3 m), `Dishwasher` (0.6096 m, in the base run) and `Sink` (a basin in the counter under a gooseneck faucet).
-   2. A tall pantry-style cabinet column and a wall oven pair at the run's west end.
-   3. `Island` at (-21.5, 0, -5.0): 3.6576 by 0.9144 by 1.2192 m (12 by 3 by 4 ft) with a counter overhang of 0.3 m on its south side, a prep sink, and four `Stool`s along the south side.
-   4. `KitchenTable`: a round table 1.2192 m (4 ft) across and 0.76 m high at (-14.4, 0, -6.0), with six `DiningChair`s evenly around it facing its center.
-   5. Dishware on the range, cold: a pot with a lid on one front burner and a pan on one back burner, collider-less. No burner glows.
-   6. A coffee bar on the counter between the sink and the range: a coffee maker, a canister set and a fruit bowl; a runner rug under the island in `Fabric`-style cloth; two pendant lights over the island hanging from the ceiling without light sources.
+4. Furniture, built by `HouseKitchen` as `HouseFurniture`-style prefabs in `Assets/Prefabs/House/` with one `Environment` box collider each and collider-less parts, under a root `KitchenFurniture`. The kitchen is grand: every piece is a size up from a standard kitchen.
+   1. A cabinet run along the north wall: base cabinets 38 in (0.9652 m) high including a 0.05 m counter in `Stone.mat`, 28 in (0.7112 m) deep, with a 0.05 m counter overhang; upper cabinets 0.4 m deep stacked from 1.5 m to 3.45 m in two tiers, the upper tier glass-fronted. The run spans x -30.2 to -16.0 and is broken by: `Fridge`, a built-in column 48 in wide (1.2192 m), 2.4384 m high and 0.762 m deep with two doors; `Range`, 48 in (1.2192 m) wide with six burners and a griddle, two oven doors, and a canopy hood 1.6 m wide reaching to 3.45 m; `Dishwasher` (0.6096 m) in the base run; `Sink`, a farmhouse basin 0.9144 m wide with a bridge faucet.
+   2. A tall pantry-style cabinet column and a wall oven pair, each 0.9144 m wide and 2.4384 m high, at the run's west end.
+   3. `Island` at (-21.5, 0, -5.0): 16 by 5 ft (4.8768 by 1.524 m), 0.9652 m high, with a 0.35 m counter overhang on its south side, a prep sink, and six `Stool`s along the south side.
+   4. `KitchenTable`: a round table 5 ft (1.524 m) across and 0.76 m high in the kitchen's south-east corner at (-13.2, 0, -7.5), with six `DiningChair`s evenly around it facing its center, every chair clear of the kitchen door's path (z -5.5 plus or minus 0.6).
+   5. Dishware on the range, cold: a stock pot with a lid on one front burner and a pan on one back burner, collider-less. No burner glows.
+   6. A coffee bar on the counter between the sink and the range: a coffee maker, a canister set and a fruit bowl; a runner rug under the island in `Fabric`-style cloth.
+   7. `IslandChandelier`: a linear chandelier over the island, a 2.8 by 0.5 m frame hung on four rods from the ceiling, its bottom at 2.3 m, with three rows of hanging crystal drops (collider-less, no shadow) and three warm point lights (range 5 m, intensity 2, no shadows).
+   8. At least four pictures as rule 3.14.9 on the kitchen's walls (`KitchenPicture1` and on), `DecorAuthoring` kind `PICTURE` with room `house-kitchen`, clear of the doors, windows and cabinets.
 5. Kitchen recessed lights: downlights as rule 3.7 on a grid of 4 by 2 m inside the room, at least 0.6 m from every wall, under `Lighting/Kitchen`.
 6. Kitchen pieces use `DecorAuthoring` or `FurnitureAuthoring` with room `house-kitchen`, and names a Blender skin replaces later.
 
@@ -217,8 +221,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 
 1. The master bedroom, room `house-master-bedroom`, lies east of the Great Room: interior x 10.868 to 23.0 and z -9.144 to -1.8288 (about 40 by 24 ft), a 12 ft ceiling, built as rule 3.18.1 under `House/MasterBedroom`. Its west wall is the Great Room's east wall.
 2. The bathroom, room `house-master-bath`, interior x 23.2 to 32.3 and z -4.4 to 0.7; the walk-in closet, room `house-master-closet`, interior x 23.2 to 32.3 and z -9.144 to -5.2; both 12 ft high, under `House/MasterBath` and `House/MasterCloset`. The bedroom's east wall, x 23.0 to 23.2, holds their doors.
-3. The bedroom's south wall, on the house's front, holds two windows like rule 3.18.2, 8 ft wide, from 3 ft to 8 ft, centered at x 14.0 and 19.9.
-4. Bedroom furniture under a root `MasterFurniture`: a king bed (`KingBed`, 1.9304 by 2.1336 m mattress at 0.6 m, a headboard 1.4 m high) against the north wall centered at x 16.9, two `Nightstand`s with lamps beside it, two `Dresser`-style long dressers (1.8 by 0.9 by 0.5 m) on the west and east walls, a seating area at the foot of the bed (a loveseat and two armchairs around a small round table), and three pictures as rule 3.14.9 on the bedroom walls.
+3. The bedroom's south wall, on the house's front, holds two floor-to-ceiling windows built like rule 3.18.2, each 12 ft (3.6576 m) wide, from 0.15 m to 3.45 m, centered at x 14.0 and 19.9. `Curtains`, collider-less fabric panels on a rod at 3.5 m spanning the wall, hang pulled back to the room's two edges: each side is a gathered stack of folds 1.75 m wide from 0.02 m to 3.45 m, 0.03 m off the walls, so it covers only the outer 0.45 m or so of its window, and the rod and both stacks cast shadows.
+4. Bedroom furniture under a root `MasterFurniture`, every piece a size up: a grand king bed (`KingBed`: a platform 2.4 by 2.5 m, the mattress top at 0.7 m, an upholstered headboard 2.6 m wide and 1.9 m high) against the north wall centered at x 16.9, with a bench at its foot; two `Nightstand`s 0.8 m wide with large lamps beside it; two long dressers 2.2 by 1.0 by 0.55 m on the west and east walls; a seating area between the bed and the windows, offset east of the bed's center to x 19.5 and facing the windows: a sofa 2.4 m wide, two armchairs 1.0 m wide set 1.5 m out from a 1.2 m round table, on a rug 3.6 by 3.0 m, with at least 1.2 m between the bed's bench and the seating; `BedArt`, a canvas 2.2 by 1.1 m centered over the headboard, its bottom 0.2 m above the headboard's top; and three more pictures as rule 3.14.9 on the bedroom walls.
 5. Bathroom: a freestanding tub centered in the room, two walk-in showers (glass walls in `Glass.mat`, a tiled floor tray and a rain head each) at the room's east end, a double vanity with two sinks and a mirror on the north wall, a second single vanity on the south wall, a toilet in its own nook with a placeholder door, and towel bars.
 6. Closet: an island in the middle (1.8 by 0.9 by 0.9 m, a stone top, drawers), shelving around the walls in bays of varying shelf heights and widths, and hanging sections, each a rod with a row of hanging clothes blocks, built into the shelving.
 7. Doors between the bedroom and the bath and closet are working doors (rule 3.20): `house-door-master-bath` at z -2.6 and `house-door-master-closet` at z -7.0, in the bedroom's east wall.
@@ -240,20 +244,108 @@ Builds the production house, room by room, as primitive geometry that functions 
 ### 3.21 The Great Room's Starting Hair
 
 1. The Great Room starts buried. Every zone is in room `house-great-room` under the root `HairZones`, built by `HouseHair`. Piles hold `round(24 x pi x radius²)` hair, the playground's density; `22-balance-simulator.md` retunes the amounts.
-2. The east side holds the most hair, rising toward the north-east corner, so the hall to the dog's bedroom is the least inviting way; the kitchen door is held shut by one small pile, so the first open path leads west:
+2. The east side holds the most hair, rising toward the north-east corner; the west side, over the dining table and the seating, holds twice what its first three piles held (their radii grew by the square root of 2, on 2026-12-31), so the hall to the dog's bedroom is the least inviting way; the kitchen door is held shut by one small pile, so the first open path leads west:
 
 | Zone | Shape | Center (x, z) | Radius | Purpose |
 |---|---|---|---|---|
 | `house-gr-drift-northeast` | `PILE` | (5.7, 0.55) | 4.9 | The drift reaching the upper windows, over the east hall door and the east couch |
 | `house-gr-pile-master` | `PILE` | (8.3, -4.6) | 2.3 | Blocks the master bedroom door |
 | `house-gr-pile-southeast` | `PILE` | (7.6, -7.4) | 1.7 | The south-east corner |
-| `house-gr-pile-west-hall` | `PILE` | (-9.0, 2.6) | 1.6 | Blocks the west hall door |
-| `house-gr-pile-dining-north` | `PILE` | (-6.5, 2.9) | 2.5 | North of the dining table, over its end chairs |
-| `house-gr-pile-hearth` | `PILE` | (-2.0, 3.6) | 1.7 | On the hearth's west half |
+| `house-gr-pile-west-hall` | `PILE` | (-8.7, 2.6) | 2.25 | Blocks the west hall door |
+| `house-gr-pile-dining-north` | `PILE` | (-6.5, 2.9) | 3.55 | North of the dining table, over its north half and end chairs |
+| `house-gr-pile-hearth` | `PILE` | (-2.0, 3.6) | 2.4 | On the hearth's west half |
+| `house-gr-pile-dining-west` | `PILE` | (-9.4, -1.2) | 1.3 | Between the dining table and the west wall |
+| `house-gr-pile-seating` | `PILE` | (-4.6, -1.4) | 1.4 | Between the dining table and the west couch |
 | `house-gr-kitchen-door` | `PILE` | (-9.9, -5.5) | 0.7 | The small pile holding the kitchen door |
 
 3. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(60 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
 4. From the spawn, the path west along the south wall to the pantry, the bin and the kitchen door's pile stays clear of every blocker.
+
+### 3.22 Trim in Every Room
+
+1. Every room of the level has baseboards and crown molding as rule 3.9, built by `HouseTrim` with `TrimAuthoring` naming the room. The crown sits at each room's own ceiling.
+2. Each room's shell root (`House/Entry`, `House/GreatRoom`, `House/Kitchen`, `House/MasterBedroom`, `House/MasterBath`, `House/MasterCloset`) holds a `RoomAuthoring` with the room's id, its interior bounds, its ceiling height and its open length: the length of its outline that is an open passage to another room (3.9624 m for the entry's north side and the Great Room's south opening, 0 elsewhere). A room's trimmed perimeter is its outline less its open length.
+3. Enforcement, as gates rather than instructions: `HouseBuilder.Rebuild` ends with `HouseTrimCheck.Validate`, which throws when a room of the level has no `RoomAuthoring`, or when its crown runs cover less than 90 % or its baseboards less than 60 % of the room's trimmed perimeter; and the PlayMode test `HouseTrimCoverageTests` asserts the same of the built scene, so a room added without trim fails the build and the tests.
+4. Openings break the baseboard only at doors and open passages. Windows start at 0.15 m and end at 3.45 m in the 12 ft rooms, so both trims pass them unbroken.
+
+### 3.23 The Rest of the House: Layout
+
+1. The rest of the house, but for the dog's bedroom, is built by the owner's request of 2026-12-31, after `docs/level-design.excalidraw`. Every new room is a rectangle with a 12 ft (3.6576 m) ceiling, built of 0.2 m slabs outside its interior faces with the Great Room's materials, under `House/<Root>`, and declared once as a `RoomPlan` (rule 3.23.4).
+2. Interior bounds (x and z, meters):
+
+| Room | Id | Root | x | z |
+|---|---|---|---|---|
+| West hall | `house-hall-west` | `HallWest` | -23.4 to -10.868 | 1.4 to 3.8 |
+| Pool hall | `house-hall-pool` | `HallPool` | -23.4 to -21.0 | 3.8 to 13.6 |
+| Pool | `house-pool` | `Pool` | -31.0 to -19.0 | 13.8 to 26.4 |
+| Garage | `house-garage` | `Garage` | -43.0 to -30.68 | -9.144 to 8.5 |
+| Garden (outdoors) | `house-garden` | `Garden` | -51.0 to -31.2 | 8.7 to 29.7 |
+| Game room | `house-game-room` | `GameRoom` | -20.8 to 6.4 | 6.6 to 13.4 |
+| Weight room | `house-gym` | `Gym` | -1.4 to 12.0 | 13.6 to 21.2 |
+| East hall | `house-hall-east` | `HallEast` | 10.868 to 35.1 | 1.6 to 4.2 |
+| Kids' hall | `house-hall-kids` | `HallKids` | 20.2 to 22.9 | 4.2 to 10.8 |
+| North hall | `house-hall-north` | `HallNorth` | 8.2 to 22.9 | 10.8 to 13.4 |
+| Boy's bedroom | `house-kid-boy` | `KidBoy` | 24.2 to 33.3 | 4.4 to 13.4 |
+| Girl's bedroom | `house-kid-girl` | `KidGirl` | 15.4 to 33.3 | 13.6 to 21.0 |
+| Jack and Jill bath | `house-kids-bath` | `KidsBath` | 33.5 to 37.7 | 9.6 to 17.0 |
+
+3. Wall ownership, so no wall is built twice: walls already built (the Great Room's, the kitchen's west wall, the master suite's) are never rebuilt; a hall owns every wall it shares with a room; between the boy's and the girl's rooms the boy's room owns the wall; the Jack and Jill bath owns its west wall; the weight room owns the wall it shares with the game room; the pool owns its west wall to the garden; the garage owns its north wall to the garden. Halls that meet are open to each other where they meet (the west and pool halls; the east, kids' and north halls).
+4. `RoomPlan` (Editor) holds a room's id, display name, root, interior bounds, ceiling, doors (wall side, center along the wall, casing half width) and open spans (wall side, from, to). `HouseTrim` builds every plan's trim and `RoomAuthoring` from the plan, so rule 3.22 holds for each new room by construction, and `HouseLevel.asset` lists every plan's room.
+5. Doors, each a working `DoorStation` as rule 3.20 with an opening of 0.9144 by 2.4384 m and casings on both faces, built by the wall's owner as an empty opening:
+
+| Door | From | To | Wall | Center |
+|---|---|---|---|---|
+| `house-door-west-hall` | `house-great-room` | `house-hall-west` | x -10.768 | z 2.57, blocked by `house-gr-pile-west-hall` |
+| `house-door-east-hall` | `house-great-room` | `house-hall-east` | x 10.768 | z 3.05, blocked by `house-gr-drift-northeast` |
+| `house-door-garage` | `house-kitchen` | `house-garage` | x -30.58 | z -6.0 |
+| `house-door-garden` | `house-garage` | `house-garden` | z 8.6 | x -34.5 |
+| `house-door-pool` | `house-hall-pool` | `house-pool` | z 13.7 | x -22.2 |
+| `house-door-pool-garden` | `house-pool` | `house-garden` | x -31.1 | z 24.0 |
+| `house-door-game-room` | `house-hall-pool` | `house-game-room` | x -20.9 | z 11.6 |
+| `house-door-gym` | `house-hall-north` | `house-gym` | z 13.5 | x 9.75 |
+| `house-door-game-gym` | `house-game-room` | `house-gym` | z 13.5 | x 0.4 |
+| `house-door-kid-boy` | `house-hall-east` | `house-kid-boy` | z 4.3 | x 26.0 |
+| `house-door-kid-girl` | `house-hall-north` | `house-kid-girl` | z 13.5 | x 17.5 |
+| `house-door-bath-boy` | `house-kid-boy` | `house-kids-bath` | x 33.4 | z 11.5 |
+| `house-door-bath-girl` | `house-kid-girl` | `house-kids-bath` | x 33.4 | z 15.3 |
+
+6. `DoorDogBedroom`, a closed placeholder like `DoorWestHall` of rule 3.11.2, stands in the east hall's east wall (x 35.2) at z 2.9 and never opens. The Great Room's `DoorWestHall` and `DoorEastHall` placeholders become the openings of the two hall doors.
+7. Furniture everywhere is full size for a grand house; nothing is built smaller than its real-world size. Object names describe pieces generically (no brand or franchise names), and Blender replaces them later.
+
+### 3.24 The Garage
+
+1. A plain three-bay garage. The south wall, on the house's front, holds one closed sectional garage door 18 by 8 ft (5.4864 by 2.4384 m) centered at x -36.84, its top row of panels glazed, solid with an `Environment` collider; it never opens.
+2. `SportsCar`, a low wedge supercar placeholder 4.5 by 2.0 by 1.15 m with wheels, a glass canopy and lights, parked facing the door; storage: a run of metal shelving and cabinets along the west wall, a workbench, and bins; two bikes hung on the north wall. Concrete-gray floor.
+
+### 3.25 The Garden
+
+1. An outdoor walled garden: a walkable lawn with a collider over the whole rectangle, bordered on every side by a continuous clipped hedge 1.8 m high and 1.0 m deep with colliders, broken only at the garage and pool doors.
+2. A tiered fountain at the center; a maze-like layout of lower clipped hedges (1.2 m) with paths between them; benches placed here and there; large decorative topiary shrubs. No roof.
+
+### 3.26 The Pool Room
+
+1. An indoor pool room: floor-to-ceiling windows on every wall that is not shared with the house (the north wall, the east wall, the west wall beside its door, and the south wall west of the pool hall).
+2. `Pool`, 8 by 4.5 m of water sunk into the floor, its surface 0.15 m below the deck, 1.2 to 2.7 m deep, with coping. The water is a height-field wave simulation (`PoolWater` in Presentation, a grid of at most 96 by 64 points stepped on the CPU, raindrop-like disturbances and wakes where things enter, the mesh's normals rebuilt each frame) in a transparent water material. An invisible `Environment` box over the water stops the player at the pool's edge.
+3. A diving board at the deep end and a slide into the shallow end; loungers and chairs around the deck; storage bins; a small bar in one corner with stools and backlit shelves of cocktail bottles behind it.
+
+### 3.27 Halls
+
+1. Every hall is at least 2.4 m wide. Each carries a long runner rug down its length, pictures along its walls every few meters, and console tables at intervals dressed with candles, vases and small trinkets, all collider-less but the consoles.
+
+### 3.28 The Game Room
+
+1. Windows to the outside on its exterior north wall. Two pinball machines and a row of arcade cabinets, a pool table, a ping-pong table, a lounge with a large sectional and bean bags facing a large TV on a console stand with game consoles, and a kitchenette in one corner (counter, sink, a glass-door drinks fridge, shelves of drinks). The walls carry large poster-style art placeholders.
+
+### 3.29 The Weight Room
+
+1. The exterior north wall is a row of closed glass-and-metal sectional doors (glass panels in metal frames, see-through, solid, never opening). Equipment: a squat rack with a barbell and plates, a dumbbell rack with dumbbells, a bench, two treadmills, an exercise bike, a rower, a cable machine, a water fountain, mats and a wall mirror.
+
+### 3.30 The Kids' Rooms
+
+1. Each bedroom holds a full-size bed, nightstands, a dresser, a desk and a closet built against one wall with sliding doors, and windows on its exterior walls.
+2. The boy's room is superhero-themed: a round star shield, a hammer like the dev tool's model, an armored helmet and other hero props placed on shelves, the desk and the walls, with hero posters.
+3. The girl's room is arts-and-crafts themed with color-splash posters, and holds a small studio corner: two easels with canvases, a craft table, a painting station with paint jars and brushes, and yarn baskets and supply shelves.
+4. The Jack and Jill bath is a plain shared bathroom: a double vanity, a tub with shower, a toilet and towel bars.
 
 ## 4. Types
 
@@ -377,7 +469,7 @@ None. The playground does not change; the house is a second consumer of the same
 
 | Tier | Class | Cases |
 |---|---|---|
-| Functional (PlayMode) | `HouseShellTests` | The house scene starts a session for level `house` with rooms `house-entry` and `house-great-room`, no zones and no doors, with no configuration error, and the scene holds no garbage bin or pantry; the player spawns at (0, 0, -11.7) facing north; rays from each room's center meet its walls at the interior bounds of rule 3.2 and its ceiling at 6.096 m; a ray north from the entry at y 4 crosses into the Great Room with nothing between; holding W from the spawn for 3 s carries the player into the Great Room; holding S from the spawn leaves the player in front of the closed front doors; walking into each Great Room wall leaves the player inside the interior bounds; a ray along the sun's reverse direction through each north window's center reaches the sky, and rays the same way through each pier's center and through a point below the sill hit the wall; a ray from the entry toward the front window's center reaches the sky |
+| Functional (PlayMode) | `HouseShellTests` | The house scene starts a session for level `house` with the six rooms of rule 3.6.1, no zones with hair off and the four doors of rule 3.20, with no configuration error, and the scene holds no garbage bin or pantry; the player spawns at (0, 0, -11.7) facing north; rays from each room's center meet its walls at the interior bounds of rule 3.2 and its ceiling at 6.096 m; a ray north from the entry at y 4 crosses into the Great Room with nothing between; holding W from the spawn for 3 s carries the player into the Great Room; holding S from the spawn leaves the player in front of the closed front doors; walking into each Great Room wall leaves the player inside the interior bounds; a ray along the sun's reverse direction through each north window's center reaches the sky, and rays the same way through each pier's center and through a point below the sill hit the wall; a ray from the entry toward the front window's center reaches the sky |
 | Functional (PlayMode) | `HouseLightTests` | The 48 Great Room downlights and the two entry downlights exist at the positions of rules 3.7 and 3.10, as spot lights pointing straight down with the angles, range and intensity of rule 3.10.2 and no shadows, and their trims glow; the sun and the volume's bloom hold rule 3.10's values; every light's enabled state, intensity and color are unchanged after 3 s of play |
 | Functional (PlayMode) | `HouseFurnitureTests` | `EntryBench`, the four shoes and `EntryCoatRack` exist at the positions of rule 3.8, each with `FurnitureAuthoring` of its kind and label, one `BoxCollider` on layer `Environment` of its size, and no collider on its parts; each is an instance of its own prefab; the player walking west into the bench stops at its front |
 | Functional (PlayMode) | `HouseFireplaceTests` | The fireplace's parts hold rule 3.4.5's bounds with colliders on `Environment`; a ray north into the firebox opening reaches the firebox; the hearth lies on the floor with no collider; the chimney reaches the ceiling; sunlight passes each of the four windows and stops at the center wall |
@@ -505,6 +597,38 @@ None. The playground does not change; the house is a second consumer of the same
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Press Play in `House.unity`: hair is heaped to the upper windows on the east; the way west to the bin and the kitchen door is open; the kitchen door says `Blocked by hair` until its small pile is plucked.
 
+### HOUSE-15: A grander kitchen
+
+1. Requires: HOUSE-14.
+2. Build: rules 3.18.2 and 3.18.4 as revised on 2026-12-31.
+3. Tests: `HouseKitchenTests` as revised: the windows' bounds and stops, the new sizes, the six stools, the table's corner and the door path clear of its chairs, the chandelier's three lights, the four pictures.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Open the kitchen: floor-to-ceiling windows, a long run of tall cabinets, a 48 in range under a canopy hood, a 16 ft island under a linear chandelier, and the round table in the south-east corner.
+
+### HOUSE-16: A grander master bedroom
+
+1. Requires: HOUSE-14.
+2. Build: rules 3.19.3 and 3.19.4 as revised on 2026-12-31.
+3. Tests: `HouseMasterSuiteTests` as revised: the windows, the curtains' stacks covering only the windows' outer edges, the bed's and dressers' sizes, the seating area's offset, spacing and facing, and `BedArt` over the headboard.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Open the master bedroom: a grand bed with art above it, floor-to-ceiling windows framed by curtains pulled to the walls, and a sofa and armchairs facing the windows east of the bed.
+
+### HOUSE-17: Trim in every room
+
+1. Requires: HOUSE-15, HOUSE-16.
+2. Build: rule 3.22; `RoomAuthoring`; `HouseTrimCheck`.
+3. Tests: `HouseTrimCoverageTests`; `HouseTrimTests` as revised.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: Every room shows a baseboard and a crown along its walls.
+
+### HOUSE-18: The rest of the house
+
+1. Requires: HOUSE-17, DOOR-2.
+2. Build: rules 3.23 to 3.30; `RoomPlan`; `HouseHalls`, `HouseGarage`, `HouseGarden`, `HousePool`, `HouseGameRoom`, `HouseGym`, `HouseKids`; `PoolWater`; the doors of rule 3.23.5.
+3. Tests: one fixture per builder: each room's bounds by rays, its pieces in their room and inside its bounds, its windows' stops, its doors opening with hair off; `HouseTrimCoverageTests` over every room; `PoolWaterTests` (the surface moves, the player cannot enter the water).
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: With hair off, walk every hall into every room; the pool's water ripples; the dog's bedroom door stays shut.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HOUSE-1: `HouseBuilder` builds `House.unity` with `House/GreatRoom` and `House/Entry`, the arched window with its two spandrels and half-disc glass (`Assets/Art/Generated/House/Spandrel.asset`, `ArchGlass.asset`), the closed front doors, the spawn, `HouseLevel.asset` and `HouseBalance.asset`, and adds the scene to the Editor's scene list. The house loads `Grid`, `Wall`, `Door`, `Glass` and `Frame` from `Assets/Art/Placeholder` as they are and wires only the scene's player instance (`PlaygroundBuilder.WirePlayerInstance`), so building the house changes no playground asset. `LevelConfig`'s setters are internal to `Golden.Config`, so `HouseBuilder` writes the level through `SerializedObject`. `PlayerTestSupport.Load(string scene)` loads any scene by name. `HouseShellTests` (7) pass; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 202 of 202, build passes.
@@ -554,6 +678,12 @@ House PlayMode tests 67 of 67 pass in the Editor; batch verify: EditMode 381 of 
 2026-12-31, HOUSE-11 to HOUSE-14, built together with HAIR-4:
 1. The kitchen (`HouseKitchen`) and master suite (`HouseMasterSuite` for the shells, bedroom and lights; `HouseMasterBathCloset` for the bath and closet). Rule 3.18.5's "4 by 2 m" grid is spacing, giving 20 downlights in the kitchen and 12, 4 and 4 in the bedroom, bath and closet; the house holds 74 lights. `FurnitureAuthoring` has no room, so the kitchen's and bedroom's furniture is checked against its room by bounds; the bath and closet use `DecorAuthoring` only. New prefabs are `Assets/Prefabs/House/Kitchen*.prefab` and the master suite's; `Steel.mat` and five `ClosetFabric*.mat` are new placeholders.
 2. Working doors (`HouseDoors`): the Great Room's kitchen and master openings are `OpeningKitchen` and `OpeningMasterBedroom`, leafless, with casings on both faces, so the skin's door pass leaves them alone. Each door turns 90 degrees about y so its panel slides along its wall.
-3. Starting hair (`HouseHair`): the seven piles of rule 3.21.2 hold 1810, 399, 218, 193, 471, 218 and 37 hair; the six drapes 170, 170, 170, 154, 119 and 178. The drift's model stands 3.04 m. `PlaygroundBuilder.DrapeObstacles` skips the roots `HairZones` and `Skins`.
+3. Starting hair (`HouseHair`): the piles of rule 3.21.2 hold 1810, 399, 218, 382 (west hall), 950 (dining north), 434 (hearth), 127 (dining west), 148 (seating) and 37 hair; the six drapes 170, 170, 170, 154, 119 and 178. The drift's model stands 3.04 m. `PlaygroundBuilder.DrapeObstacles` skips the roots `HairZones` and `Skins`.
 4. Every house window gained its solid `Opening` stop (rule 3.4.4) through `PlaygroundBuilder.WindowStop`; the window tests assert it and their sight rays pass it.
 5. House PlayMode tests 102 of 102 and hair PlayMode tests 30 of 30 pass in the Editor; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 307 of 307, build passes.
+
+2026-12-31, HOUSE-15 to HOUSE-17:
+1. Kitchen: 48 in fridge and range, canopy hood, two-tier uppers to 3.45 m, a 16 ft waterfall island with six stools under `IslandChandelier` (three point lights), the round table in the south-east corner, six pictures. `DecorKind` gains `KITCHEN_CHANDELIER`; `KitchenPendant.prefab` is gone. The house holds 77 lights.
+2. Master bedroom: a 2.4 by 2.5 m bed under `BedArt`, 2.2 m dressers, a sofa and two armchairs on a rug at x 19.5 facing the windows, curtains in two 1.75 m stacks 0.03 m off the walls. `Loveseat` became `Sofa` and `SideTable` became `SeatingTable`.
+3. Trim: `RoomAuthoring` holds an open length (rule 3.22.2); coverage after the build: entry 100 / 77 %, Great Room 96 / 87 %, kitchen 100 / 96 %, bedroom 100 / 92 %, bath and closet 100 / 96 % (crown / baseboard). `HouseTrimCheck.Validate` ends `HouseBuilder.Rebuild`.
+4. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 328 of 328, build passes.
