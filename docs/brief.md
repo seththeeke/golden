@@ -137,6 +137,12 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 2. In Phase 1 every tool shares one collection sound; each tool can get its own later by configuration.
 3. Phase 1 sounds are generated placeholders; final audio replaces them in Phase 6.
 
+### House
+
+1. The production house follows `docs/level-design.excalidraw`, with the top of the drawing north. It is built room by room as primitive geometry that functions in play; Blender models are layered on afterwards.
+2. The house is entered through a small entry hall that leads north into the Great Room: 44 by 30 ft with a 20 ft ceiling, an arched window in the upper half of its north wall, and recessed lights.
+3. The house's front is a pair of double doors; the player starts just inside them.
+
 ### Playground
 
 1. The playground exists only in the Editor and development builds. Release builds never include it.

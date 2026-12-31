@@ -22,6 +22,7 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `13-doors.md` | `DOOR` | 1 | Doors between rooms, hair-blocked doors, the north room | Approved |
 | `14-furniture.md` | `FURN` | 1 | Fixed blocking furniture and hair draped over it | Approved |
 | `15-lighting.md` | `LIGHT` | 1 | A pinned sun through windows, shadow-casting rooms, and fixed indoor lights | Approved |
+| `23-house-graybox.md` | `HOUSE` | House track | The production house scene, level and balance assets, built room by room as primitive geometry: the entry and the Great Room with its arched window and recessed lights | Approved |
 | `25-art-pipeline.md` | `ART` | Art track | `art-source/` package, Blender conventions, model import, first-person hands, tweezers, garbage bin, five fluffy hair pile models and the cartoon fur shader | Approved |
 
 ## 2. Execution Order
@@ -38,8 +39,9 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4` |
+| House track | `HOUSE-1`, `HOUSE-2` |
 
-Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land.
 
 ## 3. Planned Specs
 
@@ -54,7 +56,6 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 | `20-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |
 | `21-menus-and-settings.md` | 2 | Main menu, continue and new game, settings on the Phase 1 pause menu (audio, sensitivity, graphics, resolution, key rebinding) |
 | `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
-| `23-house-graybox.md` | 3 | The production house as primitive geometry with its rooms, zones, unlock path, and `HouseBalance` |
 | `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions, on the `art-source/` pipeline |
 | `30-golden-retriever.md` | 4 | Model, rig, animation, expressions, appearances, barks |
 | `40-final-boss.md` | 5 | The Ultimate Shedder: five phases on the collection framework, victory sequence |
