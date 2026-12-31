@@ -475,3 +475,18 @@ The mirror looked like a window to the sky, and the cubemap had to be inspected 
 
 1. Before `Lightmapping.BakeReflectionProbe`, flag every object the probe should see with `StaticEditorFlags.ReflectionProbeStatic`, and bake after the last object exists.
 2. Check a baked cubemap by converting it (`sips -s format png <probe>.exr`) and looking at it before judging the material.
+
+# 32. A reopened Editor starts on an empty scene
+
+## Problem Statement
+
+After the batch gates, the agent reopened the Editor with `unity open` and reported it ready. Twice the owner found it "not working": the first relaunch with a relative path quit at once, and the second opened on an empty Untitled scene, so pressing Play showed nothing.
+
+## Why it was bad
+
+The owner tested an Editor with no house in it, and two rounds went to finding out why.
+
+## What to do instead
+
+1. Reopen with the absolute project path, `unity open <repo>/game`, then `unity status --until-ready --project-path <repo>/game`.
+2. Once ready, open the scene the owner will test (`EditorSceneManager.OpenScene("Assets/Scenes/House/House.unity")` through `unity command script eval`) and confirm the active scene's path before reporting.
