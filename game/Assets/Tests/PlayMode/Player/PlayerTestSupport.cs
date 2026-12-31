@@ -24,16 +24,19 @@ namespace Golden.Runtime.Tests.Player
         /// <summary>Every frame of a movement test lasts exactly this long, so results do not depend on the machine's frame rate.</summary>
         public const float FrameSeconds = 1f / 60f;
 
-        public IEnumerator Load()
+        public IEnumerator Load() => Load("Playground");
+
+        /// <summary>Loads the scene named <paramref name="scene"/> from the Editor's scene list and finds its player and session.</summary>
+        public IEnumerator Load(string scene)
         {
             Time.captureDeltaTime = FrameSeconds;
-            yield return SceneManager.LoadSceneAsync("Playground", LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return null;
             Motor = Object.FindAnyObjectByType<PlayerMotor>();
             Look = Motor.GetComponent<PlayerLook>();
             Reader = Motor.GetComponent<PlayerInputReader>();
             var root = Object.FindAnyObjectByType<GameRoot>();
-            Assert.IsNotNull(root.Session, "the playground session did not start");
+            Assert.IsNotNull(root.Session, $"the {scene} session did not start");
             Session = root.Session!;
         }
 

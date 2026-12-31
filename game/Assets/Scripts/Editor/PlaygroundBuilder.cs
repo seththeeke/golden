@@ -221,7 +221,7 @@ namespace Golden.Editor
         }
 
         /// <summary>A root <c>Hud</c> with <c>UIDocument</c> and <c>HudController</c> (docs/specs/10-hud-and-devtools.md section 6).</summary>
-        private static void BuildHud(Scene scene)
+        internal static void BuildHud(Scene scene)
         {
             foreach (var old in scene.GetRootGameObjects().Where(go => go.name == "Hud"))
             {
@@ -352,7 +352,7 @@ namespace Golden.Editor
         }
 
         /// <summary>A root <c>Audio</c> holding <c>AudioCuePlayer</c> and <c>AudioCueRouter</c> wired to the cue bank (docs/specs/12-audio-feedback.md section 7).</summary>
-        private static void BuildAudio(Scene scene)
+        internal static void BuildAudio(Scene scene)
         {
             foreach (var old in scene.GetRootGameObjects().Where(go => go.name == AudioRootName))
             {
@@ -434,7 +434,7 @@ namespace Golden.Editor
             }
         }
 
-        private static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
+        internal static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
         {
             var part = GameObject.CreatePrimitive(type);
             part.name = name;
@@ -451,7 +451,7 @@ namespace Golden.Editor
         public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
 
         /// <summary>Adds the player's interaction and collection components to <c>Player.prefab</c>, then points the scene instance at the scene's HUD.</summary>
-        private static void WirePlayer(Scene scene)
+        internal static void WirePlayer(Scene scene)
         {
             var contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
             try
@@ -472,6 +472,12 @@ namespace Golden.Editor
                 PrefabUtility.UnloadPrefabContents(contents);
             }
 
+            WirePlayerInstance(scene);
+        }
+
+        /// <summary>Points the scene's <c>Player</c> instance at the scene's HUD and GameRoot, leaving <c>Player.prefab</c> unchanged.</summary>
+        internal static void WirePlayerInstance(Scene scene)
+        {
             var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
             var hud = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Hud");
             if (player != null && hud != null)
@@ -546,7 +552,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Assigns serialized object references by field name.</summary>
-        private static void SetFields(Object target, params (string Field, Object? Value)[] values)
+        internal static void SetFields(Object target, params (string Field, Object? Value)[] values)
         {
             var so = new SerializedObject(target);
             foreach (var (field, value) in values)
@@ -564,7 +570,10 @@ namespace Golden.Editor
         }
 
         /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under <see cref="ConsumerRoots"/>, in that order.</summary>
-        private static void WireConsumers(Scene scene)
+        private static void WireConsumers(Scene scene) => WireConsumers(scene, ConsumerRoots);
+
+        /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under the roots named <paramref name="rootNames"/>, in that order.</summary>
+        internal static void WireConsumers(Scene scene, IReadOnlyList<string> rootNames)
         {
             var roots = scene.GetRootGameObjects();
             var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
@@ -574,7 +583,7 @@ namespace Golden.Editor
             }
 
             var consumers = new List<MonoBehaviour>();
-            foreach (var name in ConsumerRoots)
+            foreach (var name in rootNames)
             {
                 var root = roots.FirstOrDefault(go => go.name == name);
                 if (root == null)
@@ -813,7 +822,7 @@ namespace Golden.Editor
             EditorBuildSettings.scenes = scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
         }
 
-        private static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material material)
+        internal static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material material)
         {
             var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
@@ -826,11 +835,11 @@ namespace Golden.Editor
         }
 
         /// <summary>The ceilings, walls and lintels cast shadows, so daylight enters the rooms only through the windows (docs/specs/15-lighting.md rule 3.1.4).</summary>
-        private static void Shell(GameObject box) =>
+        internal static void Shell(GameObject box) =>
             box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
 
         /// <summary>A root <c>PauseMenu</c> with <c>UIDocument</c> (sort order 20) and <c>PauseController</c> (docs/specs/02-player-controller.md rule 3.5.2).</summary>
-        private static void BuildPauseMenu(Scene scene)
+        internal static void BuildPauseMenu(Scene scene)
         {
             foreach (var old in scene.GetRootGameObjects().Where(go => go.name == PauseMenuName))
             {
@@ -923,7 +932,7 @@ namespace Golden.Editor
         }
 
         /// <summary><c>Glass.mat</c>: URP Lit, transparent, <c>#DDEEFF</c> at alpha 0.12, smoothness 0.95 (rule 3.2.2).</summary>
-        private static Material GlassMaterial()
+        internal static Material GlassMaterial()
         {
             var color = Hex(0xDDEEFF);
             color.a = 0.12f;
@@ -934,7 +943,7 @@ namespace Golden.Editor
         }
 
         /// <summary><c>Frame.mat</c>: URP Lit <c>#ECECEC</c> for window frames (rule 3.2.3) and the fixtures' bodies.</summary>
-        private static Material FrameMaterial() => LitMaterial("Frame", Hex(0xECECEC));
+        internal static Material FrameMaterial() => LitMaterial("Frame", Hex(0xECECEC));
 
         /// <summary><c>Sky.mat</c>: <c>Skybox/Procedural</c>, high-quality sun disc, sun size 0.04, atmosphere thickness 0.9, exposure 1.2 (rule 3.1.2).</summary>
         private static Material SkyMaterial()
@@ -1057,7 +1066,7 @@ namespace Golden.Editor
         /// A root <c>Lighting</c> holding <c>Sun</c> (rule 3.1.1) and <c>Volume</c> (rule 3.4.3); sets the skybox, the sun, the ambient
         /// gradient and skybox reflections (rules 3.1.2 and 3.1.3). Every value is set here once; nothing changes it at runtime.
         /// </summary>
-        private static GameObject BuildSun(Scene scene)
+        internal static GameObject BuildSun(Scene scene)
         {
             foreach (var old in scene.GetRootGameObjects().Where(go => go.name == LightingName))
             {
@@ -1239,7 +1248,7 @@ namespace Golden.Editor
         }
 
         /// <summary>An empty fixture root under <paramref name="lighting"/> at <paramref name="position"/>.</summary>
-        private static Transform Fixture(Transform lighting, string name, Vector3 position)
+        internal static Transform Fixture(Transform lighting, string name, Vector3 position)
         {
             var fixture = new GameObject(name);
             fixture.transform.SetParent(lighting, false);
@@ -1248,7 +1257,7 @@ namespace Golden.Editor
         }
 
         /// <summary>A child <c>Light</c> in warm white <c>#FFD9A8</c>, realtime, set here once (rule 3.3).</summary>
-        private static Light AddLight(Transform fixture, Vector3 localPosition, LightType type, float range, float intensity, LightShadows shadows)
+        internal static Light AddLight(Transform fixture, Vector3 localPosition, LightType type, float range, float intensity, LightShadows shadows)
         {
             var lightObject = new GameObject("Light");
             lightObject.transform.SetParent(fixture, false);
@@ -1265,10 +1274,10 @@ namespace Golden.Editor
         }
 
         /// <summary>A lit part glows and casts no shadow, so the light inside it reaches the room.</summary>
-        private static void Glow(Renderer renderer) => renderer.shadowCastingMode = ShadowCastingMode.Off;
+        internal static void Glow(Renderer renderer) => renderer.shadowCastingMode = ShadowCastingMode.Off;
 
         /// <summary><c>Emissive.mat</c>: URP Lit with emission <c>#FFE2B8</c> at HDR intensity 2, that is the color times 2^2 (rule 3.3).</summary>
-        private static Material EmissiveMaterial()
+        internal static Material EmissiveMaterial()
         {
             var material = LitMaterial("Emissive", Hex(0xFFE2B8));
             material.EnableKeyword("_EMISSION");
@@ -1350,7 +1359,7 @@ namespace Golden.Editor
             }
         }
 
-        private static Material GridMaterial()
+        internal static Material GridMaterial()
         {
             var texturePath = $"{ArtFolder}/Grid.png";
             Directory.CreateDirectory(ArtFolder);
@@ -1382,7 +1391,7 @@ namespace Golden.Editor
             return material;
         }
 
-        private static Material LitMaterial(string name, Color color)
+        internal static Material LitMaterial(string name, Color color)
         {
             var path = $"{ArtFolder}/{name}.mat";
             Directory.CreateDirectory(ArtFolder);
@@ -1399,7 +1408,7 @@ namespace Golden.Editor
             return material;
         }
 
-        private static Color Hex(int rgb) =>
+        internal static Color Hex(int rgb) =>
             new Color32((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF), 0xFF);
     }
 }
