@@ -12,6 +12,7 @@ namespace Golden.Config
     public sealed class EquipmentOfferConfig : MarketOfferConfig
     {
         [SerializeField] private EquipmentConfig? equipment;
+        [SerializeField] private bool retires;
 
         /// <inheritdoc/>
         protected override IMarketOffer? Create(OfferCommon common, string path, List<ConfigProblem> problems)
@@ -28,13 +29,14 @@ namespace Golden.Config
                 return null;
             }
 
-            return new EquipmentOffer(common, new EquipmentId(equipment.EquipmentId));
+            return new EquipmentOffer(common, new EquipmentId(equipment.EquipmentId), retires);
         }
 
         /// <summary>Sets the granted tool; for tests and asset builders.</summary>
-        internal void Configure(EquipmentConfig? tool)
+        internal void Configure(EquipmentConfig? tool, bool retiring = false)
         {
             equipment = tool;
+            retires = retiring;
         }
     }
 }

@@ -22,10 +22,10 @@ namespace Golden.Core.Tests.Equipment
         }
 
         [TestCase(0)]
-        [TestCase(9)]
-        public void TierWithinOneAndEight(int tier)
+        [TestCase(11)]
+        public void TierWithinOneAndTen(int tier)
         {
-            CollectionAssert.AreEqual(new[] { "Equipment.tweezers.Tier: must be within 1 and 8" }, Problems(TestDefinitions.Tweezers() with { Tier = tier }));
+            CollectionAssert.AreEqual(new[] { "Equipment.tweezers.Tier: must be within 1 and 10" }, Problems(TestDefinitions.Tweezers() with { Tier = tier }));
         }
 
         [Test]

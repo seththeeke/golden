@@ -466,6 +466,7 @@ namespace Golden.Editor
                 var driver = Ensure<Golden.Runtime.Collection.CollectionDriver>(contents);
                 SetFields(driver, ("input", input), ("look", look));
                 SetFields(Ensure<Golden.Runtime.Collection.EquipmentSwitcher>(contents), ("input", input));
+                SetFields(Ensure<Golden.Runtime.Collection.BlackHoleLauncher>(contents), ("input", input), ("look", look));
                 Ensure<Golden.Runtime.Containers.ContainerMessages>(contents);
                 BuildHeldTool(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
@@ -512,8 +513,11 @@ namespace Golden.Editor
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
             view.Configure(ToolVisuals(), Model("Hands"), Model("Tweezers"), tool, roller);
             ConfigureMjolnir(view);
+            var hair = LitMaterial("Hair", Hex(0xD9A441));
+            view.ConfigureRigs(hair);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
-            effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+            effects.Configure(view, hair);
+            held.AddComponent<Golden.Presentation.Equipment.BlackHoleView>().Configure(tool, hair);
         }
 
         /// <summary>The Mjolnir viewmodel's materials (docs/specs/05-collection-and-equipment.md rule 3.6.9): the existing <c>Steel.mat</c> for the head, and <c>Leather.mat</c> and <c>Bronze.mat</c>, created when missing, for the grip and strap and for the bands and pommel.</summary>
@@ -561,6 +565,13 @@ namespace Golden.Editor
                 new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS),
                 new Golden.Presentation.Equipment.ToolVisualEntry("lint-roller", Golden.Presentation.Equipment.ToolModelKind.LINT_ROLLER),
                 new Golden.Presentation.Equipment.ToolVisualEntry("mjolnir", Golden.Presentation.Equipment.ToolModelKind.MJOLNIR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("broom", Golden.Presentation.Equipment.ToolModelKind.BROOM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("hand-vacuum", Golden.Presentation.Equipment.ToolModelKind.HAND_VACUUM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("shop-vacuum", Golden.Presentation.Equipment.ToolModelKind.SHOP_VACUUM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("experiment-g1", Golden.Presentation.Equipment.ToolModelKind.EXPERIMENT_G1),
+                new Golden.Presentation.Equipment.ToolVisualEntry("furiminator", Golden.Presentation.Equipment.ToolModelKind.FURIMINATOR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("particle-obliterator", Golden.Presentation.Equipment.ToolModelKind.PARTICLE_OBLITERATOR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("pocket-black-holes", Golden.Presentation.Equipment.ToolModelKind.POCKET_BLACK_HOLES),
             });
             EditorUtility.SetDirty(catalog);
             return catalog;

@@ -11,5 +11,8 @@ namespace Golden.Core.Market
 
         /// <summary>What the offer grants is not better than what the player has.</summary>
         NOT_AN_UPGRADE,
+
+        /// <summary>The player owns a utensil of a higher tier (docs/specs/16-equipment-tiers.md rule 3.1.6).</summary>
+        HAS_BETTER_TOOL,
     }
 }

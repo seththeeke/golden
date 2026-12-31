@@ -36,7 +36,7 @@ namespace Golden.Config.Tests
         {
             var definition = DefinitionBuilder.Build(AssetDatabase.LoadAssetAtPath<LevelConfig>("Assets/Config/Playground/PlaygroundLevel.asset"));
             var sack = definition.Containers[new Golden.Core.Ids.ContainerId("laundry-sack")];
-            Assert.AreEqual("Laundry Sack", sack.DisplayName);
+            Assert.AreEqual("Backpack", sack.DisplayName);
             Assert.AreEqual(500, sack.CapacityHair);
         }
 

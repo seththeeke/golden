@@ -13,7 +13,8 @@ namespace Golden.Core.Definitions
     {
         private const float MinZoneSpacingMeters = 0.1f;
         private const int MinTier = 1;
-        private const int MaxTier = 8;
+        private const int MaxTier = 10;
+        private const int MaxThrownActive = 20;
 
         /// <summary>Every problem with <paramref name="definition"/>, in a stable order; empty for a valid one.</summary>
         public static IReadOnlyList<ConfigProblem> Validate(GameDefinition definition)
@@ -155,6 +156,47 @@ namespace Golden.Core.Definitions
             }
         }
 
+        /// <summary>The thrown-tool and banking rules of docs/specs/16-equipment-tiers.md section 4.1.</summary>
+        private static void ValidateThrown(EquipmentDefinition tool, string path, List<ConfigProblem> problems)
+        {
+            if (tool.ClearsZone && tool.BanksHair)
+            {
+                problems.Add(new ConfigProblem(path + nameof(tool.BanksHair), "a zone-clearing tool may not bank"));
+            }
+
+            if (tool.Activation != Activation.THROW)
+            {
+                if (tool.MaxActive != 0)
+                {
+                    problems.Add(new ConfigProblem(path + nameof(tool.MaxActive), "must be 0 for a tool that is not thrown"));
+                }
+
+                if (tool.LifetimeSeconds != 0)
+                {
+                    problems.Add(new ConfigProblem(path + nameof(tool.LifetimeSeconds), "must be 0 for a tool that is not thrown"));
+                }
+
+                return;
+            }
+
+            if (tool.Targeting != Targeting.AREA)
+            {
+                problems.Add(new ConfigProblem(path + nameof(tool.Targeting), "needs AREA for a thrown tool"));
+            }
+
+            if (!tool.BanksHair)
+            {
+                problems.Add(new ConfigProblem(path + nameof(tool.BanksHair), "needs banking for a thrown tool"));
+            }
+
+            PositiveAt(problems, path + nameof(tool.CooldownSeconds), tool.CooldownSeconds);
+            PositiveAt(problems, path + nameof(tool.LifetimeSeconds), tool.LifetimeSeconds);
+            if (tool.MaxActive < 1 || tool.MaxActive > MaxThrownActive)
+            {
+                problems.Add(new ConfigProblem(path + nameof(tool.MaxActive), "must be within 1 and 20"));
+            }
+        }
+
         private static void ValidateEquipment(GameDefinition definition, List<ConfigProblem> problems)
         {
             foreach (var tool in definition.Equipment.Items)
@@ -162,7 +204,7 @@ namespace Golden.Core.Definitions
                 var path = $"Equipment.{tool.Id}.";
                 if (tool.Tier < MinTier || tool.Tier > MaxTier)
                 {
-                    problems.Add(new ConfigProblem(path + nameof(tool.Tier), "must be within 1 and 8"));
+                    problems.Add(new ConfigProblem(path + nameof(tool.Tier), "must be within 1 and 10"));
                 }
 
                 if (string.IsNullOrWhiteSpace(tool.DisplayName))
@@ -188,6 +230,8 @@ namespace Golden.Core.Definitions
                 {
                     PositiveAt(problems, path + nameof(tool.BaseRatePerSecond), tool.BaseRatePerSecond);
                 }
+
+                ValidateThrown(tool, path, problems);
 
                 if (tool.Targeting == Targeting.AREA)
                 {

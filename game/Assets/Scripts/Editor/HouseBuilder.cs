@@ -221,11 +221,12 @@ namespace Golden.Editor
             }
         }
 
-        /// <summary><c>HouseBalance.asset</c>, a copy of <c>PlaygroundBalance</c> (rule 3.6.2), and <c>HouseLevel.asset</c> (rule 3.6.1).</summary>
+        /// <summary><c>HouseBalance.asset</c>, a copy of <c>PlaygroundBalance</c> (rule 3.6.2) with the house market of docs/specs/16-equipment-tiers.md rule 3.4.3, and <c>HouseLevel.asset</c> (rule 3.6.1).</summary>
         private static LevelConfig HouseLevel()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LevelPath)!);
             var balance = CopyOf<BalanceProfile>(PlaygroundBalancePath, BalancePath);
+            EquipmentTierAssets.ApplyHouseMarket(balance);
             var level = CopyOf<LevelConfig>(PlaygroundLevelPath, LevelPath);
             var so = new SerializedObject(level);
             so.FindProperty("levelId").stringValue = "house";

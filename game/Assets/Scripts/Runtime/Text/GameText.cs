@@ -179,6 +179,8 @@ namespace Golden.Runtime.Text
                     return "Already owned.";
                 case OfferRefusal.NOT_AN_UPGRADE:
                     return "Your bag is already this big.";
+                case OfferRefusal.HAS_BETTER_TOOL:
+                    return "You already have a better utensil.";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "unknown refusal");
             }
@@ -232,6 +234,8 @@ namespace Golden.Runtime.Text
                     return "Click";
                 case Activation.HOLD:
                     return "Hold";
+                case Activation.THROW:
+                    return "Throw";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(activation), activation, "unknown activation");
             }

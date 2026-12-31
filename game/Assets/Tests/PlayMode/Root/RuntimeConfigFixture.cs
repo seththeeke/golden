@@ -22,9 +22,9 @@ namespace Golden.Runtime.Tests.Root
             balance.ConfigureEquipment(new[] { tweezers, roller });
             level.ConfigureStartingEquipment(tweezers);
             var bag = ScriptableObject.CreateInstance<ContainerConfig>();
-            bag.Configure("small-bag", "Small Bag", 1, 100);
+            bag.Configure("small-bag", "Phanny Pack", 1, 100);
             var sack = ScriptableObject.CreateInstance<ContainerConfig>();
-            sack.Configure("laundry-sack", "Laundry Sack", 2, 500);
+            sack.Configure("laundry-sack", "Backpack", 2, 500);
             balance.ConfigureContainers(new[] { bag, sack }, new[] { 0.75f, 0.90f, 1.00f });
             level.ConfigureStartingContainer(bag);
             var economy = ScriptableObject.CreateInstance<EconomyConfig>();
@@ -35,7 +35,7 @@ namespace Golden.Runtime.Tests.Root
             buyRoller.ConfigureCommon("lint-roller", "Lint Roller", "Rolls up hair from every pile under it.", "Utensils", 1, new[] { 1 });
             buyRoller.Configure(roller);
             var buySack = ScriptableObject.CreateInstance<ContainerOfferConfig>();
-            buySack.ConfigureCommon("laundry-sack", "Laundry Sack", "A bigger bag: holds 500 hair.", "Bags", 2, new[] { 1 });
+            buySack.ConfigureCommon("laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", "Bags", 2, new[] { 1 });
             buySack.Configure(sack);
             var slippers = ScriptableObject.CreateInstance<StatUpgradeOfferConfig>();
             slippers.ConfigureCommon("comfy-slippers", "Comfy Slippers", "Walk faster.", "Upgrades", 3, new[] { 1, 1, 1 });
