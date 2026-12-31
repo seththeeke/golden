@@ -26,7 +26,7 @@ Draws the production house's Great Room, entry and front yard with Blender model
 ### 3.1 The Skin Layer
 
 1. `ModelSkin` (`Golden.Presentation`) runs in the Editor and in play. Enabled, it enables its own renderers and sets `forceRenderingOff` on each renderer in `replaced`; disabled, it reverses both, so the developer presentation toggle draws the graybox.
-2. Every skin sits under the root `Skins` at its graybox piece's world position and rotation, in a group by kind: `Surfaces`, `Trim`, `Fireplace`, `Furniture`, `Decor`, `Doors`, `Lights`, `Stations`, `Exterior`. A skin holds no collider, so physics, the focus ray and every graybox test see the graybox unchanged.
+2. Every skin sits under the root `Skins` at its graybox piece's world position and rotation, in a group by kind: `SkinSurfaces`, `SkinTrim`, `SkinFireplace`, `SkinFurniture`, `SkinDecor`, `SkinDoors`, `SkinLights`, `SkinStations`, `SkinExterior`; the `Skin` prefix keeps a graybox path such as `Furniture/EntryBench` from matching a skin. A skin holds no collider, so physics, the focus ray and every graybox test see the graybox unchanged.
 3. A surface copy is the graybox box's own shape with UVs in world meters divided by the texture's real-world size, so planks, plaster, bricks and tiles keep their real size and run on across neighboring boxes. Its mesh is saved in `Assets/Art/Generated/HouseSkins/`.
 4. A model skin instantiates a model prefab from `Assets/Art/Models/` (or `Assets/Art/Characters/` for the dog) with every collider removed.
 5. Menu Golden > Art > Apply House Skins rebuilds the skins of `House.unity` and saves it, without rebuilding the graybox.
@@ -53,6 +53,35 @@ Draws the production house's Great Room, entry and front yard with Blender model
 ### 4.2 Trim
 
 `art-source/housetrim/build.py` writes `Baseboard` (5.25 in high, 0.75 in deep, a rounded top cap) and `CrownMolding` (an ogee face inside the graybox crown's 0.1 by 0.1 m triangle), each 1 m along x; each trim skin scales its model along x to its run's length.
+
+### 4.3 Furniture
+
+Each model has its graybox prefab's frame (origin on the floor, its collider's size and facing), so it replaces every placed instance of that prefab:
+
+| Prefab | Model | Look |
+|---|---|---|
+| `LivingCouch` | `LivingSofa` | A low modern sofa in warm grey fabric: rounded arms and back, three seat and three back cushions, mustard and terracotta pillows, walnut legs |
+| `EndTable` | `EndTable` | A walnut top on slim black metal legs, a pale oak shelf with two books |
+| `Lamp` | `TableLamp` | A sage ceramic base, a brass stem and finial, a linen drum shade |
+| `SquareCoffeeTable` | `CoffeeTable` | A walnut slab on block legs, a pale oak shelf, a tray, a clay bowl and a stack of books |
+| `LongTable` | `ConsoleTable` | A dark walnut top on black metal frames, a white vase |
+| `Stool` | `BarStool` | A round cognac seat on four splayed black legs with a footrest ring |
+| `DiningTable` | `DiningTable` | An oak top with an apron on tapered legs, a linen runner and three vases |
+| `DiningChair` | `DiningChair` | An oak chair with a slatted, raked back and a slate upholstered seat |
+| `Bench` | `EntryBench` | An oak bench with a sage cushion, a lower shelf and a woven basket |
+| `Shoe` | `Sneaker` | A navy sneaker on a white sole |
+| `CoatRack` | `CoatRack` | A walnut board with brass hooks holding a navy coat, a mustard scarf, a green cap and a red dog leash |
+
+### 4.4 Fireplace
+
+1. `Mantel` draws the graybox mantel: a white painted shelf with a rounded edge and a cove molding under it along the base's face.
+2. A white tile surround 0.3 m wide and 0.012 m proud frames the firebox opening on the base's face, as three `WhiteTile` boxes with no graybox under them.
+3. `FireLogs`: three split oak logs on an iron grate in the firebox.
+4. `FireplaceTools` draws the graybox stand: an iron stand with a brass knob holding a poker, a shovel, a brush and tongs.
+
+### 4.5 Carpets
+
+`Decor/Carpet` and `Decor/DiningRug` draw their whole design once over their own size: `CarpetLiving`, a cream field in a charcoal frame with mustard, terracotta and charcoal arcs and a sage block; `CarpetDining`, a slate blue field with cream and pale blue bands.
 
 ## 5. Configuration
 
@@ -86,6 +115,15 @@ None. The playground does not change.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: open `House.unity` and press Play. Oak floors with visible plank lines, beige walls, white trim and window frames, a white ceiling, and a white brick fireplace on a white tile hearth.
 
+### HART-2: Furniture, fireplace and carpets
+
+1. Requires: `HART-1`.
+2. Build: sections 4.3 to 4.5; one `art-source/<model>/build.py` per model with `common/golden_shapes.py`.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: the living room, dining set and entry show their modeled furniture on modern rugs; the fireplace has a white mantel, a white tile surround, logs and a tool stand.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
+2. 2026-12-31, HART-2: twelve furniture and fireplace models, 228 to 2,536 triangles each; the mantel, logs, tile surround and both carpets. A box's top face runs u along -x, so a rug's texture offset starts from its east edge.

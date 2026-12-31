@@ -445,3 +445,18 @@ Each time, the run lost a compile cycle and had to find, restore and delete the 
 
 1. Before starting an agent, empty its staging folder (`rm -rf scratchpad/stage-<name>`), or give each run a fresh folder name.
 2. Before merging, list the folder's files and merge only the files the agent's report names.
+
+# 28. A relative GameObject.Find matches any parent with that name
+
+## Problem Statement
+
+The house tests find pieces with `GameObject.Find("Furniture/EntryBench")`. The skin layer added `Skins/Furniture/EntryBench`, and the find returned the skin, which has no `FurnitureAuthoring`, so three furniture tests failed in the batch run. The Editor run had passed because the skin group did not exist yet.
+
+## Why it was bad
+
+A presentation-only change broke gameplay tests, and the cause showed only in the full batch run.
+
+## What to do instead
+
+1. Never give a new object the same name as an existing root or group, even under another root; the skin groups are `SkinFurniture`, `SkinDecor` and so on.
+2. Run the full PlayMode suite after adding any object to a scene, not only the tests of the new feature.

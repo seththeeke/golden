@@ -55,9 +55,9 @@ namespace Golden.Editor
             ConfigureTextures();
             var root = new GameObject(RootName);
             SceneManager.MoveGameObjectToScene(root, scene);
-            BuildSurfaces(scene, Group(root.transform, "Surfaces"));
-            BuildTrim(scene, Group(root.transform, "Trim"));
-            BuildFireplace(scene, Group(root.transform, "Fireplace"));
+            BuildSurfaces(scene, Group(root.transform, "SkinSurfaces"));
+            BuildTrim(scene, Group(root.transform, "SkinTrim"));
+            BuildFireplace(scene, Group(root.transform, "SkinFireplace"));
             BuildModels(scene, root.transform);
             AssetDatabase.SaveAssets();
         }
