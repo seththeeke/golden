@@ -21,6 +21,10 @@ namespace Golden.Editor
         /// <summary>The house's priced offers (rule 3.4.3).</summary>
         public const string HouseMarketFolder = "Assets/Config/House/Market";
 
+        /// <summary>True while the house is tested: every level of every house offer costs 1 coin. The production prices are in docs/production-prices.md and in <see cref="Tools"/> and <see cref="ApplyHouseMarket"/>.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static readonly bool TestPrices = true;
+
         private const string ContainerFolder = "Assets/Config/Catalog/Containers";
         private const string PlaygroundBalancePath = "Assets/Config/Playground/PlaygroundBalance.asset";
         private const string Utensils = "Utensils";
@@ -112,16 +116,16 @@ namespace Golden.Editor
             {
                 var tool = Tools[i];
                 var config = AssetDatabase.LoadAssetAtPath<EquipmentConfig>($"{EquipmentFolder}/{tool.Asset}.asset");
-                var offer = UtensilOffer($"{HouseMarketFolder}/Buy{tool.Asset}.asset", tool, config, i + 1, tool.HouseCost, previous);
+                var offer = UtensilOffer($"{HouseMarketFolder}/Buy{tool.Asset}.asset", tool, config, i + 1, Price(tool.HouseCost), previous);
                 offers.Add(offer);
                 previous = offer;
             }
 
-            var backpack = BagOffer($"{HouseMarketFolder}/BuyBackpack.asset", "laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", 10, 40, AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/LaundrySack.asset"), null);
+            var backpack = BagOffer($"{HouseMarketFolder}/BuyBackpack.asset", "laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", 10, Price(40), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/LaundrySack.asset"), null);
             offers.Add(backpack);
-            offers.Add(BagOffer($"{HouseMarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", "The biggest bag: holds 2500 hair.", 11, 300, AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/PortableBin.asset"), backpack));
+            offers.Add(BagOffer($"{HouseMarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", "The biggest bag: holds 2500 hair.", 11, Price(300), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/PortableBin.asset"), backpack));
 
-            var levels = new[] { 20, 50, 120, 300, 700 };
+            var levels = new[] { Price(20), Price(50), Price(120), Price(300), Price(700) };
             offers.Add(LevelOffer("MovementSpeed", "movement-speed", "Movement Speed", "Walk and run faster.", 20, levels, "Move speed", StatId.MOVE_SPEED));
             offers.Add(LevelOffer("CollectionVolume", "collection-volume", "Collection Volume", "Every utensil takes more hair per use and per second.", 21, levels, "Volume", StatId.COLLECTION_RATE));
             offers.Add(LevelOffer("CollectionRange", "collection-range", "Collection Range", "Reach and throw farther.", 22, levels, "Range", StatId.COLLECTION_RANGE));
@@ -137,6 +141,9 @@ namespace Golden.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(balance);
         }
+
+        /// <summary>The production price, or 1 coin while <see cref="TestPrices"/> is on.</summary>
+        private static int Price(int production) => TestPrices ? 1 : production;
 
         private static EquipmentConfig WriteTool(Tool tool)
         {

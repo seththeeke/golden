@@ -42,7 +42,7 @@ namespace Golden.Config.Tests
         }
 
         [Test]
-        public void TheHouseMarketHasTheRule343OffersAndCosts()
+        public void TheHouseMarketHasTheRule343OffersAtOneCoinPerLevel()
         {
             var market = Level("Assets/Config/House/HouseLevel.asset").Market;
             var expected = new (string Id, decimal[] Costs, string? Requires)[]
@@ -66,7 +66,8 @@ namespace Golden.Config.Tests
             foreach (var (id, costs, requires) in expected)
             {
                 var offer = market[new CatalogItemId(id)];
-                CollectionAssert.AreEqual(costs, offer.Common.CostsCoins, id);
+                // While EquipmentTierAssets.TestPrices is on, every level costs 1 coin (docs/production-prices.md).
+                CollectionAssert.AreEqual(costs.Select(_ => 1m).ToArray(), offer.Common.CostsCoins, id);
                 CollectionAssert.AreEqual(requires == null ? new CatalogItemId[0] : new[] { new CatalogItemId(requires) }, offer.Common.Prerequisites.Select(p => p.OfferId).ToArray(), id);
                 if (offer is EquipmentOffer utensil)
                 {

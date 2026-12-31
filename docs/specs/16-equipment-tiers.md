@@ -61,7 +61,7 @@ Builds the full utensil line, the bag line and the three level upgrades of the o
 
 1. The bags, in order: `Phanny Pack` 100 hair (the starting bag, asset `SmallBag`, id `small-bag`), `Backpack` 500 hair (asset `LaundrySack`, id `laundry-sack`), `Portable Bin` 2500 hair (asset `PortableBin`, id `portable-bin`). Bags change nothing but capacity and are not shown.
 2. Three level upgrades of five levels each, every level +10% of its stat: `Movement Speed` (`MOVE_SPEED`), `Collection Volume` (`COLLECTION_RATE`: hair per click and per second, and each black hole's rate) and `Collection Range` (`COLLECTION_RANGE`: reach, and the black holes' throw).
-3. House prices, in coins, placeholders until the balance simulator tunes them:
+3. House production prices, in coins, placeholders until the balance simulator tunes them, recorded also in `docs/production-prices.md`. While the house is tested, `EquipmentTierAssets.TestPrices` is true and every level of every house offer costs 1 coin; the levels and prerequisites are unchanged.
 
 | Offer | Category | Order | Requires | Costs |
 |---|---|---|---|---|
@@ -308,7 +308,7 @@ The playground pantry lists every utensil at 1 coin, so each tool is bought and 
 | Unit (EditMode) | `BankedCollectionTests` | An obliterator hold of 0.25 s on a 5000 zone banks 2916 hair as 291.6 coins with carry; the container stays empty and full containers do not stop it; `HairBanked` and `BalanceChanged` are published, `HairDeposited` is not; `Bank` validation; no economy throws |
 | Unit (EditMode) | `BlackHoleSystemTests` | Throw outcomes in order; at most 5 bodies; cooldown; landing; an active body pulls rate x dt from zones in its radius and banks it; collapse after its life; a body flying 3 s lands; stats scale rate, range and radius; `Collect` throws while a thrower is equipped |
 | Unit (EditMode) | `EquipmentTierValidatorTests` | Each new validator rule |
-| Unit (EditMode) | `EquipmentTierConfigTests` (Config) | The new fields convert; the committed catalog holds the nine utensils with section 5's values; the house market has rule 3.4.3's offers and costs |
+| Unit (EditMode) | `EquipmentTierConfigTests` (Config) | The new fields convert; the committed catalog holds the nine utensils with section 5's values; the house market has rule 3.4.3's offers and levels at 1 coin each while `TestPrices` is on |
 | Functional (PlayMode) | `BroomTests`, `HandVacuumTests`, `ShopVacuumTests` | Each shows its rig; a use or a hold collects its amount at a playground pile; the sweep and recoil end; the pan and cup fill and empty on deposit; the hose hangs below the handle and settles within 2 s; the stream has particles while collecting |
 | Functional (PlayMode) | `SuctionCannonTests` | Each cannon shows its rig; holding collects at its rate; G1 sparks while held; the Furiminator and obliterator show their funnels; the obliterator banks to coins with the bag empty |
 | Functional (PlayMode) | `BlackHoleTests` | A click throws a body that lands within the throw range; it pulls hair from a pile and coins rise; a sixth throw within the limit is refused; a body collapses after its life and its view and body are gone |
@@ -358,3 +358,4 @@ The playground pantry lists every utensil at 1 coin, so each tool is bought and 
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, TOOL-1 to TOOL-5: One commit. The simulation (`Loadout.Upgrade`, `EconomySystem.Bank`, banked collection, `BlackHoleSystem`, the validator and config fields) was written first; the rigs, the black holes and the unit tests were written by four parallel agents against it and merged. `EquipmentTierAssets` writes the catalog and the house market; the house rebuild calls `ApplyHouseMarket` after copying the playground balance. A hold tool publishes no `ToolUsed`, so `HeldToolView` passes each frame's collected hair to the shown rig's `Used`, and its presentation toggle also takes in the particle and line renderers rigs add after building. A thrown body sits on the built-in `Ignore Raycast` layer and ignores the player's colliders, so no physics layer is added. PlayMode equipment tests 37 of 37 pass in the Editor.
+2. 2026-12-31, TOOL-2: By the owner's decision, every house offer costs 1 coin per level for testing; `EquipmentTierAssets.TestPrices` switches the production prices of rule 3.4.3 back in, and `docs/production-prices.md` records them.
