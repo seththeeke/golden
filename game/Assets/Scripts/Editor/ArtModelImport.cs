@@ -39,7 +39,7 @@ namespace Golden.Editor
             importer.mipmapEnabled = true;
             importer.mipMapsPreserveCoverage = true;
             importer.alphaTestReferenceValue = TuftAlphaCutoff;
-            importer.maxTextureSize = 512;
+            importer.maxTextureSize = 1024;
             importer.SaveAndReimport();
         }
 

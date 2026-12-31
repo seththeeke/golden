@@ -1,9 +1,9 @@
 """Builds the hair tuft card texture (docs/specs/22-art-pipeline.md section 4.5).
 
 Run: blender -b --factory-startup --python art-source/hairtuftcard/build.py [-- --preview <png>]
-Writes game/Assets/Art/Textures/HairTuftCard.png, 512 by 512 RGBA.
+Writes game/Assets/Art/Textures/HairTuftCard.png, 1024 by 1024 RGBA.
 
-A fan of tapered, gently curving cartoon strands that rise from a soft root at the bottom
+A fan of 90 fine, tapered, gently curving strands, 2 to 3.5 pixels wide at the root and 1 at the tip, that rise from a soft root at the bottom
 center (v = 0) to wispy tips at the top (v = 1). Alpha cuts the tuft; RGB is a light-to-white
 gradient from root to tip that the material's base color tints.
 """
@@ -19,8 +19,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "common"))
 import golden_blender as g  # noqa: E402
 
-SIZE = 512
-STRANDS = 34
+SIZE = 1024
+STRANDS = 90
 SEED = 5
 
 
@@ -33,12 +33,12 @@ def build():
         tip_x = 0.5 + rng.uniform(-0.40, 0.40)
         tip_y = rng.uniform(0.70, 0.98)
         bend = rng.uniform(-0.12, 0.12)
-        base_width = rng.uniform(0.020, 0.034)
-        for k in range(160):
-            t = k / 159
+        base_width = rng.uniform(0.0020, 0.0034)
+        for k in range(420):
+            t = k / 419
             x = root_x + (tip_x - root_x) * t + bend * math.sin(math.pi * t)
             y = 0.03 + (tip_y - 0.03) * t
-            r = base_width * (1.0 - t) ** 0.8 + 0.002
+            r = base_width * (1.0 - t) ** 0.6 + 0.0009
             cx, cy, rr = x * SIZE, y * SIZE, r * SIZE
             x0, x1 = int(max(0, cx - rr - 2)), int(min(SIZE, cx + rr + 3))
             y0, y1 = int(max(0, cy - rr - 2)), int(min(SIZE, cy + rr + 3))
@@ -47,7 +47,7 @@ def build():
             d = np.sqrt((xs[y0:y1, x0:x1] - cx) ** 2 + (ys[y0:y1, x0:x1] - cy) ** 2)
             stamp = np.clip(rr + 1.0 - d, 0.0, 1.0)
             alpha[y0:y1, x0:x1] = np.maximum(alpha[y0:y1, x0:x1], stamp)
-    root = np.exp(-(((xs / SIZE - 0.5) / 0.12) ** 2 + ((ys / SIZE - 0.02) / 0.10) ** 2))
+    root = np.exp(-(((xs / SIZE - 0.5) / 0.05) ** 2 + ((ys / SIZE - 0.0) / 0.03) ** 2))
     alpha = np.maximum(alpha, np.clip(root * 1.2, 0, 1))
     v = ys / SIZE
     shade = 0.72 + 0.28 * np.clip(v / 0.8, 0, 1)

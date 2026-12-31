@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 
 import golden_blender as g
 
-BODY = 0x9A6526
+BODY = 0x6E4518
 FUR = 0xD9A441
 FUR_LIGHT = 0xF2C96A
 AO_RAYS = 20
@@ -204,7 +204,7 @@ def build_pile(spec):
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.normal_update()
-    inset = spec.tuft_length * 0.3
+    inset = spec.tuft_length * 0.5
     for v in bm.verts:
         v.co -= v.normal * inset
         if v.co.z < 0.0:
