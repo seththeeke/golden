@@ -22,6 +22,7 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `13-doors.md` | `DOOR` | 1 | Doors between rooms, hair-blocked doors, the north room | Approved |
 | `14-furniture.md` | `FURN` | 1 | Fixed blocking furniture and hair draped over it | Approved |
 | `15-lighting.md` | `LIGHT` | 1 | A pinned sun through windows, shadow-casting rooms, and fixed indoor lights | Approved |
+| `16-equipment-tiers.md` | `TOOL` | Tool track | The utensil line from tweezers to pocket black holes with one-way upgrades, banked collection, thrown tools, the bag line, the level upgrades, and placeholder rigs with physics | Draft |
 | `23-house-graybox.md` | `HOUSE` | House track | The production house scene, level and balance assets, built room by room as primitive geometry: the entry, the Great Room, the kitchen, the master suite, working doors and the starting hair | Approved |
 | `25-art-pipeline.md` | `ART` | Art track | `art-source/` package, Blender conventions, model import, first-person hands, tweezers, garbage bin, five fluffy hair pile models and the cartoon fur shader | Approved |
 | `26-house-art.md` | `HART` | Art track | The house's skin layer: oak floors, plaster walls, white trim, brick and tile fireplace, and the Blender models of its furniture, fixtures, doors, art, dog and garden, and the room kits that model every other room | Approved |
@@ -41,8 +42,9 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16` |
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14` |
+| Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5` |
 
-Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land. The tool track, by the owner's decision of 2026-12-31 (`docs/upgrade-spec.md`), builds the full utensil and bag line ahead of Phase 2, replacing `COL-5`'s two vacuums with the five held utensils of `16-equipment-tiers.md`.
 
 ## 3. Planned Specs
 
@@ -50,8 +52,7 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `16-equipment-tiers.md` | 2 | The final tool list on the click and hold primitives, with distinct behaviors (lint roller, broom, long-range attraction, multi-pile extraction, black hole pull), secondary use, special abilities |
-| `17-container-tiers.md` | 2 | All six containers, including effectively unlimited dimensional storage, and a container model in view |
+| `17-container-tiers.md` | 2 | The container line beyond the three bags of `16-equipment-tiers.md`, including effectively unlimited dimensional storage, and a container model in view |
 | `18-rooms-and-unlocks.md` | 2 | Room thresholds and an acyclic unlock graph on the Phase 1 doors and hair blocking |
 | `19-timers-and-speedruns.md` | 2 | Campaign, session and speed-run timers, milestones, eligibility, separate speed-run saves |
 | `20-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |

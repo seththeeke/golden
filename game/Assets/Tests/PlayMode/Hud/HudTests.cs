@@ -48,13 +48,13 @@ namespace Golden.Runtime.Tests.Hud
             Assert.IsTrue(_hud.IsVisible);
             Assert.AreEqual("0.0 coins", _hud.CoinsText);
             Assert.AreEqual("Clean 0%", _hud.CleanlinessText);
-            Assert.AreEqual("Small Bag  0 / 100", _hud.ContainerText);
+            Assert.AreEqual("Phanny Pack  0 / 100", _hud.ContainerText);
             Assert.AreEqual("Tweezers  Targeted, Click", _hud.EquipmentText);
             Assert.IsNull(_hud.PromptText);
 
             Assert.AreEqual("0.0 coins", Element<Label>("coins").text);
             Assert.AreEqual("Clean 0%", Element<Label>("cleanliness-label").text);
-            Assert.AreEqual("Small Bag  0 / 100", Element<Label>("container-label").text);
+            Assert.AreEqual("Phanny Pack  0 / 100", Element<Label>("container-label").text);
             Assert.AreEqual("Tweezers  Targeted, Click", Element<Label>("equipment").text);
         }
 
@@ -73,7 +73,7 @@ namespace Golden.Runtime.Tests.Hud
         {
             yield return Load();
             _player.Session.Container.DevFill();
-            Assert.AreEqual("Small Bag  100 / 100", _hud.ContainerText);
+            Assert.AreEqual("Phanny Pack  100 / 100", _hud.ContainerText);
             yield return null;
             var fill = Element<VisualElement>("container-fill");
             AssertColor(new Color32(0xE5, 0x39, 0x35, 0xFF), fill.style.backgroundColor.value);

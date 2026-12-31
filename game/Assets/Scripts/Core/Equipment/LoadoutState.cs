@@ -22,6 +22,8 @@ namespace Golden.Core.Equipment
 
         internal bool Add(EquipmentId id) => _owned.Add(id);
 
+        internal int RemoveWhere(System.Predicate<EquipmentId> match) => _owned.RemoveWhere(match);
+
         internal bool Contains(EquipmentId id) => _owned.Contains(id);
     }
 }

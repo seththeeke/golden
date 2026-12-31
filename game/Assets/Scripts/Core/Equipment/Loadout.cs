@@ -71,6 +71,26 @@ namespace Golden.Core.Equipment
             Equip(id);
         }
 
+        /// <summary>Grants a utensil and retires every other owned tool that is not zone-clearing (docs/specs/16-equipment-tiers.md rule 3.1.3).</summary>
+        public void Upgrade(EquipmentId id)
+        {
+            if (!_definition.Equipment.TryGet(id, out var tool))
+            {
+                throw new KeyNotFoundException($"No equipment with id {id}.");
+            }
+
+            if (tool.ClearsZone)
+            {
+                throw new InvalidOperationException($"{id} clears zones and is not a utensil.");
+            }
+
+            Grant(id);
+            if (_state.RemoveWhere(owned => owned != id && !_definition.Equipment[owned].ClearsZone) > 0)
+            {
+                RebuildOrder();
+            }
+        }
+
         /// <summary>Equips the owned tool of tier <paramref name="tier"/>.</summary>
         public EquipResult EquipSlot(int tier)
         {

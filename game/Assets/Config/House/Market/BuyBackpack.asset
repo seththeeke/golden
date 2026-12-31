@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5e1a1b9472a846cf8ff7b2eb4c59719, type: 3}
+  m_Name: BuyBackpack
+  m_EditorClassIdentifier: Golden.Config::Golden.Config.ContainerOfferConfig
+  offerId: laundry-sack
+  displayName: Backpack
+  description: 'A bigger bag: holds 500 hair.'
+  category: Bags
+  displayOrder: 10
+  costs: 01000000i
+  prerequisites: []
+  devOnly: 0
+  container: {fileID: 11400000, guid: a5499f056e20e470583c002b3ff3c2d1, type: 2}

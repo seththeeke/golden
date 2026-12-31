@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a830b0cc26f5143b4aa65db7d7b3f542, type: 3}
+  m_Name: MovementSpeed
+  m_EditorClassIdentifier: Golden.Config::Golden.Config.StatUpgradeOfferConfig
+  offerId: movement-speed
+  displayName: Movement Speed
+  description: Walk and run faster.
+  category: Upgrades
+  displayOrder: 20
+  costs: 0100000001000000010000000100000001000000i
+  prerequisites: []
+  devOnly: 0
+  effectLabel: Move speed
+  modifiers:
+  - stat: 3
+    kind: 0
+    valuePerLevel: 0.1
+  scope: {fileID: 0}

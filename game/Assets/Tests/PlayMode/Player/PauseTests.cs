@@ -165,7 +165,7 @@ namespace Golden.Runtime.Tests.Player
             Assert.AreEqual(GameText.PauseTitle, Root.Q<Label>("title").text);
             var buttons = Root.Q("pause-main").Query<Button>().ToList();
             CollectionAssert.AreEqual(
-                new[] { GameText.PauseResume, GameText.PauseHelp, GameText.PauseSaveAndExit },
+                new[] { GameText.PauseResume, GameText.PauseHelp, GameText.PauseStartOver, GameText.PauseSaveAndExit },
                 buttons.Select(b => b.text).ToArray());
             foreach (var button in buttons)
             {

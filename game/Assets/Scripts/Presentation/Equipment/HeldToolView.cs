@@ -32,6 +32,7 @@ namespace Golden.Presentation.Equipment
         private const float FullBlendShape = 100f;
         private const string LogCategory = "Equipment";
         private const string PinchShape = "Pinch";
+        private const float SourceRiseMeters = 0.3f;
 
         [SerializeField] private ToolVisualCatalog? catalog;
         [SerializeField] private GameObject? handsModel;
@@ -41,12 +42,19 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private Material? mjolnirHeadMaterial;
         [SerializeField] private Material? mjolnirGripMaterial;
         [SerializeField] private Material? mjolnirBandMaterial;
+        [SerializeField] private Material? hairMaterial;
 
         private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
         private IDisposable? _equipped;
         private IDisposable? _toolUsed;
         private IDisposable? _deposited;
+        private IDisposable? _banked;
+        private readonly List<Vector3> _sources = new List<Vector3>();
+        private IReadOnlyList<ToolRig> _rigs = Array.Empty<ToolRig>();
+        private ToolRig? _shownRig;
+        private GameSession? _session;
+        private double _lastCollectedHair = -1;
         private Transform? _model;
         private GameObject? _tweezers;
         private Transform? _armLeft;
@@ -100,6 +108,12 @@ namespace Golden.Presentation.Equipment
         /// <summary>True from a Mjolnir <c>ToolActivated</c> until the hammer is back at rest (rule 3.6.9).</summary>
         public bool IsSwinging => _swinging;
 
+        /// <summary>The rig shown for the equipped tool, or null for the tweezers, lint roller, Mjolnir and the fallback (docs/specs/16-equipment-tiers.md rule 3.5.1).</summary>
+        public ToolRig? ShownRig => _shownRig;
+
+        /// <summary>Every rig the view built.</summary>
+        public IReadOnlyList<ToolRig> Rigs => _rigs;
+
         /// <summary>The model kind shown for the equipped tool, or null for the fallback box.</summary>
         public ToolModelKind? ShownKind => _shown;
 
@@ -116,7 +130,9 @@ namespace Golden.Presentation.Equipment
             _toolActivated = session.Events.Subscribe<ToolActivated>(OnToolActivated);
             _equipped = session.Events.Subscribe<EquipmentEquipped>(OnEquipped);
             _toolUsed = session.Events.Subscribe<ToolUsed>(OnToolUsed);
-            _deposited = session.Events.Subscribe<HairDeposited>(_ => SetBuildup(0f));
+            _deposited = session.Events.Subscribe<HairDeposited>(_ => Emptied());
+            _banked = session.Events.Subscribe<HairBanked>(_ => _shownRig?.Emptied());
+            _session = session;
             ShowModel(session.Loadout.Equipped.Id);
         }
 
@@ -128,6 +144,12 @@ namespace Golden.Presentation.Equipment
             this.tweezersModel = tweezersModel;
             this.toolMaterial = toolMaterial;
             this.rollerMaterial = rollerMaterial;
+        }
+
+        /// <summary>Sets the hair material the rigs' particles use (docs/specs/16-equipment-tiers.md rule 3.5.2). For tests and Editor tooling.</summary>
+        internal void ConfigureRigs(Material? hair)
+        {
+            hairMaterial = hair;
         }
 
         /// <summary>Sets the Mjolnir materials (rule 3.6.9); a missing one falls back to <c>toolMaterial</c>. For tests and Editor tooling.</summary>
@@ -177,6 +199,13 @@ namespace Golden.Presentation.Equipment
                 _model, mjolnirHeadMaterial ?? toolMaterial, mjolnirGripMaterial ?? toolMaterial, mjolnirBandMaterial ?? toolMaterial, _renderers, out var hammerTip);
             _mjolnir = hammer.gameObject;
             _mjolnirTip = hammerTip;
+
+            var rigMaterials = new ToolRigMaterials(toolMaterial, hairMaterial, gameObject.layer);
+            _rigs = ToolRigs.CreateAll();
+            foreach (var rig in _rigs)
+            {
+                rig.Build(_model, rigMaterials, _renderers);
+            }
 
             var fallback = PrimitiveFactory.Empty("Fallback", _model, Vector3.zero);
             _fallback = fallback.gameObject;
@@ -246,13 +275,29 @@ namespace Golden.Presentation.Equipment
                 _mjolnir.SetActive(kind == ToolModelKind.MJOLNIR);
             }
 
+            _shownRig = null;
+            foreach (var rig in _rigs)
+            {
+                var shown = kind == rig.Kind;
+                if (shown)
+                {
+                    _shownRig = rig;
+                }
+
+                if (rig.Root != null)
+                {
+                    rig.Root.gameObject.SetActive(shown);
+                }
+            }
+
             _fallback.SetActive(kind == null);
             _tip = kind switch
             {
                 ToolModelKind.TWEEZERS => _tweezersTip,
                 ToolModelKind.LINT_ROLLER => _drum,
                 ToolModelKind.MJOLNIR => _mjolnirTip,
-                _ => _fallbackTip,
+                null => _fallbackTip,
+                _ => _shownRig?.Tip ?? _fallbackTip,
             };
             ResetMotion();
         }
@@ -263,6 +308,12 @@ namespace Golden.Presentation.Equipment
         {
             if (!isActiveAndEnabled)
             {
+                return;
+            }
+
+            if (_shownRig != null)
+            {
+                _shownRig.Activated();
                 return;
             }
 
@@ -299,10 +350,17 @@ namespace Golden.Presentation.Equipment
 
         private void OnToolUsed(ToolUsed used)
         {
+            _shownRig?.Used(used.CollectedHair);
             if (_shown == ToolModelKind.LINT_ROLLER)
             {
                 SetBuildup(_buildup + (BuildupPerRoll * (1f - _buildup)));
             }
+        }
+
+        private void Emptied()
+        {
+            SetBuildup(0f);
+            _shownRig?.Emptied();
         }
 
         private void SetBuildup(float buildup)
@@ -321,6 +379,11 @@ namespace Golden.Presentation.Equipment
         private void Update()
         {
             var deltaSeconds = Time.deltaTime;
+            if (_shownRig != null)
+            {
+                TickRig(deltaSeconds);
+            }
+
             if (_pinching)
             {
                 _pinchSeconds += deltaSeconds;
@@ -434,8 +497,49 @@ namespace Golden.Presentation.Equipment
             }
         }
 
+        private void TickRig(float deltaSeconds)
+        {
+            _sources.Clear();
+            var collecting = false;
+            if (_session != null)
+            {
+                var collection = _session.Collection;
+                collecting = collection.IsCollecting;
+                var zones = collection.LastTouchedZones;
+                var level = _session.Definition.Level;
+                for (var i = 0; i < zones.Count; i++)
+                {
+                    if (level.Zones.TryGet(zones[i], out var zone))
+                    {
+                        var center = zone.Center;
+                        _sources.Add(new Vector3(center.X, center.Y + SourceRiseMeters, center.Z));
+                    }
+                }
+            }
+
+            // A hold tool publishes no ToolUsed (docs/specs/05-collection-and-equipment.md rule 3.3), so the rig hears each frame's hair here.
+            if (_session != null)
+            {
+                var total = _session.State.Lifetime.HairCollected;
+                if (_lastCollectedHair >= 0 && total > _lastCollectedHair && _session.Loadout.Equipped.Activation == Activation.HOLD)
+                {
+                    _shownRig!.Used(total - _lastCollectedHair);
+                }
+
+                _lastCollectedHair = total;
+            }
+
+            var viewCamera = Camera.main != null ? Camera.main.transform : transform.parent;
+            _shownRig!.Tick(deltaSeconds, new ToolRigFrame(collecting, _sources, viewCamera));
+        }
+
         private void ResetMotion()
         {
+            foreach (var rig in _rigs)
+            {
+                rig.ResetMotion();
+            }
+
             _pinching = false;
             _pushing = false;
             _rolling = false;
@@ -448,6 +552,15 @@ namespace Golden.Presentation.Equipment
 
         private void SetRenderersEnabled(bool visible)
         {
+            // Rigs add particle and line renderers after building; take them in too.
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                if (!_renderers.Contains(renderer))
+                {
+                    _renderers.Add(renderer);
+                }
+            }
+
             for (var i = 0; i < _renderers.Count; i++)
             {
                 _renderers[i].enabled = visible;
@@ -465,6 +578,11 @@ namespace Golden.Presentation.Equipment
         private void OnDestroy()
         {
             DisposeSubscriptions();
+            foreach (var rig in _rigs)
+            {
+                rig.Dispose();
+            }
+
             if (_rollMaterial != null)
             {
                 Destroy(_rollMaterial);
@@ -477,6 +595,7 @@ namespace Golden.Presentation.Equipment
             _equipped?.Dispose();
             _toolUsed?.Dispose();
             _deposited?.Dispose();
+            _banked?.Dispose();
         }
     }
 }

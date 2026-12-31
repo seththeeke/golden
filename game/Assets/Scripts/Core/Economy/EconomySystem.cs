@@ -40,19 +40,31 @@ namespace Golden.Core.Economy
 
             var wallet = _state.Wallet;
             var hair = _container.Empty();
-            var total = hair + wallet.CarryHair;
-            var rate = _economy.HairPerCoin;
-            var cents = Math.Floor((total * CentsPerCoin / rate) + RoundingSlack);
-            var earned = (decimal)cents / 100m;
-            wallet.CarryHair = Math.Max(0, total - (cents * rate / CentsPerCoin));
-            wallet.BalanceCoins += earned;
-            var lifetime = _state.Lifetime;
-            lifetime.HairDeposited += hair;
-            lifetime.CoinsEarned += earned;
-            lifetime.Deposits++;
+            var earned = Pay(hair);
+            _state.Lifetime.Deposits++;
             _events.Publish(new HairDeposited(hair, earned, wallet.BalanceCoins));
             _events.Publish(new BalanceChanged(wallet.BalanceCoins));
             return new DepositResult(DepositOutcome.DEPOSITED, hair, earned);
+        }
+
+        /// <summary>Pays for <paramref name="hair"/> taken straight from a zone, with the carry, without touching the container (docs/specs/16-equipment-tiers.md rule 3.2.3); returns the coins earned.</summary>
+        public decimal Bank(double hair)
+        {
+            if (!(hair >= 0) || double.IsInfinity(hair))
+            {
+                throw new ArgumentOutOfRangeException(nameof(hair), hair, "must be finite and not negative");
+            }
+
+            if (hair == 0)
+            {
+                return 0;
+            }
+
+            var earned = Pay(hair);
+            var balance = _state.Wallet.BalanceCoins;
+            _events.Publish(new HairBanked(hair, earned, balance));
+            _events.Publish(new BalanceChanged(balance));
+            return earned;
         }
 
         /// <summary>Subtracts <paramref name="costCoins"/> when the balance covers it (rule 3.1.3).</summary>
@@ -80,6 +92,22 @@ namespace Golden.Core.Economy
 
         /// <summary>Sets the balance to a non-negative amount rounded down to 0.01.</summary>
         public void DevSetCoins(decimal amount) => SetBalance(Cents(amount));
+
+        /// <summary>Converts hair plus the carry to whole cents, keeps the remainder as carry and records the lifetime totals (rule 3.2 of docs/specs/07-economy-and-disposal.md).</summary>
+        private decimal Pay(double hair)
+        {
+            var wallet = _state.Wallet;
+            var total = hair + wallet.CarryHair;
+            var rate = _economy.HairPerCoin;
+            var cents = Math.Floor((total * CentsPerCoin / rate) + RoundingSlack);
+            var earned = (decimal)cents / 100m;
+            wallet.CarryHair = Math.Max(0, total - (cents * rate / CentsPerCoin));
+            wallet.BalanceCoins += earned;
+            var lifetime = _state.Lifetime;
+            lifetime.HairDeposited += hair;
+            lifetime.CoinsEarned += earned;
+            return earned;
+        }
 
         private static decimal Cents(decimal amount)
         {

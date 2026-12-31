@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Golden.Core.Containers;
+using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
@@ -20,15 +21,17 @@ namespace Golden.Core.Collection
         private readonly StatSheet _stats;
         private readonly IGameEvents _events;
         private readonly Func<bool> _isPaused;
+        private readonly EconomySystem? _bank;
         private readonly List<ZoneId> _candidates = new List<ZoneId>();
         private readonly List<ZoneId> _touched = new List<ZoneId>();
         private EquipmentId _collectingTool;
         private bool _fullDeniedSinceHold;
         private bool _holdActivated;
 
-        /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes.</summary>
-        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused)
+        /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes. <paramref name="bank"/> pays for a banking tool's hair (docs/specs/16-equipment-tiers.md rule 3.2.5).</summary>
+        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused, EconomySystem? bank = null)
         {
+            _bank = bank;
             _state = state;
             _hair = hair;
             _container = container;
@@ -74,6 +77,11 @@ namespace Golden.Core.Collection
         public CollectionResult Collect(in CollectionRequest request)
         {
             var tool = _loadout.Equipped;
+            if (tool.Activation == Activation.THROW)
+            {
+                throw new ArgumentException($"{tool.Id} is thrown; use BlackHoleSystem.TryThrow.", nameof(request));
+            }
+
             var expected = tool.Activation == Activation.CLICK ? RequestKind.USE : RequestKind.HOLD_FRAME;
             if (request.Kind != expected)
             {
@@ -176,7 +184,12 @@ namespace Golden.Core.Collection
                 return CollectionOutcome.COLLECTED;
             }
 
-            var space = _container.SpaceHair;
+            if (tool.BanksHair && _bank == null)
+            {
+                throw new InvalidOperationException($"{tool.Id} banks hair, but the collection system has no economy.");
+            }
+
+            var space = tool.BanksHair ? double.PositiveInfinity : _container.SpaceHair;
             if (!(space > 0))
             {
                 return CollectionOutcome.CONTAINER_FULL;
@@ -195,7 +208,12 @@ namespace Golden.Core.Collection
                 }
             }
 
-            collected = _container.Add(removed);
+            collected = tool.BanksHair ? removed : _container.Add(removed);
+            if (tool.BanksHair)
+            {
+                _bank!.Bank(removed);
+            }
+
             _state.Lifetime.HairCollected += collected;
             if (request.Kind == RequestKind.USE)
             {

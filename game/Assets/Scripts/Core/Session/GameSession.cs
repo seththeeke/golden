@@ -8,6 +8,7 @@ using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
 using Golden.Core.Market;
+using Golden.Core.Persistence;
 using Golden.Core.State;
 using Golden.Core.Stats;
 
@@ -29,8 +30,10 @@ namespace Golden.Core.Session
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
             Economy = new EconomySystem(definition, state, Container, Events);
-            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused);
+            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused, Economy);
+            BlackHoles = new BlackHoleSystem(state, Hair, Loadout, Stats, Economy, Events, () => Paused);
             Market = new MarketSystem(definition, state, Economy, Loadout, Container, Stats, Events);
+            Saves = new SaveSystem(definition, state, services, Events);
         }
 
         /// <summary>What the session was built from.</summary>
@@ -69,6 +72,12 @@ namespace Golden.Core.Session
         /// <summary>Offer levels and purchases; every offer is attached when the session is built.</summary>
         public MarketSystem Market { get; }
 
+        /// <summary>Thrown black holes (docs/specs/16-equipment-tiers.md rule 3.3).</summary>
+        public BlackHoleSystem BlackHoles { get; }
+
+        /// <summary>Saving after meaningful actions and every autosave interval (docs/specs/09-persistence.md rule 3.6).</summary>
+        public SaveSystem Saves { get; }
+
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }
 
@@ -87,6 +96,8 @@ namespace Golden.Core.Session
 
             State.ActivePlaytimeSeconds += deltaSeconds;
             Collection.Tick(deltaSeconds);
+            BlackHoles.Tick(deltaSeconds);
+            Saves.Tick(deltaSeconds);
         }
     }
 }

@@ -34,7 +34,7 @@ namespace Golden.Config.Tests
         public void ToDefinitionConvertsExactly()
         {
             var sack = ConfigFixture.Create<ContainerConfig>(_created, "LaundrySack");
-            sack.Configure("laundry-sack", "Laundry Sack", 2, 500);
+            sack.Configure("laundry-sack", "Backpack", 2, 500);
             Assert.AreEqual(TestDefinitions.LaundrySack(), sack.ToDefinition());
         }
 

@@ -149,6 +149,8 @@ namespace Golden.Editor
             BuildAudio(scene);
             WirePlayer(scene);
             EnsureCamera(scene);
+            EnsurePersistence();
+            WireSaveLifecycle(scene);
             WireConsumers(scene);
             EnsureInBuildSettings();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -158,6 +160,41 @@ namespace Golden.Editor
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
         private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName };
+
+        private const string PersistencePath = "Assets/Config/Playground/PlaygroundPersistence.asset";
+
+        private const string BalancePath = "Assets/Config/Playground/PlaygroundBalance.asset";
+
+        /// <summary><c>PlaygroundPersistence.asset</c> with a 60 s autosave, created when missing, set as <c>PlaygroundBalance.persistence</c> (docs/specs/09-persistence.md section 5). The house balance copies it.</summary>
+        internal static void EnsurePersistence()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<Golden.Config.PersistenceConfig>(PersistencePath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<Golden.Config.PersistenceConfig>();
+                AssetDatabase.CreateAsset(config, PersistencePath);
+            }
+
+            var so = new SerializedObject(config);
+            so.FindProperty("autosaveIntervalSeconds").floatValue = 60f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            var balance = AssetDatabase.LoadAssetAtPath<Golden.Config.BalanceProfile>(BalancePath);
+            if (balance != null)
+            {
+                SetFields(balance, ("persistence", config));
+            }
+        }
+
+        /// <summary>A <c>SaveLifecycle</c> on the scene's <c>GameRoot</c>, pointed at its pause menu and HUD (docs/specs/09-persistence.md section 6).</summary>
+        internal static void WireSaveLifecycle(Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            var gameRoot = roots.First(go => go.GetComponent<GameRoot>() != null);
+            var pause = roots.Select(go => go.GetComponentInChildren<Golden.Runtime.Player.PauseController>(true)).FirstOrDefault(p => p != null);
+            var hud = roots.Select(go => go.GetComponentInChildren<Golden.Runtime.Hud.HudController>(true)).FirstOrDefault(h => h != null);
+            SetFields(Ensure<Golden.Runtime.Persistence.SaveLifecycle>(gameRoot), ("pause", pause), ("hud", hud));
+        }
 
         private static readonly (string Id, string Room, Vector3 Center, float Radius, float Hair, HairZoneShape Shape, string? Surface)[] Piles =
         {
@@ -466,6 +503,7 @@ namespace Golden.Editor
                 var driver = Ensure<Golden.Runtime.Collection.CollectionDriver>(contents);
                 SetFields(driver, ("input", input), ("look", look));
                 SetFields(Ensure<Golden.Runtime.Collection.EquipmentSwitcher>(contents), ("input", input));
+                SetFields(Ensure<Golden.Runtime.Collection.BlackHoleLauncher>(contents), ("input", input), ("look", look));
                 Ensure<Golden.Runtime.Containers.ContainerMessages>(contents);
                 BuildHeldTool(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
@@ -512,8 +550,11 @@ namespace Golden.Editor
             var view = held.AddComponent<Golden.Presentation.Equipment.HeldToolView>();
             view.Configure(ToolVisuals(), Model("Hands"), Model("Tweezers"), tool, roller);
             ConfigureMjolnir(view);
+            var hair = LitMaterial("Hair", Hex(0xD9A441));
+            view.ConfigureRigs(hair);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
-            effects.Configure(view, LitMaterial("Hair", Hex(0xD9A441)));
+            effects.Configure(view, hair);
+            held.AddComponent<Golden.Presentation.Equipment.BlackHoleView>().Configure(tool, hair);
         }
 
         /// <summary>The Mjolnir viewmodel's materials (docs/specs/05-collection-and-equipment.md rule 3.6.9): the existing <c>Steel.mat</c> for the head, and <c>Leather.mat</c> and <c>Bronze.mat</c>, created when missing, for the grip and strap and for the bands and pommel.</summary>
@@ -561,6 +602,13 @@ namespace Golden.Editor
                 new Golden.Presentation.Equipment.ToolVisualEntry("tweezers", Golden.Presentation.Equipment.ToolModelKind.TWEEZERS),
                 new Golden.Presentation.Equipment.ToolVisualEntry("lint-roller", Golden.Presentation.Equipment.ToolModelKind.LINT_ROLLER),
                 new Golden.Presentation.Equipment.ToolVisualEntry("mjolnir", Golden.Presentation.Equipment.ToolModelKind.MJOLNIR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("broom", Golden.Presentation.Equipment.ToolModelKind.BROOM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("hand-vacuum", Golden.Presentation.Equipment.ToolModelKind.HAND_VACUUM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("shop-vacuum", Golden.Presentation.Equipment.ToolModelKind.SHOP_VACUUM),
+                new Golden.Presentation.Equipment.ToolVisualEntry("experiment-g1", Golden.Presentation.Equipment.ToolModelKind.EXPERIMENT_G1),
+                new Golden.Presentation.Equipment.ToolVisualEntry("furiminator", Golden.Presentation.Equipment.ToolModelKind.FURIMINATOR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("particle-obliterator", Golden.Presentation.Equipment.ToolModelKind.PARTICLE_OBLITERATOR),
+                new Golden.Presentation.Equipment.ToolVisualEntry("pocket-black-holes", Golden.Presentation.Equipment.ToolModelKind.POCKET_BLACK_HOLES),
             });
             EditorUtility.SetDirty(catalog);
             return catalog;
@@ -594,7 +642,7 @@ namespace Golden.Editor
         /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under <see cref="ConsumerRoots"/>, in that order.</summary>
         private static void WireConsumers(Scene scene) => WireConsumers(scene, ConsumerRoots);
 
-        /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under the roots named <paramref name="rootNames"/>, in that order.</summary>
+        /// <summary>Sets GameRoot.consumers to every IGameRootConsumer under the roots named <paramref name="rootNames"/>, in that order, then those on the GameRoot object.</summary>
         internal static void WireConsumers(Scene scene, IReadOnlyList<string> rootNames)
         {
             var roots = scene.GetRootGameObjects();
@@ -615,6 +663,9 @@ namespace Golden.Editor
 
                 consumers.AddRange(root.GetComponentsInChildren<MonoBehaviour>(true).Where(b => b is IGameRootConsumer));
             }
+
+            // Consumers on the GameRoot object itself, such as SaveLifecycle, bind last (docs/specs/09-persistence.md section 6).
+            consumers.AddRange(gameRoot.GetComponents<MonoBehaviour>().Where(b => b is IGameRootConsumer && !consumers.Contains(b)));
 
             var so = new SerializedObject(gameRoot);
             var list = so.FindProperty("consumers");

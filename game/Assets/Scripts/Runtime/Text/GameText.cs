@@ -12,6 +12,15 @@ namespace Golden.Runtime.Text
         /// <summary>The message for a full container (docs/specs/05-collection-and-equipment.md rule 3.5.6).</summary>
         public const string ContainerFull = "Container full. Empty it at the bin.";
 
+        /// <summary>Shown when the main save was damaged and the backup loaded (docs/specs/09-persistence.md rule 3.7.1).</summary>
+        public const string SaveRestored = "Your last save could not be read. Restored the previous save.";
+
+        /// <summary>Shown when both saves were damaged and a new game started (rule 3.7.1).</summary>
+        public const string SaveReset = "Your save could not be read. Started a new game. The damaged file was kept.";
+
+        /// <summary>Shown when a save could not be written, at most once a minute (rule 3.7.3).</summary>
+        public const string SaveFailed = "Could not save progress.";
+
         /// <summary>The message for a container at 90% or more (docs/specs/06-container.md rule 10).</summary>
         public const string ContainerAlmostFull = "Container almost full.";
 
@@ -56,6 +65,21 @@ namespace Golden.Runtime.Text
 
         /// <summary>The pause menu's exit button (docs/specs/02-player-controller.md rule 3.5.2).</summary>
         public const string PauseSaveAndExit = "Save and Exit";
+
+        /// <summary>The pause menu's button that opens the Start Over confirmation (docs/specs/02-player-controller.md rule 3.5.8).</summary>
+        public const string PauseStartOver = "Start Over";
+
+        /// <summary>The Start Over confirmation's heading (rule 3.5.8).</summary>
+        public const string StartOverTitle = "Start over?";
+
+        /// <summary>The Start Over confirmation's warning (rule 3.5.8).</summary>
+        public const string StartOverWarning = "This deletes all progress in this level: coins, tools, upgrades and cleaned rooms. It cannot be undone.";
+
+        /// <summary>The Start Over confirmation's button that keeps the save (rule 3.5.8).</summary>
+        public const string StartOverCancel = "Cancel";
+
+        /// <summary>The Start Over confirmation's button that deletes the save and restarts the level (rule 3.5.8).</summary>
+        public const string StartOverConfirm = "Delete Progress and Start Over";
 
         /// <summary>The help page's heading (docs/specs/02-player-controller.md rule 3.5.4).</summary>
         public const string HelpTitle = "Controls";
@@ -179,6 +203,8 @@ namespace Golden.Runtime.Text
                     return "Already owned.";
                 case OfferRefusal.NOT_AN_UPGRADE:
                     return "Your bag is already this big.";
+                case OfferRefusal.HAS_BETTER_TOOL:
+                    return "You already have a better utensil.";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "unknown refusal");
             }
@@ -232,6 +258,8 @@ namespace Golden.Runtime.Text
                     return "Click";
                 case Activation.HOLD:
                     return "Hold";
+                case Activation.THROW:
+                    return "Throw";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(activation), activation, "unknown activation");
             }

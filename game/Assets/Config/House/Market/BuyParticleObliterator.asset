@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d169ac26f13740e68b74d5d0ad7f3f3, type: 3}
+  m_Name: BuyParticleObliterator
+  m_EditorClassIdentifier: Golden.Config::Golden.Config.EquipmentOfferConfig
+  offerId: particle-obliterator
+  displayName: Particle Obliterator
+  description: Hair vanishes and coins appear in the bin.
+  category: Utensils
+  displayOrder: 7
+  costs: 01000000i
+  prerequisites:
+  - offer: {fileID: 11400000, guid: 3282a9e29e46e45c1a44408a3670881e, type: 2}
+    minLevel: 1
+  devOnly: 0
+  equipment: {fileID: 11400000, guid: dd43fb5ba4a0b4924b6832d6c983d7fb, type: 2}
+  retires: 1

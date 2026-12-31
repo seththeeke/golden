@@ -81,7 +81,7 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 ### 3.5 Pause Menu
 
 1. `Gameplay/Pause` while playing pauses: `session.Paused = true`, the current `Time.timeScale` is remembered and set to 0, `OpenUi(this)` is called, and the pause menu opens.
-2. The menu is a UI Toolkit panel, `PauseMenu.uxml` and `.uss`, on a root `PauseMenu` (sort order 20): a translucent black screen, the title `GameText.PauseTitle` (`Paused`), and three buttons stacked in the center, in this order: `Resume` (`GameText.PauseResume`), `Help` (`GameText.PauseHelp`), `Save and Exit` (`GameText.PauseSaveAndExit`). Text is at least 24 px against a 720 px screen.
+2. The menu is a UI Toolkit panel, `PauseMenu.uxml` and `.uss`, on a root `PauseMenu` (sort order 20): a translucent black screen, the title `GameText.PauseTitle` (`Paused`), and four buttons stacked in the center, in this order: `Resume` (`GameText.PauseResume`), `Help` (`GameText.PauseHelp`), `Start Over` (`GameText.PauseStartOver`), `Save and Exit` (`GameText.PauseSaveAndExit`). Text is at least 24 px against a 720 px screen.
 3. `Resume`, or `UI/Cancel` with the main page showing, resumes: the menu hides, `Time.timeScale` returns to the remembered value, `session.Paused = false`, and `CloseUi(this)` is called.
 4. `Help` replaces the buttons with the help page: the heading `GameText.HelpTitle` (`Controls`) and one line per entry of `GameText.HelpLines`, then a `Back` button (`GameText.HelpBack`). `Back` or `UI/Cancel` returns to the main page.
 
@@ -98,7 +98,8 @@ Builds the first-person player: the Input Actions asset with every Phase 1 actio
 5. `Save and Exit` raises `Exiting`, then calls `Application.Quit()`, and in the Editor sets `EditorApplication.isPlaying = false`. `SAVE-4` saves on `Exiting`; until then the button only exits.
 6. Up and Down arrows, or the mouse, move focus between buttons; `UI/Submit` (Enter) presses the focused one. `Resume` has focus when the menu opens.
 7. `OnApplicationFocus(false)` pauses when not already paused.
-8. `PauseController` raises `Paused`, `Resumed` and `Exiting` C# events for other shell components (`SAVE-4` saves on `Paused` and `Exiting`).
+8. `Start Over` replaces the buttons with a confirmation: the heading `GameText.StartOverTitle` (`Start over?`), the warning `GameText.StartOverWarning`, then `Cancel` (`GameText.StartOverCancel`, focused) and `Delete Progress and Start Over` (`GameText.StartOverConfirm`). `Cancel` or `UI/Cancel` returns to the main page with `Start Over` focused. The confirm button calls `session.Saves.StartOver()` (docs/specs/09-persistence.md rule 3.6.6), resumes, and reloads the active scene, which starts a new game in that level.
+9. `PauseController` raises `Paused`, `Resumed` and `Exiting` C# events for other shell components (`SAVE-4` saves on `Paused` and `Exiting`).
 
 ## 4. Types
 

@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Golden.Config;
 using Golden.Core.Definitions;
 using Golden.Core.Doors;
 using Golden.Core.Hair;
+using Golden.Core.Persistence;
 using Golden.Core.Services;
+using Golden.Core.Services.Fakes;
 using Golden.Core.Session;
-using Golden.Core.State;
 using Golden.Runtime.Doors;
 using Golden.Runtime.Hair;
 using Golden.Runtime.Pantry;
@@ -25,6 +27,13 @@ namespace Golden.Runtime.Root
         [SerializeField] private HairZoneRegistry? zoneRegistry;
         [SerializeField] private DoorRegistry? doorRegistry;
 
+        /// <summary>Replaces <see cref="FileSaveStorage"/> when set; the PlayMode tests set it so they never touch the owner's saves (docs/specs/09-persistence.md rule 3.8.2).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        internal static Func<ISaveStorage>? SaveStorageOverride;
+
+        /// <summary>How the session's state was loaded; <c>NEW_GAME</c> until <c>Awake</c> runs.</summary>
+        public LoadOutcome LoadOutcome { get; private set; } = LoadOutcome.NEW_GAME;
+
         /// <summary>The running session; null when configuration failed.</summary>
         public GameSession? Session { get; private set; }
 
@@ -36,7 +45,7 @@ namespace Golden.Runtime.Root
 
         private void Awake()
         {
-            var services = new GameServices(new SystemClock(), new SeededRandom(DateTimeOffset.UtcNow.Ticks), new UnityGameLog());
+            var services = new GameServices(new SystemClock(), new SeededRandom(DateTimeOffset.UtcNow.Ticks), new UnityGameLog(), Storage());
             var problems = new List<ConfigProblem>();
             GameDefinition? definition = null;
             if (level == null)
@@ -91,15 +100,29 @@ namespace Golden.Runtime.Root
                 return;
             }
 
-            var state = GameState.CreateNew(definition, services.Clock, services.Random);
-            Session = new GameSession(definition, state, services);
+            var loaded = SaveLoader.Load(definition, services.SaveStorage, services.Clock, services.Random, services.Log);
+            LoadOutcome = loaded.Outcome;
+            Session = new GameSession(definition, loaded.State, services);
             Session.Market.DevMarketEnabled = DevMarket.Enabled;
             foreach (var consumer in consumers)
             {
                 ((IGameRootConsumer)consumer).Bind(Session);
             }
 
+            Session.Events.Publish(new GameLoaded(definition.Level.SaveSlot, loaded.Outcome));
             services.Log.Info("Session", $"Started level {definition.Level.Id}");
+            services.Log.Info("Save", $"{definition.Level.SaveSlot}: {loaded.Outcome}");
+        }
+
+        /// <summary>The override, else files under <c>persistentDataPath/saves</c>, else memory only while the hair switch is off (rule 3.8.1).</summary>
+        private static ISaveStorage Storage()
+        {
+            if (SaveStorageOverride != null)
+            {
+                return SaveStorageOverride();
+            }
+
+            return HairSwitch.Enabled ? new FileSaveStorage(Path.Combine(Application.persistentDataPath, "saves")) : new InMemorySaveStorage();
         }
 
         private void Update()

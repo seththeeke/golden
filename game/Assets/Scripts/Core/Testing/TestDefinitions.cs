@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Golden.Core.Definitions;
 using Golden.Core.Doors;
@@ -9,6 +10,7 @@ using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.Market;
 using Golden.Core.Market.Offers;
+using Golden.Core.Persistence;
 using Golden.Core.Services;
 using Golden.Core.Services.Fakes;
 using Golden.Core.Session;
@@ -101,19 +103,75 @@ namespace Golden.Core.Testing
         public static EquipmentDefinition BackpackVacuum() => new EquipmentDefinition(
             new EquipmentId("backpack-vacuum"), "Backpack Vacuum", "Pulls hair from every pile in reach while held.", 5, Targeting.AREA, Activation.HOLD, 0, 60, 3.0, 1.5, 0);
 
-        /// <summary>Tier 8, targeted, click, zone-clearing: 6.0 m reach, no amount and no cooldown (docs/specs/05-collection-and-equipment.md rule 3.7).</summary>
+        /// <summary>Tier 10, targeted, click, zone-clearing: 6.0 m reach, no amount and no cooldown (docs/specs/05-collection-and-equipment.md rule 3.7).</summary>
         public static EquipmentDefinition Mjolnir() => new EquipmentDefinition(
-            new EquipmentId("mjolnir"), "Mjolnir", "Dev only. One strike clears a whole pile.", 8, Targeting.TARGETED, Activation.CLICK, 0, 0, 6.0, 0, 0, ClearsZone: true);
+            new EquipmentId("mjolnir"), "Mjolnir", "Dev only. One strike clears a whole pile.", 10, Targeting.TARGETED, Activation.CLICK, 0, 0, 6.0, 0, 0, ClearsZone: true);
+
+        /// <summary>Tier 3, area, click: 18 per use, 2.5 m, radius 0.8 m, 0.35 s cooldown (docs/specs/16-equipment-tiers.md section 5).</summary>
+        public static EquipmentDefinition Broom() => new EquipmentDefinition(
+            new EquipmentId("broom"), "Broom", "Sweeps every pile under it into the dustpan.", 3, Targeting.AREA, Activation.CLICK, 18, 0, 2.5, 0.8, 0.35);
+
+        /// <summary>Tier 4, targeted, hold: 144 per second, 2.5 m.</summary>
+        public static EquipmentDefinition HandVacuum() => new EquipmentDefinition(
+            new EquipmentId("hand-vacuum"), "Hand Vacuum", "Hold to pull hair from one pile.", 4, Targeting.TARGETED, Activation.HOLD, 0, 144, 2.5, 0, 0);
+
+        /// <summary>Tier 5, area, hold: 432 per second, 3.0 m, radius 1.2 m.</summary>
+        public static EquipmentDefinition ShopVacuum() => new EquipmentDefinition(
+            new EquipmentId("shop-vacuum"), "Shop Vacuum", "Hold to pull hair from every pile in reach.", 5, Targeting.AREA, Activation.HOLD, 0, 432, 3.0, 1.2, 0);
+
+        /// <summary>Tier 6, area, hold: 1296 per second, 4.0 m, radius 1.6 m.</summary>
+        public static EquipmentDefinition ExperimentG1() => new EquipmentDefinition(
+            new EquipmentId("experiment-g1"), "Experiment G1", "Unstable suction. Mind the sparks.", 6, Targeting.AREA, Activation.HOLD, 0, 1296, 4.0, 1.6, 0);
+
+        /// <summary>Tier 7, area, hold: 3888 per second, 5.0 m, radius 2.0 m.</summary>
+        public static EquipmentDefinition Furiminator() => new EquipmentDefinition(
+            new EquipmentId("furiminator"), "Furiminator", "A finished cannon. Its vortex strips a room.", 7, Targeting.AREA, Activation.HOLD, 0, 3888, 5.0, 2.0, 0);
+
+        /// <summary>Tier 8, area, hold, banking: 11664 per second, 6.0 m, radius 2.5 m.</summary>
+        public static EquipmentDefinition ParticleObliterator() => new EquipmentDefinition(
+            new EquipmentId("particle-obliterator"), "Particle Obliterator", "Hair vanishes and coins appear in the bin.", 8, Targeting.AREA, Activation.HOLD, 0, 11664, 6.0, 2.5, 0, BanksHair: true);
+
+        /// <summary>Tier 9, area, thrown, banking: 34992 per second per body, 6.0 m throw, radius 2.0 m, 0.5 s between throws, 5 bodies, 10 s each.</summary>
+        public static EquipmentDefinition PocketBlackHoles() => new EquipmentDefinition(
+            new EquipmentId("pocket-black-holes"), "Pocket Black Holes", "Throw up to five. Each one eats a room.", 9, Targeting.AREA, Activation.THROW, 0, 34992, 6.0, 2.0, 0.5,
+            BanksHair: true, MaxActive: 5, LifetimeSeconds: 10);
+
+        /// <summary>The nine utensils of docs/specs/16-equipment-tiers.md rule 3.1.1, in tier order.</summary>
+        public static EquipmentDefinition[] Utensils() => new[]
+        {
+            Tweezers(), LintRoller(), Broom(), HandVacuum(), ShopVacuum(), ExperimentG1(), Furiminator(), ParticleObliterator(), PocketBlackHoles(),
+        };
+
+        /// <summary>A retiring offer for <paramref name="tool"/> at 1 coin, Utensils, ordered by tier, requiring <paramref name="previous"/>'s offer when given.</summary>
+        public static EquipmentOffer Utensil(EquipmentDefinition tool, EquipmentDefinition? previous) => new EquipmentOffer(
+            new OfferCommon(
+                new CatalogItemId(tool.Id.Value), tool.DisplayName, tool.Description, "Utensils", tool.Tier - 1, new[] { 1m },
+                previous == null ? Array.Empty<Prerequisite>() : new[] { new Prerequisite(new CatalogItemId(previous.Id.Value), 1) }),
+            tool.Id, retires: true);
+
+        /// <summary><see cref="Game"/> with the nine utensils and <see cref="Mjolnir"/>, a retiring offer per utensil after tweezers chained in tier order, and <see cref="BuyMjolnir"/>.</summary>
+        public static GameDefinition TierGame()
+        {
+            var tools = Utensils();
+            var offers = new List<IMarketOffer> { BuyMjolnir() };
+            for (var i = 1; i < tools.Length; i++)
+            {
+                offers.Add(Utensil(tools[i], i > 1 ? tools[i - 1] : null));
+            }
+
+            var all = new List<EquipmentDefinition>(tools) { Mjolnir() };
+            return Game() with { Equipment = Equipment(all.ToArray()), Market = Market(offers.ToArray()) };
+        }
 
         /// <summary>An equipment catalog.</summary>
         public static Catalog<EquipmentId, EquipmentDefinition> Equipment(params EquipmentDefinition[] tools) =>
             new Catalog<EquipmentId, EquipmentDefinition>(tools, tool => tool.Id);
 
         /// <summary>Tier 1, 100 hair.</summary>
-        public static ContainerDefinition SmallBag() => new ContainerDefinition(new ContainerId("small-bag"), "Small Bag", 1, 100);
+        public static ContainerDefinition SmallBag() => new ContainerDefinition(new ContainerId("small-bag"), "Phanny Pack", 1, 100);
 
         /// <summary>Tier 2, 500 hair.</summary>
-        public static ContainerDefinition LaundrySack() => new ContainerDefinition(new ContainerId("laundry-sack"), "Laundry Sack", 2, 500);
+        public static ContainerDefinition LaundrySack() => new ContainerDefinition(new ContainerId("laundry-sack"), "Backpack", 2, 500);
 
         /// <summary>A container catalog.</summary>
         public static Catalog<ContainerId, ContainerDefinition> Containers(params ContainerDefinition[] containers) =>
@@ -140,7 +198,7 @@ namespace Golden.Core.Testing
 
         /// <summary>"laundry-sack": grants <see cref="LaundrySack"/> for 1 coin, Bags, order 2.</summary>
         public static ContainerOffer BuyLaundrySack() => new ContainerOffer(
-            Common("laundry-sack", "Laundry Sack", "A bigger bag: holds 500 hair.", "Bags", 2, 1m),
+            Common("laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", "Bags", 2, 1m),
             new ContainerId("laundry-sack"));
 
         /// <summary>"comfy-slippers": +10% move speed per level, three levels of 1 coin, Upgrades, order 3.</summary>
@@ -168,14 +226,18 @@ namespace Golden.Core.Testing
             Common("bigger-tweezers", "Bigger Tweezers", "Each pinch takes more hair.", "Upgrades", 6, 1m),
             "Hair per pinch", new[] { new StatModifier(StatId.COLLECTION_RATE, ModifierKind.FLAT, 2) }, new EquipmentId("tweezers"));
 
-        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers, <see cref="Economy"/>, the five playground offers and a development market price of 1 coin.</summary>
+        /// <summary><see cref="Level"/>, <see cref="Player"/>, <see cref="HairWorld"/>, the four tools, both containers, <see cref="Economy"/>, the five playground offers, a development market price of 1 coin and <see cref="Persistence"/>.</summary>
         public static GameDefinition Game() => new GameDefinition(
             Level(), Player(), HairWorld(),
             Equipment(Tweezers(), LintRoller(), HandheldVacuum(), BackpackVacuum()),
             Containers(SmallBag(), LaundrySack()), ContainerRules(),
             Economy(),
             Market(BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()),
-            1m);
+            1m,
+            Persistence());
+
+        /// <summary>An autosave every 60 s.</summary>
+        public static PersistenceDefinition Persistence() => new PersistenceDefinition(60);
 
         /// <summary><see cref="Game"/> with <see cref="Mjolnir"/> among the tools and <see cref="BuyMjolnir"/> among the offers, as the playground balance holds them.</summary>
         public static GameDefinition DevGame() => Game() with
@@ -184,9 +246,9 @@ namespace Golden.Core.Testing
             Market = Market(BuyMjolnir(), BuyLintRoller(), BuyLaundrySack(), ComfySlippers(), LongReach(), WideSweep()),
         };
 
-        /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, and <paramref name="log"/> or a new recording log.</summary>
-        public static GameServices Services(RecordingGameLog? log = null) =>
-            new GameServices(new FixedClock(Epoch), new SeededRandom(1), log ?? new RecordingGameLog());
+        /// <summary>A fixed clock at <see cref="Epoch"/>, seed 1, <paramref name="log"/> or a new recording log, and <paramref name="storage"/> or a new <see cref="InMemorySaveStorage"/>.</summary>
+        public static GameServices Services(RecordingGameLog? log = null, ISaveStorage? storage = null) =>
+            new GameServices(new FixedClock(Epoch), new SeededRandom(1), log ?? new RecordingGameLog(), storage ?? new InMemorySaveStorage());
 
         /// <summary>A session with a new state for <paramref name="definition"/> (default <see cref="Game"/>).</summary>
         public static GameSession Session(GameDefinition? definition = null, GameServices? services = null)

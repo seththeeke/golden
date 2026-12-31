@@ -12,7 +12,7 @@ using Numerics = System.Numerics;
 
 namespace Golden.Runtime.Collection
 {
-    /// <summary>Turns the player's aim and clicks into collection requests (docs/specs/05-collection-and-equipment.md rules 3.5.1 to 3.5.6).</summary>
+    /// <summary>Turns the player's aim and clicks into collection requests (docs/specs/05-collection-and-equipment.md rules 3.5.1 to 3.5.6); a thrown tool is left to <see cref="BlackHoleLauncher"/> (docs/specs/16-equipment-tiers.md section 4.4).</summary>
     public sealed class CollectionDriver : MonoBehaviour, IGameRootConsumer
     {
         /// <summary>Length of the aim ray.</summary>
@@ -106,6 +106,12 @@ namespace Golden.Runtime.Collection
             if (hud != null)
             {
                 hud.SetCrosshair(HasTarget(tool, target, distance, range, center), (float)collection.CooldownFraction);
+            }
+
+            if (tool.Activation == Activation.THROW)
+            {
+                EndHold();
+                return;
             }
 
             var gameplay = input.Input.Gameplay;

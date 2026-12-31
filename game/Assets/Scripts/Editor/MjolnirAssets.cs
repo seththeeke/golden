@@ -32,7 +32,7 @@ namespace Golden.Editor
             so.FindProperty("equipmentId").stringValue = "mjolnir";
             so.FindProperty("displayName").stringValue = "Mjolnir";
             so.FindProperty("description").stringValue = Description;
-            so.FindProperty("tier").intValue = 8;
+            so.FindProperty("tier").intValue = 10;
             so.FindProperty("targeting").enumValueIndex = (int)Targeting.TARGETED;
             so.FindProperty("activation").enumValueIndex = (int)Activation.CLICK;
             so.FindProperty("amountPerUse").floatValue = 0f;

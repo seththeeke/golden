@@ -16,6 +16,7 @@ namespace Golden.Config
         [SerializeField] private EconomyConfig? economy;
         [SerializeField] private MarketOfferConfig[] market = Array.Empty<MarketOfferConfig>();
         [SerializeField] private int devMarketPriceCoins = 1;
+        [SerializeField] private PersistenceConfig? persistence;
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -58,6 +59,15 @@ namespace Golden.Config
         internal void ConfigureMarket(params MarketOfferConfig[] offers)
         {
             market = offers;
+        }
+
+        /// <summary>Saving's values.</summary>
+        public PersistenceConfig? Persistence => persistence;
+
+        /// <summary>Sets the persistence reference; for tests and asset builders.</summary>
+        internal void ConfigurePersistence(PersistenceConfig? persistenceConfig)
+        {
+            persistence = persistenceConfig;
         }
 
         /// <summary>Sets the economy; for tests and asset builders.</summary>
