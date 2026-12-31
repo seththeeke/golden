@@ -86,10 +86,11 @@ namespace Golden.Runtime.Tests.Hud
         {
             yield return Load();
 
-            // 300 + 200 + 60 of the playground's 1,120 hair (docs/specs/13-doors.md section 5).
+            // 300 + 200 + 60 + 80 = 640 of the playground's 1,270 hair, 50.4% (docs/specs/14-furniture.md section 5).
             _player.Session.Hair.DevClear(new ZoneId("pg-pile-05"));
             _player.Session.Hair.DevClear(new ZoneId("pg-pile-09"));
             _player.Session.Hair.DevClear(new ZoneId("pg-pile-07"));
+            _player.Session.Hair.DevClear(new ZoneId("pg-drape-couch"));
             Assert.AreEqual("Clean 50%", _hud.CleanlinessText);
             yield return null;
             Assert.AreEqual("Clean 50%", Element<Label>("cleanliness-label").text);

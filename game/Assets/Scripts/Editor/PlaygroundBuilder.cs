@@ -4,6 +4,7 @@ using System.Linq;
 using Golden.Core.Hair;
 using Golden.Core.Session;
 using Golden.Presentation.Hair;
+using Golden.Runtime.Furniture;
 using Golden.Runtime.Hair;
 using Golden.Runtime.Root;
 using UnityEditor.SceneManagement;
@@ -32,6 +33,12 @@ namespace Golden.Editor
 
         /// <summary>The north room's id.</summary>
         public const string NorthRoom = "north-room";
+
+        /// <summary>The root object holding the north room's furniture (docs/specs/14-furniture.md section 5).</summary>
+        public const string FurnitureName = "Furniture";
+
+        /// <summary>The folder of the furniture prefabs.</summary>
+        public const string FurniturePrefabFolder = "Assets/Prefabs/Furniture";
 
         private const float LetterHeight = 1.5f;
         private const float LetterWidth = 1.0f;
@@ -126,6 +133,7 @@ namespace Golden.Editor
             Box(features.transform, "BoxLow", new Vector3(13f, 0.5f, -3f), new Vector3(1.2f, 1.0f, 1.2f), wall);
             Box(features.transform, "BoxHigh", new Vector3(13f, 0.75f, -1.2f), new Vector3(1.2f, 1.5f, 1.2f), wall);
 
+            BuildFurniture(scene);
             BuildHairZones(scene);
             BuildHud(scene);
             BuildStations(scene);
@@ -144,17 +152,20 @@ namespace Golden.Editor
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
         private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName };
 
-        private static readonly (string Id, string Room, Vector3 Center, float Radius, float Hair)[] Piles =
+        private static readonly (string Id, string Room, Vector3 Center, float Radius, float Hair, HairZoneShape Shape, string? Surface)[] Piles =
         {
-            ("pg-pile-01", PlaygroundRoom, new Vector3(-3f, 0f, -4f), 0.5f, 20f),
-            ("pg-pile-02", PlaygroundRoom, new Vector3(2f, 0f, -3f), 0.8f, 40f),
-            ("pg-pile-03", PlaygroundRoom, new Vector3(-6f, 0f, 1f), 1.0f, 80f),
-            ("pg-pile-04", PlaygroundRoom, new Vector3(4f, 0f, 3f), 1.5f, 150f),
-            ("pg-pile-05", PlaygroundRoom, new Vector3(-2f, 0f, 6f), 2.0f, 300f),
-            ("pg-pile-06", PlaygroundRoom, new Vector3(6f, 0f, 9.1f), 1.0f, 150f),
-            ("pg-pile-07", NorthRoom, new Vector3(-5f, 0f, 14f), 1.0f, 60f),
-            ("pg-pile-08", NorthRoom, new Vector3(4f, 0f, 16f), 1.4f, 120f),
-            ("pg-pile-09", NorthRoom, new Vector3(0f, 0f, 21f), 1.8f, 200f),
+            ("pg-pile-01", PlaygroundRoom, new Vector3(-3f, 0f, -4f), 0.5f, 20f, HairZoneShape.PILE, null),
+            ("pg-pile-02", PlaygroundRoom, new Vector3(2f, 0f, -3f), 0.8f, 40f, HairZoneShape.PILE, null),
+            ("pg-pile-03", PlaygroundRoom, new Vector3(-6f, 0f, 1f), 1.0f, 80f, HairZoneShape.PILE, null),
+            ("pg-pile-04", PlaygroundRoom, new Vector3(4f, 0f, 3f), 1.5f, 150f, HairZoneShape.PILE, null),
+            ("pg-pile-05", PlaygroundRoom, new Vector3(-2f, 0f, 6f), 2.0f, 300f, HairZoneShape.PILE, null),
+            ("pg-pile-06", PlaygroundRoom, new Vector3(6f, 0f, 9.1f), 1.0f, 150f, HairZoneShape.PILE, null),
+            ("pg-pile-07", NorthRoom, new Vector3(-5f, 0f, 14f), 1.0f, 60f, HairZoneShape.PILE, null),
+            ("pg-pile-08", NorthRoom, new Vector3(4f, 0f, 16f), 1.4f, 120f, HairZoneShape.PILE, null),
+            ("pg-pile-09", NorthRoom, new Vector3(0f, 0f, 21f), 1.8f, 200f, HairZoneShape.PILE, null),
+            ("pg-drape-couch", NorthRoom, Vector3.zero, 1.0f, 80f, HairZoneShape.DRAPE, "Couch"),
+            ("pg-drape-table", NorthRoom, Vector3.zero, 0.6f, 30f, HairZoneShape.DRAPE, "CoffeeTable"),
+            ("pg-drape-dresser", NorthRoom, Vector3.zero, 0.6f, 40f, HairZoneShape.DRAPE, "Dresser"),
         };
 
         private static void BuildHairZones(Scene scene)
@@ -167,15 +178,27 @@ namespace Golden.Editor
             var root = new GameObject(HairZonesName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var authored = new List<HairZoneAuthoring>();
+            var furniture = scene.GetRootGameObjects().First(go => go.name == FurnitureName);
             foreach (var pile in Piles)
             {
                 var zone = new GameObject(pile.Id);
                 zone.transform.SetParent(root.transform, false);
-                zone.transform.position = pile.Center;
                 var authoring = zone.AddComponent<HairZoneAuthoring>();
-                authoring.Configure(pile.Id, pile.Room, pile.Radius, pile.Hair, HairZoneShape.PILE);
+                if (pile.Surface == null)
+                {
+                    zone.transform.position = pile.Center;
+                    authoring.Configure(pile.Id, pile.Room, pile.Radius, pile.Hair, pile.Shape);
+                    AddPileVisual(zone);
+                }
+                else
+                {
+                    var surface = furniture.transform.Find(pile.Surface).GetComponent<FurnitureAuthoring>();
+                    zone.transform.position = surface.Top.Center;
+                    authoring.Configure(pile.Id, pile.Room, pile.Radius, pile.Hair, pile.Shape, surface);
+                    AddDrapeVisual(zone, surface);
+                }
+
                 authored.Add(authoring);
-                AddPileVisual(zone);
             }
 
             var registryObject = new GameObject(ZoneRegistryName);
@@ -549,6 +572,129 @@ namespace Golden.Editor
         {
             var visual = zone.AddComponent<HairPileVisual>();
             visual.Configure(zone.name, HairVisuals(), LitMaterial("Hair", Hex(0xD9A441)));
+        }
+
+        /// <summary>Adds the zone's fur layer over <paramref name="surface"/>'s top (docs/specs/14-furniture.md rule 3.3).</summary>
+        private static void AddDrapeVisual(GameObject zone, FurnitureAuthoring surface)
+        {
+            var top = surface.Top;
+            var visual = zone.AddComponent<HairDrapeVisual>();
+            visual.Configure(zone.name, HairVisuals(), LitMaterial("Hair", Hex(0xD9A441)), top.Center, top.Size, top.Rotation);
+        }
+
+        /// <summary>The section 5 placement table: prefab, position and yaw.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly (string Name, Vector3 Position, float Yaw)[] FurniturePlacement =
+        {
+            ("Couch", new Vector3(-6f, 0f, 23.95f), 0f),
+            ("CoffeeTable", new Vector3(-6f, 0f, 22.35f), 0f),
+            ("Chair", new Vector3(-8.4f, 0f, 22.2f), 90f),
+            ("Dresser", new Vector3(9.75f, 0f, 19f), -90f),
+        };
+
+        /// <summary>Writes the four furniture prefabs and places one of each under a root <c>Furniture</c> (docs/specs/14-furniture.md section 5, rule 3.1).</summary>
+        private static void BuildFurniture(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == FurnitureName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var fabric = LitMaterial("Fabric", Hex(0x5B7C99));
+            var wood = LitMaterial("Wood", Hex(0x8D6E63));
+            var darkWood = LitMaterial("DarkWood", Hex(0x6D4C41));
+            var lines = LitMaterial("Letter", Hex(0x303030));
+            var prefabs = new Dictionary<string, GameObject>
+            {
+                ["Couch"] = CouchPrefab(fabric),
+                ["Chair"] = ChairPrefab(wood),
+                ["CoffeeTable"] = CoffeeTablePrefab(wood),
+                ["Dresser"] = DresserPrefab(darkWood, lines),
+            };
+
+            var root = new GameObject(FurnitureName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            foreach (var row in FurniturePlacement)
+            {
+                var piece = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[row.Name], scene);
+                piece.transform.SetParent(root.transform, false);
+                piece.transform.SetPositionAndRotation(row.Position, Quaternion.Euler(0f, row.Yaw, 0f));
+            }
+        }
+
+        /// <summary>Couch: seat, back and two arms; the hair lies on the seat between the arms and in front of the back.</summary>
+        private static GameObject CouchPrefab(Material fabric) =>
+            FurniturePrefab("Couch", FurnitureKind.COUCH, new Vector3(2.2f, 0.9f, 0.9f), new Vector3(0f, 0.45f, -0.1f), new Vector2(1.8f, 0.7f), root =>
+            {
+                Part(PrimitiveType.Cube, "Seat", root, new Vector3(0f, 0.225f, 0f), new Vector3(2.2f, 0.45f, 0.9f), fabric);
+                Part(PrimitiveType.Cube, "Back", root, new Vector3(0f, 0.675f, 0.35f), new Vector3(2.2f, 0.45f, 0.2f), fabric);
+
+                // The front faces local -z, so a sitter's left hand is +x.
+                Part(PrimitiveType.Cube, "ArmLeft", root, new Vector3(1.0f, 0.55f, 0f), new Vector3(0.2f, 0.2f, 0.9f), fabric);
+                Part(PrimitiveType.Cube, "ArmRight", root, new Vector3(-1.0f, 0.55f, 0f), new Vector3(0.2f, 0.2f, 0.9f), fabric);
+            });
+
+        /// <summary>Chair: seat, four legs and a back.</summary>
+        private static GameObject ChairPrefab(Material wood) =>
+            FurniturePrefab("Chair", FurnitureKind.CHAIR, new Vector3(0.5f, 0.97f, 0.5f), new Vector3(0f, 0.475f, 0f), new Vector2(0.5f, 0.5f), root =>
+            {
+                Part(PrimitiveType.Cube, "Seat", root, new Vector3(0f, 0.45f, 0f), new Vector3(0.5f, 0.05f, 0.5f), wood);
+                Legs(root, 0.23f, 0.23f, new Vector3(0.04f, 0.45f, 0.04f), wood);
+                Part(PrimitiveType.Cube, "Back", root, new Vector3(0f, 0.72f, 0.225f), new Vector3(0.5f, 0.5f, 0.05f), wood);
+            });
+
+        /// <summary>Coffee table: a top on four legs.</summary>
+        private static GameObject CoffeeTablePrefab(Material wood) =>
+            FurniturePrefab("CoffeeTable", FurnitureKind.COFFEE_TABLE, new Vector3(1.2f, 0.425f, 0.6f), new Vector3(0f, 0.425f, 0f), new Vector2(1.2f, 0.6f), root =>
+            {
+                Part(PrimitiveType.Cube, "Top", root, new Vector3(0f, 0.4f, 0f), new Vector3(1.2f, 0.05f, 0.6f), wood);
+                Legs(root, 0.575f, 0.275f, new Vector3(0.05f, 0.4f, 0.05f), wood);
+            });
+
+        /// <summary>Dresser: a body with three drawer lines on its front.</summary>
+        private static GameObject DresserPrefab(Material darkWood, Material lines) =>
+            FurniturePrefab("Dresser", FurnitureKind.DRESSER, new Vector3(1.2f, 1.0f, 0.5f), new Vector3(0f, 1.0f, 0f), new Vector2(1.2f, 0.5f), root =>
+            {
+                Part(PrimitiveType.Cube, "Body", root, new Vector3(0f, 0.5f, 0f), new Vector3(1.2f, 1.0f, 0.5f), darkWood);
+                foreach (var y in new[] { 0.3f, 0.6f, 0.85f })
+                {
+                    Part(PrimitiveType.Cube, "Drawer", root, new Vector3(0f, y, -0.255f), new Vector3(1.1f, 0.01f, 0.01f), lines);
+                }
+            });
+
+        /// <summary>Four legs of <paramref name="size"/> standing on the floor at (+-x, +-z).</summary>
+        private static void Legs(Transform root, float x, float z, Vector3 size, Material material)
+        {
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+            {
+                Part(PrimitiveType.Cube, "Leg", root, new Vector3(sx * x, size.y / 2f, sz * z), size, material);
+            }
+        }
+
+        /// <summary>Writes <c>Assets/Prefabs/Furniture/&lt;name&gt;.prefab</c>: a static root on layer Environment with one BoxCollider from the floor up to <paramref name="colliderSize"/>, <c>FurnitureAuthoring</c>, and collider-less parts (rule 3.1).</summary>
+        private static GameObject FurniturePrefab(string name, FurnitureKind kind, Vector3 colliderSize, Vector3 topCenter, Vector2 topSize, System.Action<Transform> parts)
+        {
+            var root = new GameObject(name) { layer = EnvironmentLayer };
+            try
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, colliderSize.y / 2f, 0f);
+                box.size = colliderSize;
+                root.AddComponent<FurnitureAuthoring>().Configure(kind, name, topCenter, topSize);
+                parts(root.transform);
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    t.gameObject.isStatic = true;
+                }
+
+                var path = $"{FurniturePrefabFolder}/{name}.prefab";
+                Directory.CreateDirectory(FurniturePrefabFolder);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         /// <summary>Creates or updates <c>HairVisuals.asset</c> and <c>HairCarpet.mat</c>.</summary>

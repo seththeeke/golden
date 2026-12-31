@@ -106,5 +106,12 @@ namespace Golden.Runtime.Root
             consumers = consumerList;
             errorScreen = screen;
         }
+
+        /// <summary>Sets the scene's zone and door registries before <c>Awake</c>; for tests.</summary>
+        internal void ConfigureRegistries(HairZoneRegistry? zones, DoorRegistry? doors)
+        {
+            zoneRegistry = zones;
+            doorRegistry = doors;
+        }
     }
 }

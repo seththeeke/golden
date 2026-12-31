@@ -40,7 +40,7 @@ Builds furniture: fixed objects that block the player and that hair can lie on. 
    1. `Layer`: a slab over the whole top, 0.03 m larger than the top on every side, of thickness `0.06 * sqrt(f)` m, where `f` is the zone's remaining fraction.
    2. `Fringe`: four skirts, one per top edge, hanging down from the slab's edge by `0.25 * f` m, 0.015 m thick.
    3. `Tufts`: 12 small flattened spheres scattered on the slab by a fixed seed of the zone id, scaled by `f`.
-2. The collection collider is a box over the slab, raised 0.01 m above the top, 0.05 m thick.
+2. The collection collider is a box over the slab from 0.01 m above the top to 0.05 m above the higher of the top and the furniture's collider, so the crosshair reaches it first: 0.05 m thick on the coffee table and the dresser, and from y 0.46 to 0.96 on the couch, whose back and arms rise above its seat.
 3. At `f` below the clean epsilon the visual hides; `ZonesRefilled` shows it again at full.
 
 ## 4. Types
@@ -137,4 +137,4 @@ Total playground hair becomes 1,270.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, FURN-1, FURN-2: FURN-1: `FurnitureKind`, `FurnitureAuthoring`, the `Couch`, `Chair`, `CoffeeTable` and `Dresser` prefabs in `Assets/Prefabs/Furniture` (static, one `Environment` box collider each, parts without colliders), and the root `Furniture` in the north room. FURN-2: `HairZoneShape.DRAPE`, never blocking; `HairZoneAuthoring.surface`, a drape target collider and no blocker (`BlockerCollider` is null for a drape); the `a DRAPE zone needs a surface` problem from `HairZoneRegistry`; `HairDrapeVisual` with layer, fringe and tufts; `pg-drape-couch`, `pg-drape-table` and `pg-drape-dresser` (1,270 hair in all). Rule 3.3.2 now lifts the couch target above its back. `DrapeZoneTests`, `FurnitureTests`, `DrapeTests` and the zone and HUD test updates pass; EditMode 381 of 381, PlayMode 182 of 182 in the Editor.

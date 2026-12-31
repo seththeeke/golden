@@ -8,5 +8,8 @@ namespace Golden.Core.Hair
 
         /// <summary>A flat layer.</summary>
         CARPET,
+
+        /// <summary>A fur layer lying on furniture; never blocks movement (docs/specs/14-furniture.md rule 3.2).</summary>
+        DRAPE,
     }
 }
