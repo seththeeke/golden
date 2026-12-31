@@ -104,4 +104,4 @@ None beyond Unity's `Light` and `Volume`.
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2026-12-30, LIGHT-1, LIGHT-2: LIGHT-1: the root `Lighting` with `Sun` (32, 135, 0), `Sky.mat`, the trilight ambient and skybox reflections; walls and ceilings cast shadows; `WallWest`, `NorthWallNorth` and `NorthWallWest` rebuilt as pieces around five windows, each with an `Environment` opening collider, a `Glass.mat` pane that casts no shadow, and `Frame.mat` bars and mullion; `PC_RPAsset` shadow maps 4096 and shadow distance 40 m. LIGHT-2: six downlights, the ceiling fan light, the chandelier, the floor lamp and the table lamp, with `Emissive.mat` glow parts. Rule 3.4.3, the post-processing `Volume`, is not built: it needs URP references on `Golden.Editor.asmdef`, which wait on the owner. `LightingTests` and the revised `PlaygroundSceneTests` pass; EditMode 381 of 381, PlayMode 191 of 191 in the Editor.

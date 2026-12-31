@@ -34,6 +34,20 @@ namespace Golden.Editor
         /// <summary>The north room's id.</summary>
         public const string NorthRoom = "north-room";
 
+        /// <summary>The root object holding the sun and the indoor lights (docs/specs/15-lighting.md section 7).</summary>
+        public const string LightingName = "Lighting";
+
+        private const float WallThickness = 0.5f;
+        private const float FrameBar = 0.06f;
+        private const float FrameDepth = 0.1f;
+        private const float PaneDepth = 0.01f;
+
+        /// <summary>A window in a wall that runs along z (west walls) turns 90 degrees so its local x runs along the wall.</summary>
+        private const float AlongZ = 90f;
+
+        /// <summary>A window in a wall that runs along x (north walls).</summary>
+        private const float AlongX = 0f;
+
         /// <summary>The root object holding the north room's furniture (docs/specs/14-furniture.md section 5).</summary>
         public const string FurnitureName = "Furniture";
 
@@ -96,32 +110,19 @@ namespace Golden.Editor
             Shell(Box(room.transform, "LintelEast", new Vector3(6f, 3.2f, 10.25f), new Vector3(1.4f, 1.6f, 0.5f), wall));
             Shell(Box(room.transform, "WallSouth", new Vector3(0f, 2f, -10.25f), new Vector3(31f, 4f, 0.5f), wall));
             Shell(Box(room.transform, "WallEast", new Vector3(15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
-            Shell(Box(room.transform, "WallWest", new Vector3(-15.25f, 2f, 0f), new Vector3(0.5f, 4f, 21f), wall));
             // The north room: 20 by 14 m inside, x -10 to 10, z 10.5 to 24.5, 4 m high.
             Box(room.transform, "NorthFloor", new Vector3(0f, -0.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), GridNorthMaterial(grid));
             Shell(Box(room.transform, "NorthCeiling", new Vector3(0f, 4.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), wall));
-            Shell(Box(room.transform, "NorthWallNorth", new Vector3(0f, 2f, 24.75f), new Vector3(21f, 4f, 0.5f), wall));
             Shell(Box(room.transform, "NorthWallEast", new Vector3(10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
-            Shell(Box(room.transform, "NorthWallWest", new Vector3(-10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
+            BuildWindows(room.transform, wall);
 
             Letter(room.transform, "N", new Vector3(0f, 0f, 10f), 0f, letter);
             Letter(room.transform, "E", new Vector3(15f, 0f, 0f), 90f, letter);
             Letter(room.transform, "S", new Vector3(0f, 0f, -10f), 180f, letter);
             Letter(room.transform, "W", new Vector3(-15f, 0f, 0f), 270f, letter);
 
-            var lightObject = new GameObject("Directional Light");
-            lightObject.transform.SetParent(room.transform, false);
-            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            var light = lightObject.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1f;
-            light.shadows = LightShadows.Soft;
-            light.lightmapBakeType = LightmapBakeType.Realtime;
-
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = Hex(0x606060);
-            RenderSettings.skybox = null;
-            RenderSettings.sun = light;
+            var lighting = BuildSun(scene);
+            BuildLights(lighting.transform);
 
             var features = new GameObject(TestFeaturesName) { layer = EnvironmentLayer };
             SceneManager.MoveGameObjectToScene(features, scene);
@@ -786,9 +787,9 @@ namespace Golden.Editor
             return box;
         }
 
-        /// <summary>The ceiling and walls cast no shadows, so the directional light reaches inside the closed room.</summary>
+        /// <summary>The ceilings, walls and lintels cast shadows, so daylight enters the rooms only through the windows (docs/specs/15-lighting.md rule 3.1.4).</summary>
         private static void Shell(GameObject box) =>
-            box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
 
         /// <summary>A root <c>PauseMenu</c> with <c>UIDocument</c> (sort order 20) and <c>PauseController</c> (docs/specs/02-player-controller.md rule 3.5.2).</summary>
         private static void BuildPauseMenu(Scene scene)
@@ -879,6 +880,298 @@ namespace Golden.Editor
             var material = LitMaterial("GridNorth", Color.white);
             material.SetTexture("_BaseMap", grid.GetTexture("_BaseMap"));
             material.SetTextureScale("_BaseMap", new Vector2(21f, 14f));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary><c>Glass.mat</c>: URP Lit, transparent, <c>#DDEEFF</c> at alpha 0.12, smoothness 0.95 (rule 3.2.2).</summary>
+        private static Material GlassMaterial()
+        {
+            var color = Hex(0xDDEEFF);
+            color.a = 0.12f;
+            var material = TransparentMaterial("Glass", color);
+            material.SetFloat("_Smoothness", 0.95f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary><c>Frame.mat</c>: URP Lit <c>#ECECEC</c> for window frames (rule 3.2.3) and the fixtures' bodies.</summary>
+        private static Material FrameMaterial() => LitMaterial("Frame", Hex(0xECECEC));
+
+        /// <summary><c>Sky.mat</c>: <c>Skybox/Procedural</c>, high-quality sun disc, sun size 0.04, atmosphere thickness 0.9, exposure 1.2 (rule 3.1.2).</summary>
+        private static Material SkyMaterial()
+        {
+            var path = $"{ArtFolder}/Sky.mat";
+            Directory.CreateDirectory(ArtFolder);
+            var shader = Shader.Find("Skybox/Procedural");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            // _SunDisk is a KeywordEnum (None, Simple, High Quality): 2 and its keyword select High Quality.
+            material.SetFloat("_SunDisk", 2f);
+            material.DisableKeyword("_SUNDISK_NONE");
+            material.DisableKeyword("_SUNDISK_SIMPLE");
+            material.EnableKeyword("_SUNDISK_HIGH_QUALITY");
+            material.SetFloat("_SunSize", 0.04f);
+            material.SetFloat("_AtmosphereThickness", 0.9f);
+            material.SetFloat("_Exposure", 1.2f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// The three walls with windows (docs/specs/15-lighting.md rule 3.2): each wall keeps its name and outer extents as an empty
+        /// parent under <c>Room</c> holding boxes that cover the wall except its openings, and one window per opening.
+        /// Every window has the same height: center y 1.75, height 1.6, so the opening runs y 0.95 to 2.55 (1.75 -/+ 0.8);
+        /// the sill under it runs y 0 to 0.95 (center 0.475, height 0.95) and the header over it y 2.55 to 4 (center 3.275, height 1.45).
+        /// </summary>
+        private static void BuildWindows(Transform room, Material wall)
+        {
+            var glass = GlassMaterial();
+            var frame = FrameMaterial();
+
+            // WallWest: was center (-15.25, 2, 0), size (0.5, 4, 21), so it runs z -10.5 to 10.5.
+            // WindowWestSouth z -4 -/+ 1.0 = -5 to -3; WindowWestNorth z 4 -/+ 1.0 = 3 to 5.
+            // Full-height piers: z -10.5 to -5 (center -7.75, length 5.5); -3 to 3 (center 0, length 6); 5 to 10.5 (center 7.75, length 5.5).
+            // Check: 5.5 + 2 + 6 + 2 + 5.5 = 21.
+            var west = WallParent(room, "WallWest");
+            Shell(Box(west, "WallWestSouth", new Vector3(-15.25f, 2f, -7.75f), new Vector3(0.5f, 4f, 5.5f), wall));
+            Shell(Box(west, "WallWestMiddle", new Vector3(-15.25f, 2f, 0f), new Vector3(0.5f, 4f, 6f), wall));
+            Shell(Box(west, "WallWestNorth", new Vector3(-15.25f, 2f, 7.75f), new Vector3(0.5f, 4f, 5.5f), wall));
+            Shell(Box(west, "WallWestSillSouth", new Vector3(-15.25f, 0.475f, -4f), new Vector3(0.5f, 0.95f, 2f), wall));
+            Shell(Box(west, "WallWestHeaderSouth", new Vector3(-15.25f, 3.275f, -4f), new Vector3(0.5f, 1.45f, 2f), wall));
+            Shell(Box(west, "WallWestSillNorth", new Vector3(-15.25f, 0.475f, 4f), new Vector3(0.5f, 0.95f, 2f), wall));
+            Shell(Box(west, "WallWestHeaderNorth", new Vector3(-15.25f, 3.275f, 4f), new Vector3(0.5f, 1.45f, 2f), wall));
+            Window(west, "WindowWestSouth", new Vector3(-15.25f, 1.75f, -4f), 2.0f, 1.6f, AlongZ, glass, frame);
+            Window(west, "WindowWestNorth", new Vector3(-15.25f, 1.75f, 4f), 2.0f, 1.6f, AlongZ, glass, frame);
+
+            // NorthWallNorth: was center (0, 2, 24.75), size (21, 4, 0.5), so it runs x -10.5 to 10.5.
+            // WindowNorthWest x -5 -/+ 1.2 = -6.2 to -3.8; WindowNorthEast x 5 -/+ 1.2 = 3.8 to 6.2.
+            // Full-height piers: x -10.5 to -6.2 (center -8.35, length 4.3); -3.8 to 3.8 (center 0, length 7.6); 6.2 to 10.5 (center 8.35, length 4.3).
+            // Check: 4.3 + 2.4 + 7.6 + 2.4 + 4.3 = 21.
+            var north = WallParent(room, "NorthWallNorth");
+            Shell(Box(north, "NorthWallNorthWest", new Vector3(-8.35f, 2f, 24.75f), new Vector3(4.3f, 4f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthMiddle", new Vector3(0f, 2f, 24.75f), new Vector3(7.6f, 4f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthEast", new Vector3(8.35f, 2f, 24.75f), new Vector3(4.3f, 4f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthSillWest", new Vector3(-5f, 0.475f, 24.75f), new Vector3(2.4f, 0.95f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthHeaderWest", new Vector3(-5f, 3.275f, 24.75f), new Vector3(2.4f, 1.45f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthSillEast", new Vector3(5f, 0.475f, 24.75f), new Vector3(2.4f, 0.95f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthHeaderEast", new Vector3(5f, 3.275f, 24.75f), new Vector3(2.4f, 1.45f, 0.5f), wall));
+            Window(north, "WindowNorthWest", new Vector3(-5f, 1.75f, 24.75f), 2.4f, 1.6f, AlongX, glass, frame);
+            Window(north, "WindowNorthEast", new Vector3(5f, 1.75f, 24.75f), 2.4f, 1.6f, AlongX, glass, frame);
+
+            // NorthWallWest: was center (-10.25, 2, 17.5), size (0.5, 4, 14.5), so it runs z 10.25 to 24.75.
+            // WindowNorthRoomWest z 17.5 -/+ 1.0 = 16.5 to 18.5.
+            // Full-height piers: z 10.25 to 16.5 (center 13.375, length 6.25); 18.5 to 24.75 (center 21.625, length 6.25).
+            // Check: 6.25 + 2 + 6.25 = 14.5.
+            var northWest = WallParent(room, "NorthWallWest");
+            Shell(Box(northWest, "NorthWallWestSouth", new Vector3(-10.25f, 2f, 13.375f), new Vector3(0.5f, 4f, 6.25f), wall));
+            Shell(Box(northWest, "NorthWallWestNorth", new Vector3(-10.25f, 2f, 21.625f), new Vector3(0.5f, 4f, 6.25f), wall));
+            Shell(Box(northWest, "NorthWallWestSill", new Vector3(-10.25f, 0.475f, 17.5f), new Vector3(0.5f, 0.95f, 2f), wall));
+            Shell(Box(northWest, "NorthWallWestHeader", new Vector3(-10.25f, 3.275f, 17.5f), new Vector3(0.5f, 1.45f, 2f), wall));
+            Window(northWest, "WindowNorthRoomWest", new Vector3(-10.25f, 1.75f, 17.5f), 2.0f, 1.6f, AlongZ, glass, frame);
+        }
+
+        /// <summary>An empty parent at the origin on layer Environment, so its boxes' local positions are world positions.</summary>
+        private static Transform WallParent(Transform room, string name)
+        {
+            var parent = new GameObject(name) { layer = EnvironmentLayer };
+            parent.transform.SetParent(room, false);
+            return parent.transform;
+        }
+
+        /// <summary>
+        /// One window (rule 3.2): a root at the opening's center turned <paramref name="yaw"/> so local x runs along the wall, holding
+        /// <c>Opening</c> (a BoxCollider only, wall-deep, on layer Environment, so nothing walks or jumps through), <c>Pane</c>
+        /// (Glass.mat, 0.01 m, no collider, no shadow), and four 0.06 m frame bars and a center mullion (Frame.mat, no colliders, casting).
+        /// </summary>
+        private static void Window(Transform wall, string name, Vector3 center, float width, float height, float yaw, Material glass, Material frame)
+        {
+            var window = new GameObject(name) { layer = EnvironmentLayer };
+            window.transform.SetParent(wall, false);
+            window.transform.localPosition = center;
+            window.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            var opening = new GameObject("Opening") { layer = EnvironmentLayer };
+            opening.transform.SetParent(window.transform, false);
+            opening.AddComponent<BoxCollider>().size = new Vector3(width, height, WallThickness);
+
+            Part(PrimitiveType.Cube, "Pane", window.transform, Vector3.zero, new Vector3(width, height, PaneDepth), glass).shadowCastingMode = ShadowCastingMode.Off;
+
+            // The bars sit inside the opening's edge: their outer faces lie on the opening's sides.
+            var halfBar = FrameBar / 2f;
+            Part(PrimitiveType.Cube, "FrameTop", window.transform, new Vector3(0f, (height / 2f) - halfBar, 0f), new Vector3(width, FrameBar, FrameDepth), frame);
+            Part(PrimitiveType.Cube, "FrameBottom", window.transform, new Vector3(0f, halfBar - (height / 2f), 0f), new Vector3(width, FrameBar, FrameDepth), frame);
+            Part(PrimitiveType.Cube, "FrameLeft", window.transform, new Vector3(halfBar - (width / 2f), 0f, 0f), new Vector3(FrameBar, height, FrameDepth), frame);
+            Part(PrimitiveType.Cube, "FrameRight", window.transform, new Vector3((width / 2f) - halfBar, 0f, 0f), new Vector3(FrameBar, height, FrameDepth), frame);
+            Part(PrimitiveType.Cube, "Mullion", window.transform, Vector3.zero, new Vector3(FrameBar, height - (2f * FrameBar), FrameDepth), frame);
+        }
+
+        /// <summary>
+        /// A root <c>Lighting</c> holding <c>Sun</c> (rule 3.1.1); sets the skybox, the sun, the ambient
+        /// gradient and skybox reflections (rules 3.1.2 and 3.1.3). Every value is set here once; nothing changes it at runtime.
+        /// </summary>
+        private static GameObject BuildSun(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == LightingName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var lighting = new GameObject(LightingName);
+            SceneManager.MoveGameObjectToScene(lighting, scene);
+
+            // The sun stands in the north-west, 32 degrees up, so its light travels south-east through the west and north windows.
+            var sunObject = new GameObject("Sun");
+            sunObject.transform.SetParent(lighting.transform, false);
+            sunObject.transform.rotation = Quaternion.Euler(32f, 135f, 0f);
+            var sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = Hex(0xFFF1D6);
+            sun.intensity = 2.2f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 1f;
+            sun.lightmapBakeType = LightmapBakeType.Realtime;
+
+            RenderSettings.skybox = SkyMaterial();
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Hex(0x5A6E85);
+            RenderSettings.ambientEquatorColor = Hex(0x4A4740);
+            RenderSettings.ambientGroundColor = Hex(0x2B2620);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            DynamicGI.UpdateEnvironment();
+
+            return lighting;
+        }
+
+        /// <summary>
+        /// The indoor lights of rule 3.3 under <paramref name="lighting"/>: six downlights, the ceiling fan, the chandelier, the floor lamp
+        /// beside the couch and the table lamp on the dresser. Each fixture is a root at its table position holding collider-less parts
+        /// and a child <c>Light</c>; lit parts use <c>Emissive.mat</c> and cast no shadow, so a light inside them is not blocked.
+        /// </summary>
+        private static void BuildLights(Transform lighting)
+        {
+            var emissive = EmissiveMaterial();
+            var body = FrameMaterial();
+
+            // Downlight01 to Downlight06: z -5 row x -8, 0, 8, then z 5 row; a 0.2 m trim disc from y 3.98 to the ceiling at 4.0.
+            var index = 1;
+            foreach (var z in new[] { -5f, 5f })
+            {
+                foreach (var x in new[] { -8f, 0f, 8f })
+                {
+                    var downlight = Fixture(lighting, $"Downlight{index++:00}", new Vector3(x, 3.98f, z));
+                    Glow(Part(PrimitiveType.Cylinder, "Trim", downlight, new Vector3(0f, 0.01f, 0f), new Vector3(0.2f, 0.01f, 0.2f), emissive));
+                    var spot = AddLight(downlight, Vector3.zero, LightType.Spot, 6f, 4f, LightShadows.None);
+                    spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    spot.spotAngle = 100f;
+                    spot.innerSpotAngle = 60f;
+                }
+            }
+
+            // CeilingFan at (0, 3.55, 0): a 0.3 by 0.12 m housing (y 3.49 to 3.61), a downrod from 3.61 to the ceiling at 4.0
+            // (0.39 m, center 0.06 + 0.195 = 0.255 above the root), four 0.6 m blades from radius 0.15 to 0.75 (center 0.45),
+            // and a 0.2 m bowl under the housing (center 0.06 + 0.1 = 0.16 below the root) with the light at its center.
+            var fan = Fixture(lighting, "CeilingFan", new Vector3(0f, 3.55f, 0f));
+            Part(PrimitiveType.Cylinder, "Housing", fan, Vector3.zero, new Vector3(0.3f, 0.06f, 0.3f), body);
+            Part(PrimitiveType.Cylinder, "Downrod", fan, new Vector3(0f, 0.255f, 0f), new Vector3(0.03f, 0.195f, 0.03f), body);
+            for (var i = 0; i < 4; i++)
+            {
+                var turn = Quaternion.Euler(0f, 90f * i, 0f);
+                var blade = Part(PrimitiveType.Cube, $"Blade{i + 1}", fan, turn * new Vector3(0.45f, 0f, 0f), new Vector3(0.6f, 0.02f, 0.12f), body);
+                blade.transform.localRotation = turn;
+            }
+
+            Glow(Part(PrimitiveType.Sphere, "Bowl", fan, new Vector3(0f, -0.16f, 0f), new Vector3(0.2f, 0.2f, 0.2f), emissive));
+            AddLight(fan, new Vector3(0f, -0.16f, 0f), LightType.Point, 9f, 3f, LightShadows.Soft);
+
+            // Chandelier at (0, 3.2, 17.5): a 0.8 m rod up to the ceiling at 4.0 (center 0.4), a 0.6 m ring of twelve
+            // 0.16 m segments at radius 0.3 (chord 2 x 0.3 x sin 15 = 0.155), six spokes from the rod to the ring, and six
+            // 0.05 m bulbs on 0.06 m arms standing on the ring between the spokes. The light hangs 0.08 m under the hub.
+            var chandelier = Fixture(lighting, "Chandelier", new Vector3(0f, 3.2f, 17.5f));
+            Part(PrimitiveType.Cylinder, "Rod", chandelier, new Vector3(0f, 0.4f, 0f), new Vector3(0.02f, 0.4f, 0.02f), body);
+            for (var i = 0; i < 12; i++)
+            {
+                var turn = Quaternion.Euler(0f, 30f * i, 0f);
+                var segment = Part(PrimitiveType.Cube, $"Ring{i + 1}", chandelier, turn * new Vector3(0f, 0f, 0.3f), new Vector3(0.16f, 0.025f, 0.025f), body);
+                segment.transform.localRotation = turn;
+            }
+
+            for (var i = 0; i < 6; i++)
+            {
+                var spokeTurn = Quaternion.Euler(0f, 60f * i, 0f);
+                var spoke = Part(PrimitiveType.Cube, $"Spoke{i + 1}", chandelier, spokeTurn * new Vector3(0f, 0f, 0.15f), new Vector3(0.015f, 0.015f, 0.3f), body);
+                spoke.transform.localRotation = spokeTurn;
+
+                // Ring top at 0.0125; arm 0.0125 to 0.0725 (center 0.0425); bulb center 0.0725 + 0.025 = 0.0975.
+                var bulbTurn = Quaternion.Euler(0f, (60f * i) + 30f, 0f);
+                Part(PrimitiveType.Cube, $"Arm{i + 1}", chandelier, (bulbTurn * new Vector3(0f, 0f, 0.3f)) + new Vector3(0f, 0.0425f, 0f), new Vector3(0.015f, 0.06f, 0.015f), body);
+                Glow(Part(PrimitiveType.Sphere, $"Bulb{i + 1}", chandelier, (bulbTurn * new Vector3(0f, 0f, 0.3f)) + new Vector3(0f, 0.0975f, 0f), new Vector3(0.05f, 0.05f, 0.05f), emissive));
+            }
+
+            AddLight(chandelier, new Vector3(0f, -0.08f, 0f), LightType.Point, 10f, 3.5f, LightShadows.Soft);
+
+            // FloorLamp at (-3.7, 0, 23.9), east of the couch (x -7.1 to -4.9): a 0.3 m base disc (y 0 to 0.03), a 1.5 m pole
+            // (y 0 to 1.5, center 0.75), a 0.35 m shade from y 1.3 to 1.6 (center 1.45), the light at y 1.4 inside the shade.
+            var floorLamp = Fixture(lighting, "FloorLamp", new Vector3(-3.7f, 0f, 23.9f));
+            Part(PrimitiveType.Cylinder, "Base", floorLamp, new Vector3(0f, 0.015f, 0f), new Vector3(0.3f, 0.015f, 0.3f), body);
+            Part(PrimitiveType.Cylinder, "Pole", floorLamp, new Vector3(0f, 0.75f, 0f), new Vector3(0.03f, 0.75f, 0.03f), body);
+            Glow(Part(PrimitiveType.Cylinder, "Shade", floorLamp, new Vector3(0f, 1.45f, 0f), new Vector3(0.35f, 0.15f, 0.35f), emissive));
+            AddLight(floorLamp, new Vector3(0f, 1.4f, 0f), LightType.Point, 4f, 1.6f, LightShadows.None);
+
+            // TableLamp on the dresser's top at (9.75, 1.0, 19): a 0.3 m base (y 1.0 to 1.3, center 0.15 above the root), a
+            // 0.25 m shade from y 1.3 to 1.5 (center 0.4), the light at y 1.35 (0.35 above the root) inside the shade.
+            var tableLamp = Fixture(lighting, "TableLamp", new Vector3(9.75f, 1.0f, 19f));
+            Part(PrimitiveType.Cylinder, "Base", tableLamp, new Vector3(0f, 0.15f, 0f), new Vector3(0.12f, 0.15f, 0.12f), body);
+            Glow(Part(PrimitiveType.Cylinder, "Shade", tableLamp, new Vector3(0f, 0.4f, 0f), new Vector3(0.25f, 0.1f, 0.25f), emissive));
+            AddLight(tableLamp, new Vector3(0f, 0.35f, 0f), LightType.Point, 3.5f, 1.2f, LightShadows.None);
+        }
+
+        /// <summary>An empty fixture root under <paramref name="lighting"/> at <paramref name="position"/>.</summary>
+        private static Transform Fixture(Transform lighting, string name, Vector3 position)
+        {
+            var fixture = new GameObject(name);
+            fixture.transform.SetParent(lighting, false);
+            fixture.transform.localPosition = position;
+            return fixture.transform;
+        }
+
+        /// <summary>A child <c>Light</c> in warm white <c>#FFD9A8</c>, realtime, set here once (rule 3.3).</summary>
+        private static Light AddLight(Transform fixture, Vector3 localPosition, LightType type, float range, float intensity, LightShadows shadows)
+        {
+            var lightObject = new GameObject("Light");
+            lightObject.transform.SetParent(fixture, false);
+            lightObject.transform.localPosition = localPosition;
+            var light = lightObject.AddComponent<Light>();
+            light.type = type;
+            light.color = Hex(0xFFD9A8);
+            light.range = range;
+            light.intensity = intensity;
+            light.shadows = shadows;
+            light.shadowStrength = 1f;
+            light.lightmapBakeType = LightmapBakeType.Realtime;
+            return light;
+        }
+
+        /// <summary>A lit part glows and casts no shadow, so the light inside it reaches the room.</summary>
+        private static void Glow(Renderer renderer) => renderer.shadowCastingMode = ShadowCastingMode.Off;
+
+        /// <summary><c>Emissive.mat</c>: URP Lit with emission <c>#FFE2B8</c> at HDR intensity 2, that is the color times 2^2 (rule 3.3).</summary>
+        private static Material EmissiveMaterial()
+        {
+            var material = LitMaterial("Emissive", Hex(0xFFE2B8));
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", Hex(0xFFE2B8) * Mathf.Pow(2f, 2f));
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(material);
             return material;
         }
