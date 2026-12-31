@@ -159,6 +159,12 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 7. A door panel's skin follows the panel (`ModelSkin.Follow`), so it slides with it, and joins the door's `InteractableHighlight`, so aiming at a door lightens the model.
 8. Each working door's `Panel` draws `Panel` of the `Doors` kit: a honey oak shaker pocket door, raised stiles and rails on both faces and round brass edge pulls. Oak rather than white, because the highlight blends toward white.
 
+### 4.13 Garden and Fountain
+
+1. Every `Hedge` part, the border, the maze and the topiaries, is a clipped hedge: a dark `HedgeBody` inset 6 cm under crossed `HedgeLeaves` cards, 55 per square meter of its faces, both in `Golden/CartoonFur` with the bushes' green and sunlit glow.
+2. `Garden/Lawn` draws as `Gravel` (1 m texture), the walks of the whole maze; over it the fountain plaza is a lawn parterre 6.4 by 8.4 m, with a gravel square 5 m around the fountain and a gravel walk 1.8 m wide through it north to south.
+3. `Fountain` (`details.fountain`) keeps the graybox's stone tiers; its basin water, both bowls brimming, a sheet of water falling from each bowl's lip and a jet over the finial draw in `FountainWater`, `Golden/FlowingWater` (`Assets/Art/Shaders/FlowingWater.shader`): see-through aqua with two layers of procedural ripples and foam scrolling down each sheet at `HouseSkins.FountainFlowSpeed`, 1.2 UV repeats per second, so the water pours and the pools shimmer.
+
 ## 5. Configuration
 
 None. Colors, textures and smoothness are art values in the materials of `Assets/Art/Materials/House/` and of each model's `Materials` folder.
@@ -181,7 +187,7 @@ None. The playground does not change.
 | Tier | Class | Cases |
 |---|---|---|
 | Functional (PlayMode) | `HouseSkinTests` | Every skin under `Skins` shows, draws with enabled renderers, holds no collider, and hides each graybox renderer it replaces; disabling a skin draws its graybox again; every floor, wall and ceiling of the entry and the Great Room is skinned; the golden retriever's model is at the dog's scale, its jaw holds the tongue, and within 1 s its tail wags more than 20 degrees and its jaw pants more than 4 degrees |
-| Functional (PlayMode) | `HouseSkinTests` (whole house) | Every renderer under each modeled path (`/Doors`, each modeled room and furniture root) draws through a skin; every room's floor, walls and ceiling are skinned and each floor draws its rule 3.3 surface; a door skin follows its sliding panel and lightens with the door's highlight |
+| Functional (PlayMode) | `HouseSkinTests` (whole house) | Every renderer under each modeled path (`/Doors`, each modeled room and furniture root) draws through a skin; every room's floor, walls and ceiling are skinned and each floor draws its rule 3.3 surface; a door skin follows its sliding panel and lightens with the door's highlight; the fountain's water uses `Golden/FlowingWater` with a flow speed above 0 and the garden ground draws `Gravel` |
 | Functional (PlayMode) | Every house test of `docs/specs/23-house-graybox.md` | Unchanged; they pass with the skins drawn |
 
 ## 9. Legs
@@ -295,7 +301,7 @@ None. The playground does not change.
 ### HART-15: The garden and its fountain
 
 1. Requires: `HART-14`.
-2. Build: the `Garden` kit: hedges, benches and topiaries, grass and gravel, and the fountain's flowing water.
+2. Build: the `Garden` kit and section 4.13.
 3. Tests: `HouseSkinTests`.
 4. Done when: `node scripts/unity.mjs verify` passes.
 
@@ -315,3 +321,4 @@ None. The playground does not change.
 12. 2026-12-31, HART-12: the `Gym` kit, 17 types and 28,252 triangles: squat rack, plate tree, dumbbell rack, bench, treadmills, elliptical, bike, rower, cable machine, towel shelf, water fountain, mirror, mats and the window doors, on oak.
 13. 2026-12-31, HART-13: the `Garage` kit, 11 types and about 30,000 triangles: the garage door, shelving, cabinets, bins, workbench, pegboard and both bikes; the sports car is hand-built (`details.sports_car`), a body lofted through 49 rounded sections with wheel arches cut by its floor line, a glass canopy and five-spoke wheels, keeping the graybox's lights, wing, splitter and exhausts.
 14. 2026-12-31, HART-14: the `Pool` kit, 25 types and 31,588 triangles: the window walls, diving board, slide, loungers, chairs, side tables, bins, bar, bar shelves and stools; the basin's walls and floors in pale aqua `PoolTile` (`details.pool_basin`). The six pool deck boxes are all named `Floor`, and their surface meshes first shared one asset, so the lawn showed through; a surface copy of a box whose siblings share its name now adds the sibling index to its mesh name (lesson 34).
+15. 2026-12-31, HART-15: the `Garden` kit, 6 types and 294,628 triangles, nearly all leaf cards; the first hedges at 26 cards per square meter showed their smooth body, so they carry 55 larger cards. The kit models export vertex colors as linear data for the fur shader. With this leg every graybox renderer of the house draws through a skin, except the pool's simulated water.

@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "common"))
 sys.path.insert(0, HERE)
 import golden_blender as g  # noqa: E402
+import golden_hair as hair  # noqa: E402
 import kitstyle  # noqa: E402
 import details  # noqa: E402
 
@@ -52,6 +53,7 @@ class TypeBuilder:
         self.name = name
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.bm.loops.layers.float_color.new("Fur")
         self.materials = []
         self.rng = random.Random(zlib.crc32(f"{kit}/{name}".encode()))
 
@@ -65,9 +67,17 @@ class TypeBuilder:
 
     # ------------------------------------------------------------ geometry
     def _commit(self, bm, material, uv_mode, matrix=None):
-        """Normals out, UVs, material, then appends `bm` to the type's mesh."""
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        """Normals out, UVs, material, then appends `bm` to the type's mesh; `keep` keeps a card's own UVs, normals and fur colors."""
+        if uv_mode != "keep":
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         uv = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+        fur = bm.loops.layers.float_color.get("Fur")
+        if fur is None:
+            # Vertex color is the fur shader's data (R occlusion, G thinness, B sway); a solid part is open and thick.
+            fur = bm.loops.layers.float_color.new("Fur")
+            for face in bm.faces:
+                for loop in face.loops:
+                    loop[fur] = (1.0, 0.15, 0.0, 1.0)
         family, texture = kitstyle.style(material)
         size = kitstyle.meters(texture)
         inverse = matrix.inverted_safe() if matrix is not None else None
@@ -80,6 +90,8 @@ class TypeBuilder:
         for face in bm.faces:
             face.material_index = index
             face.smooth = True
+            if uv_mode == "keep":
+                continue
             n = to_unity(face.normal)
             for loop in face.loops:
                 p = to_unity(loop.vert.co)
@@ -211,12 +223,67 @@ class TypeBuilder:
                 v.co = g.to_blender(pu)
             self._commit(bm, material, "box")
 
+    def hedge(self, mesh, matrix):
+        """A clipped hedge or topiary: a dark leafy body inset 6 cm, covered in crossed leaf cards that glow in the sun like the bushes."""
+        cols = [Vector((matrix[0][i], matrix[1][i], matrix[2][i])).length for i in range(3)]
+        half = unit_frame(mesh)
+        dims = [2 * cols[i] * half[i] for i in range(3)]
+        inset = Matrix.Diagonal((max(0.3, 1 - 0.12 / max(dims[0], 1e-3)), max(0.3, 1 - 0.12 / max(dims[1], 1e-3)), max(0.3, 1 - 0.12 / max(dims[2], 1e-3)), 1.0))
+        self.primitive(mesh, matrix @ inset, "HedgeBody", bevel=min(0.3 * min(dims), 0.12), segments=3)
+        faces = []
+        if mesh == "Cube":
+            for axis in range(3):
+                for sign in (-1, 1):
+                    if axis == 1 and sign < 0:
+                        continue
+                    others = [i for i in range(3) if i != axis]
+                    faces.append((dims[others[0]] * dims[others[1]], axis, sign))
+        area = sum(f[0] for f in faces) if faces else math.pi * max(dims) ** 2
+        count = max(40, min(9000, int(area * 55)))
+        bottom = (matrix @ Vector((0, -half[1], 0))).y
+        top = (matrix @ Vector((0, half[1], 0))).y
+        for _ in range(count):
+            if faces:
+                _, axis, sign = self.rng.choices(faces, weights=[f[0] for f in faces])[0]
+                local = Vector((self.rng.uniform(-0.5, 0.5), self.rng.uniform(-0.5, 0.5), self.rng.uniform(-0.5, 0.5)))
+                local[axis] = 0.5 * sign
+                n_local = Vector((0, 0, 0))
+                n_local[axis] = sign
+            elif mesh == "Cylinder":
+                a = self.rng.uniform(0, 2 * math.pi)
+                if self.rng.random() < 0.6:
+                    local = Vector((0.5 * math.cos(a), self.rng.uniform(-1, 1), 0.5 * math.sin(a)))
+                    n_local = Vector((math.cos(a), 0, math.sin(a)))
+                else:
+                    r = 0.5 * math.sqrt(self.rng.random())
+                    local = Vector((r * math.cos(a), 1.0, r * math.sin(a)))
+                    n_local = Vector((0, 1, 0))
+            else:
+                d = Vector((self.rng.gauss(0, 1), self.rng.gauss(0, 1), self.rng.gauss(0, 1))).normalized()
+                local, n_local = d * 0.5, d
+            p = matrix @ local
+            n = (matrix.to_3x3().inverted_safe().transposed() @ n_local).normalized()
+            d = (n * 1.6 + Vector((self.rng.uniform(-0.5, 0.5), 0.25, self.rng.uniform(-0.5, 0.5)))).normalized()
+            bm = bmesh.new()
+            uv = bm.loops.layers.uv.new("UVMap")
+            records = {"faces": [], "tip": {}, "normal": {}}
+            hair.tuft_card(bm, uv, p - d * 0.1, d, n, self.rng.uniform(0.28, 0.4), self.rng.uniform(0.32, 0.44), 0.08, self.rng.uniform(0, math.pi), records)
+            fur = bm.loops.layers.float_color.new("Fur")
+            rise = (p.y - bottom) / max(top - bottom, 1e-3)
+            for face in bm.faces:
+                for loop in face.loops:
+                    t = records["tip"].get(loop.vert, 0.0)
+                    loop[fur] = (min(1.0, 0.55 + 0.3 * t + 0.15 * rise), 0.4 + 0.6 * t, 0.0, 1.0)
+            self._commit(bm, "HedgeLeaves", "keep")
+
     def part(self, part):
         """The default rebuild of one exported part."""
         matrix = unity_matrix(part["m"])
         mesh, material = part["mesh"], part["mat"]
         family, _ = kitstyle.style(material)
-        if family == "leaf":
+        if material == "Hedge":
+            self.hedge(mesh, matrix)
+        elif family == "leaf":
             self.leaves(mesh, matrix, material)
         elif family == "bottle" and mesh == "Cylinder":
             self.revolve([(0.0, -1.0), (0.5, -1.0), (0.5, 0.28), (0.42, 0.46), (0.2, 0.62), (0.17, 0.66), (0.17, 0.96), (0.2, 1.0), (0.0, 1.0)], matrix, material)
@@ -301,7 +368,7 @@ def build():
         root, tris = build_type(kit_name, piece_type)
         total += tris
         print("MODEL", kit_name, piece_type["name"], "triangles", tris)
-        g.export_fbx(piece_type["name"], root, folder=folder)
+        g.export_fbx(piece_type["name"], root, colors="LINEAR", folder=folder)
     print("KIT", kit_name, "types", len(data["types"]), "triangles", total)
     if not only and not staging:
         g.save_blend(os.path.join(HERE, kit_name + ".blend"))

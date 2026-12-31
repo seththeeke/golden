@@ -112,9 +112,38 @@ def pool_basin(b, parts):
         b.part(dict(part, mat="PoolTile") if part["mat"] == "Tile" else part)
 
 
+def _water_curtain(b, radius_top, radius_bottom, y_top, y_bottom):
+    """An open falling sheet of water from a bowl's lip, flaring as it falls; its UVs run down it, so the water shader's flow falls."""
+    rings = []
+    steps = 6
+    for i in range(steps + 1):
+        t = i / steps
+        y = y_top + (y_bottom - y_top) * t
+        r = radius_top + (radius_bottom - radius_top) * (t ** 0.6)
+        ring = []
+        for k in range(40):
+            a = 2 * math.pi * k / 40
+            ring.append((r * math.cos(a), y, r * math.sin(a)))
+        rings.append(ring)
+    b.loft(rings, "FountainWater", cap=False)
+
+
+def fountain(b, parts):
+    """The tiered fountain with flowing water: the basin, both bowls brimming, water falling from each bowl's lip and a jet over the finial."""
+    for part in parts:
+        b.part(dict(part, mat="FountainWater") if part["mat"] == "PoolWater" else part)
+    b.cylinder((0, 1.43, 0), 0.95, 0.01, "FountainWater", bevel=0.0)
+    b.cylinder((0, 2.1, 0), 0.52, 0.01, "FountainWater", bevel=0.0)
+    _water_curtain(b, 1.0, 1.12, 1.42, 0.47)
+    _water_curtain(b, 0.56, 0.66, 2.09, 1.44)
+    _water_curtain(b, 0.03, 0.14, 2.95, 2.62)
+    b.cylinder((0, 2.78, 0), 0.025, 0.36, "FountainWater", bevel=0.0)
+
+
 HOOKS = {
     ("Doors", "Panel"): pocket_door,
     ("Garage", "SportsCar"): sports_car,
+    ("Garden", "Fountain"): fountain,
 }
 
 for _letter in ("", "B", "C", "D", "E", "F", "G"):

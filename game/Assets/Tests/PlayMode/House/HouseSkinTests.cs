@@ -105,7 +105,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         /// <summary>The scene paths every renderer of which a skin draws over (docs/specs/26-house-art.md section 4.12); a room joins in the leg that models it.</summary>
-        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen", "/House/MasterBedroom", "/House/MasterBath", "/House/MasterCloset", "/MasterFurniture", "/MasterBathFurniture", "/MasterClosetFurniture", "/Lighting/MasterBedroom", "/Lighting/MasterBath", "/Lighting/MasterCloset", "/House/KidBoy", "/House/KidGirl", "/House/KidsBath", "/KidBoyFurniture", "/KidGirlFurniture", "/KidsBathFurniture", "/Lighting/KidBoy", "/Lighting/KidGirl", "/Lighting/KidsBath", "/House/HallWest", "/House/HallPool", "/House/HallEast", "/House/HallKids", "/House/HallNorth", "/HallFurniture", "/Lighting/HallWest", "/Lighting/HallPool", "/Lighting/HallEast", "/Lighting/HallKids", "/Lighting/HallNorth", "/House/GameRoom", "/GameRoomFurniture", "/Lighting/GameRoom", "/House/Gym", "/GymFurniture", "/Lighting/Gym", "/House/Garage", "/GarageFurniture", "/Lighting/Garage", "/House/Pool", "/PoolFurniture", "/Lighting/Pool" };
+        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen", "/House/MasterBedroom", "/House/MasterBath", "/House/MasterCloset", "/MasterFurniture", "/MasterBathFurniture", "/MasterClosetFurniture", "/Lighting/MasterBedroom", "/Lighting/MasterBath", "/Lighting/MasterCloset", "/House/KidBoy", "/House/KidGirl", "/House/KidsBath", "/KidBoyFurniture", "/KidGirlFurniture", "/KidsBathFurniture", "/Lighting/KidBoy", "/Lighting/KidGirl", "/Lighting/KidsBath", "/House/HallWest", "/House/HallPool", "/House/HallEast", "/House/HallKids", "/House/HallNorth", "/HallFurniture", "/Lighting/HallWest", "/Lighting/HallPool", "/Lighting/HallEast", "/Lighting/HallKids", "/Lighting/HallNorth", "/House/GameRoom", "/GameRoomFurniture", "/Lighting/GameRoom", "/House/Gym", "/GymFurniture", "/Lighting/Gym", "/House/Garage", "/GarageFurniture", "/Lighting/Garage", "/House/Pool", "/PoolFurniture", "/Lighting/Pool", "/Garden" };
 
         [UnityTest]
         public IEnumerator EveryRendererOfAModeledRoomDrawsThroughASkin()
@@ -146,6 +146,23 @@ namespace Golden.Runtime.Tests.House
                 Assert.IsNotNull(skin, $"the {room} floor has no skin");
                 Assert.AreEqual(surface, skin!.GetComponent<Renderer>().sharedMaterial.name, room);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TheFountainsWaterFlowsAndTheGardenWalksAreGravel()
+        {
+            yield return Load();
+            var fountain = GameObject.Find("/Garden/Fountain");
+            var skin = Skins().First(s => s.Replaced.Length > 0 && s.Replaced.All(r => r.transform.IsChildOf(fountain.transform)));
+            var water = skin.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).FirstOrDefault(m => m.name == "FountainWater");
+            Assert.IsNotNull(water, "the fountain has no flowing water");
+            Assert.AreEqual("Golden/FlowingWater", water!.shader.name);
+            Assert.Greater(water.GetFloat("_FlowSpeed"), 0f, "the fountain's water stands still");
+
+            var ground = GameObject.Find("/Garden/Lawn").GetComponent<Renderer>();
+            var walk = Skins().FirstOrDefault(s => s.Replaced.Contains(ground));
+            Assert.IsNotNull(walk, "the garden ground has no skin");
+            Assert.AreEqual("Gravel", walk!.GetComponent<Renderer>().sharedMaterial.name);
         }
 
         [UnityTest]

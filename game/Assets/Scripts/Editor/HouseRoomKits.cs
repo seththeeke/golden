@@ -37,7 +37,10 @@ namespace Golden.Editor
         };
 
         /// <summary>The kits <see cref="HouseSkins"/> draws; a kit joins this list in the leg that models it.</summary>
-        public static readonly string[] Drawn = { "Doors", "GreatRoom", "Kitchen", "MasterSuite", "KidsWing", "Halls", "GameRoom", "Gym", "Garage", "Pool" };
+        public static readonly string[] Drawn = { "Doors", "GreatRoom", "Kitchen", "MasterSuite", "KidsWing", "Halls", "GameRoom", "Gym", "Garage", "Pool", "Garden" };
+
+        /// <summary>The garden's ground, drawn as gravel and lawn by <see cref="HouseSkins"/> rather than by its kit.</summary>
+        public const string GardenGround = "Lawn";
 
         /// <summary>The pool's water stays the graybox's: its simulation drives that renderer.</summary>
         private const string PoolWater = "PoolWater";
@@ -188,7 +191,7 @@ namespace Golden.Editor
                 for (var i = 0; i < parent.transform.childCount; i++)
                 {
                     var child = parent.transform.GetChild(i);
-                    if (room && IsSurface(child.name))
+                    if ((room && IsSurface(child.name)) || (source == "Garden" && child.name == GardenGround))
                     {
                         continue;
                     }

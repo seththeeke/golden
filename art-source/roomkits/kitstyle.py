@@ -17,6 +17,7 @@ METERS = {
     "Concrete": 2.4,
     "PoolDeck": 3.0,
     "BedroomCarpet": 1.0,
+    "FountainWater": 0.6,
 }
 
 # material -> (family, texture)
@@ -56,6 +57,8 @@ STYLE = {
     "GameScreen": ("flat", None),
     "Canvas": ("flat", None),
     "PoolWater": ("flat", None),
+    "FountainWater": ("flat", "FountainWater"),
+    "HedgeBody": ("soft", None),
     "Foliage": ("leaf", "Leather"),
     "Hedge": ("leaf", "Leather"),
     "LampShade": ("shade", "FabricWeave"),

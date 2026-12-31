@@ -78,6 +78,9 @@ namespace Golden.Editor
             { "Canvas", ("FabricWeave", -1, 0.05f, 0f) },
         };
 
+        /// <summary>How fast the fountain's water flows, in UV repeats per second (rule 4.13.3).</summary>
+        public const float FountainFlowSpeed = 1.2f;
+
         /// <summary>Graybox materials whose kit copy glows: the screens, neon and tail lights.</summary>
         private static readonly string[] KitGlows = { "GameScreen", "GameNeon", "TailLight", "HouseEmissive" };
 
@@ -92,7 +95,7 @@ namespace Golden.Editor
                 { "BathTile", LitMaterial("BathTile", 0xFFFFFF, 0.7f, 0f, "BathTile", 0.6f) },
                 { "BedroomCarpet", LitMaterial("BedroomCarpet", 0xFFFFFF, 0.03f, 0f, "BedroomCarpet", 0.8f) },
                 { "PoolDeck", LitMaterial("PoolDeck", 0xFFFFFF, 0.2f, 0f, "PoolDeck", 0.5f) },
-                { "Concrete", LitMaterial("Concrete", 0xFFFFFF, 0.18f, 0f, "Concrete", 0.5f) },
+                { "Concrete", LitMaterial("Concrete", 0xFFFFFF, 0.2f, 0f, "Concrete", 0.5f) },
             };
             foreach (Transform room in Require(scene, "House").transform)
             {
@@ -160,6 +163,32 @@ namespace Golden.Editor
             }
 
             ConfigureKitMaterials();
+            if (HouseRoomKits.Drawn.Contains("Garden"))
+            {
+                BuildGardenGround(scene, Group(group, "GardenGround"));
+            }
+        }
+
+        /// <summary>The plaza around the fountain (rule 4.13.2): a lawn parterre with a gravel square around the fountain and a gravel walk through it north to south.</summary>
+        private static readonly (Vector3 Center, Vector3 Size, string Surface)[] GardenPlaza =
+        {
+            (new Vector3(-43.1f, 0.003f, 16.2f), new Vector3(6.4f, 0.006f, 8.4f), "Lawn"),
+            (new Vector3(-43.1f, 0.006f, 16.2f), new Vector3(5.0f, 0.006f, 5.0f), "Gravel"),
+            (new Vector3(-43.1f, 0.006f, 16.2f), new Vector3(1.8f, 0.006f, 8.4f), "Gravel"),
+        };
+
+        /// <summary>The garden's ground: gravel walks over the whole maze, and the plaza's lawn parterre (rule 4.13.2).</summary>
+        private static void BuildGardenGround(Scene scene, Transform parent)
+        {
+            var gravel = LitMaterial("Gravel", 0xFFFFFF, 0.12f, 0f, "Gravel", 0.8f);
+            var lawn = LitMaterial("Lawn", 0xFFFFFF, 0.05f, 0f, "Lawn", 0.5f);
+            var ground = Require(scene, "Garden/" + HouseRoomKits.GardenGround).GetComponent<Renderer>();
+            SurfaceCopy(parent, ground, gravel, KitMeters["Gravel"]).name = "GardenGravel";
+            for (var i = 0; i < GardenPlaza.Length; i++)
+            {
+                var (center, size, surface) = GardenPlaza[i];
+                SurfaceBox(parent, $"Plaza{surface}{i}", center, size, surface == "Lawn" ? lawn : gravel, surface == "Lawn" ? SurfaceMeters["Lawn"] : KitMeters["Gravel"]);
+            }
         }
 
         /// <summary>The painting count of art-source/roomkits/art.py.</summary>
@@ -272,11 +301,25 @@ namespace Golden.Editor
                     continue;
                 }
 
-                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{(name == "PoolTile" ? "Tile" : name)}.mat");
-                if (source == null && name == "FountainWater")
+                if (name == "FountainWater")
                 {
+                    material.shader = Shader.Find("Golden/FlowingWater");
+                    material.SetColor("_BaseColor", new Color(0.55f, 0.78f, 0.82f, 0.6f));
+                    material.SetColor("_FoamColor", new Color(0.95f, 0.98f, 1f, 0.9f));
+                    material.SetFloat("_FlowSpeed", FountainFlowSpeed);
+                    material.SetFloat("_RippleScale", 6f);
+                    material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                    EditorUtility.SetDirty(material);
                     continue;
                 }
+
+                if (name == "HedgeBody" || name == "HedgeLeaves")
+                {
+                    Fur(path, name == "HedgeBody" ? 0x34552B : 0x4F8040, name == "HedgeBody" ? null : "LeafCard_Albedo", name == "HedgeBody" ? 0.2f : 1.0f, 0xB6D877, name == "HedgeBody" ? 0x1E3318 : 0x26401F);
+                    continue;
+                }
+
+                var source = AssetDatabase.LoadAssetAtPath<Material>($"{PlaceholderFolder}/{(name == "PoolTile" ? "Tile" : name)}.mat");
 
                 if (source != null)
                 {
