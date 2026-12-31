@@ -2,9 +2,10 @@
 
 Run: blender -b --factory-startup --python art-source/hairdrift/build.py [-- --preview <png>]
 Writes art-source/hairdrift/HairDrift.blend and game/Assets/Art/Models/HairDrift/HairDrift.fbx.
-Build art-source/hairtuftcard first; the preview reads its texture.
+Build art-source/hairwispcard first; the preview reads its texture.
 
-Hierarchy: HairDrift (root at the pile center on the floor) > Pile (one mesh, footprint radius 1).
+Hierarchy: HairDrift (root at the pile center on the floor) > Pile (one mesh, footprint radius 1),
+stacked balls of clumped hair, matted below and airy on top.
 """
 
 import os
@@ -14,25 +15,21 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "common"))
 import golden_blender as g  # noqa: E402
 import golden_hair as hair  # noqa: E402
 
-SPEC = hair.PileSpec(
+SPEC = hair.ClumpSpec(
     name="HairDrift",
     seed=71,
-    height=0.62,
-    puffs=42,
-    puff_radius=0.22,
-    tufts=1100,
-    tuft_length=0.27,
-    tuft_width=0.23,
-    strays=18,
-    droop=0.32,
-    lobes=[(1.0, 0.3, 0.35), (2.9, 0.45, 0.3), (4.9, 0.4, 0.25)],
-    body_triangles=3000,
+    height=0.74,
+    balls=56,
+    ball_radius=0.22,
+    cards=12,
+    flyaways=14,
+    strays=8,
 )
 
 
 def build():
     g.reset_scene()
-    root = hair.build_pile(SPEC)
+    root = hair.build_clump_pile(SPEC)
     here = os.path.dirname(os.path.abspath(__file__))
     g.save_blend(os.path.join(here, "HairDrift.blend"))
     print("FBX", g.export_fbx("HairDrift", root, colors="LINEAR"))

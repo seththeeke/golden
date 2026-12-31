@@ -6,32 +6,35 @@ using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>Covers a settled drape sheet with crossed-strip tufts, as one mesh (docs/specs/14-furniture.md rule 3.3.2).</summary>
+    /// <summary>Covers a settled drape sheet with clumps of hair, each four crossed wisp cards, as one mesh (docs/specs/14-furniture.md rule 3.3.2).</summary>
     internal static class DrapeFur
     {
-        /// <summary>Tufts per square meter of sheet.</summary>
-        public const float Density = 1100f;
+        /// <summary>Clumps per square meter of sheet.</summary>
+        public const float Density = 160f;
 
-        /// <summary>A tuft's length, in meters.</summary>
-        public const float TuftLength = 0.10f;
+        /// <summary>A clump's card size, in meters, before its seeded spread.</summary>
+        public const float ClumpSize = 0.22f;
 
-        /// <summary>A tuft's root width, in meters.</summary>
-        public const float TuftWidth = 0.07f;
+        /// <summary>The wisp cards of one clump, each facing a seeded direction.</summary>
+        public const int CardsPerClump = 4;
 
-        /// <summary>The vertices of one tuft: two strips of three rows of two.</summary>
-        public const int VerticesPerTuft = 12;
+        /// <summary>The vertices of one clump: its cards of three rows of two.</summary>
+        public const int VerticesPerTuft = CardsPerClump * 6;
 
-        /// <summary>The indices of one tuft: two strips of two quads.</summary>
-        public const int IndicesPerTuft = 24;
+        /// <summary>The indices of one clump: its cards of two quads.</summary>
+        public const int IndicesPerTuft = CardsPerClump * 12;
 
-        private const float NormalLean = 0.35f;
-        private const float SlopeLean = 0.65f;
-        private const float LevelSlope = 0.2f;
-        private const float TipWidth = 0.3f;
-        private const float Droop = 0.03f;
-        private const float RootOcclusion = 0.6f;
-        private const float ThinRoot = 0.45f;
-        private const float ThinRange = 0.55f;
+        private const float SizeSpread = 0.3f;
+        private const float Sit = 0.38f;
+        private const float Spread = 0.18f;
+        private const float LooseShare = 0.16f;
+        private const float LooseSize = 1.35f;
+        private const float LooseLift = 0.75f;
+        private const float LooseSway = 0.85f;
+        private const float HeldSway = 0.12f;
+        private const float LowOcclusion = 0.68f;
+        private const float ThinLow = 0.45f;
+        private const float ThinRange = 0.5f;
 
         /// <summary>The tuft mesh over the live cells of <paramref name="sheet"/>, scattered by a seed of <paramref name="zoneId"/>; <paramref name="tuftCount"/> is the number of tufts.</summary>
         public static Mesh Build(Vector3[] sheet, bool[] live, int columns, int rows, string zoneId, out int tuftCount)
@@ -72,25 +75,19 @@ namespace Golden.Presentation.Hair
                     normal = -normal;
                 }
 
-                var slope = Vector3.down - (Vector3.Dot(Vector3.down, normal) * normal);
-                if (slope.magnitude < LevelSlope)
+                // Most clumps sit packed on the sheet; a few larger, looser ones ride on top, free in the wind.
+                var loose = random.NextDouble() < LooseShare;
+                var size = ClumpSize * (1f + (SizeSpread * (((float)random.NextDouble() * 2f) - 1f))) * (loose ? LooseSize : 1f);
+                var center = root + (normal * (size * (loose ? LooseLift : Sit)));
+                var sway = loose ? LooseSway : HeldSway;
+                for (var k = 0; k < CardsPerClump; k++)
                 {
-                    var angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                    var any = Vector3.Cross(normal, Mathf.Abs(normal.x) < 0.9f ? Vector3.right : Vector3.forward).normalized;
-                    var other = Vector3.Cross(normal, any);
-                    slope = (Mathf.Cos(angle) * any) + (Mathf.Sin(angle) * other);
+                    var offset = RandomUnit(random) * (size * Spread);
+                    AddCard(vertices, normals, colors, uvs, root, center + offset, RandomUnit(random), size * (0.85f + (0.3f * (float)random.NextDouble())), normal, sway);
                 }
-
-                var direction = ((NormalLean * normal) + (SlopeLean * slope.normalized)).normalized;
-                var side = Vector3.Cross(direction, normal).normalized;
-                var spin = (float)random.NextDouble() * 90f;
-                var first = Quaternion.AngleAxis(spin - 45f, direction) * side;
-                var second = Quaternion.AngleAxis(spin + 45f, direction) * side;
-                AddStrip(vertices, normals, colors, uvs, root, direction, first, normal);
-                AddStrip(vertices, normals, colors, uvs, root, direction, second, normal);
                 var baseVertex = n * VerticesPerTuft;
                 var baseIndex = n * IndicesPerTuft;
-                for (var s = 0; s < 2; s++)
+                for (var s = 0; s < CardsPerClump; s++)
                 {
                     var v0 = baseVertex + (s * 6);
                     for (var q = 0; q < 2; q++)
@@ -158,23 +155,35 @@ namespace Golden.Presentation.Hair
             return low;
         }
 
-        /// <summary>One strip of three rows, root to tip, drooping toward gravity.</summary>
-        private static void AddStrip(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, List<Vector2> uvs, Vector3 root, Vector3 direction, Vector3 across, Vector3 normal)
+        /// <summary>A seeded direction on the unit sphere.</summary>
+        private static Vector3 RandomUnit(SeededRandom random)
         {
+            var z = ((float)random.NextDouble() * 2f) - 1f;
+            var angle = (float)random.NextDouble() * Mathf.PI * 2f;
+            var ring = Mathf.Sqrt(1f - (z * z));
+            return new Vector3(ring * Mathf.Cos(angle), z, ring * Mathf.Sin(angle));
+        }
+
+        /// <summary>One square wisp card of three rows through <paramref name="center"/>, facing <paramref name="facing"/>, shaded by its height above the sheet at <paramref name="root"/>.</summary>
+        private static void AddCard(List<Vector3> vertices, List<Vector3> normals, List<Color> colors, List<Vector2> uvs, Vector3 root, Vector3 center, Vector3 facing, float size, Vector3 sheetNormal, float sway)
+        {
+            var helper = Mathf.Abs(facing.y) < 0.9f ? Vector3.up : Vector3.right;
+            var across = Vector3.Cross(facing, helper).normalized;
+            var up = Vector3.Cross(facing, across).normalized;
             for (var row = 0; row < 3; row++)
             {
                 var v = row / 2f;
-                var center = root + (direction * (TuftLength * v)) + (Vector3.down * (Droop * v * v));
-                var half = TuftWidth * Mathf.Lerp(1f, TipWidth, v) / 2f;
-                var color = new Color(Mathf.Lerp(RootOcclusion, 1f, v), ThinRoot + (ThinRange * v), 0f, 1f);
-                vertices.Add(center - (across * half));
-                vertices.Add(center + (across * half));
-                normals.Add(normal);
-                normals.Add(normal);
-                colors.Add(color);
-                colors.Add(color);
-                uvs.Add(new Vector2(0f, v));
-                uvs.Add(new Vector2(1f, v));
+                for (var side = 0; side < 2; side++)
+                {
+                    var p = center + (across * ((side - 0.5f) * size)) + (up * ((v - 0.5f) * size));
+                    var height = Mathf.Clamp01((Vector3.Dot(p - root, sheetNormal) / size) + 0.25f);
+                    var outward = p - center;
+                    var normal = outward.sqrMagnitude > 1e-8f ? ((sheetNormal * 0.6f) + (outward.normalized * 0.4f)).normalized : sheetNormal;
+                    vertices.Add(p);
+                    normals.Add(normal);
+                    colors.Add(new Color(Mathf.Lerp(LowOcclusion, 1f, height), ThinLow + (ThinRange * height), sway * height, 1f));
+                    uvs.Add(new Vector2(side, v));
+                }
             }
         }
     }

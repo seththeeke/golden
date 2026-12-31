@@ -1,5 +1,6 @@
 // Cartoon fur for the hair pile models (docs/specs/25-art-pipeline.md section 4.5).
-// Vertex color R is baked occlusion (1 open, 0 buried); G is thinness (1 lets light through).
+// Vertex color R is baked occlusion (1 open, 0 buried); G is thinness (1 lets light through);
+// B is how freely the fur sways in the wind (0 held, 1 loose).
 // Lighting: a toon ramp with wrap, warm shade color, light passing through thin fur from behind,
 // a soft rim, baked and screen-space ambient occlusion, cast and received shadows, alpha-cut tufts.
 Shader "Golden/CartoonFur"
@@ -19,6 +20,11 @@ Shader "Golden/CartoonFur"
         _RimStrength ("Rim Strength", Range(0, 2)) = 0.45
         _RimPower ("Rim Power", Range(0.5, 8)) = 3
         _BakedOcclusion ("Baked Occlusion", Range(0, 1)) = 0.85
+        _WindStrength ("Wind Sway (m at B = 1)", Range(0, 0.2)) = 0
+        _WindSpeed ("Wind Speed", Range(0, 8)) = 1.6
+        _WindScale ("Wind Gust Scale (1/m)", Range(0, 8)) = 1.5
+        _WindDirection ("Wind Direction", Vector) = (1, 0, 0.35, 0)
+        _EdgeFade ("Edge-on Card Fade", Range(0, 1)) = 0
     }
 
     SubShader
@@ -47,7 +53,42 @@ Shader "Golden/CartoonFur"
             half _RimStrength;
             half _RimPower;
             half _BakedOcclusion;
+            half _WindStrength;
+            half _WindSpeed;
+            half _WindScale;
+            float4 _WindDirection;
+            half _EdgeFade;
         CBUFFER_END
+
+        // Fades a card seen edge-on, where its strands would squash into a solid sliver;
+        // the card's own facing comes from screen-space derivatives of its world position.
+        half EdgeFade(float3 positionWS)
+        {
+            float3 cardNormal = normalize(cross(ddy(positionWS), ddx(positionWS)));
+            half facing = abs(dot(cardNormal, GetWorldSpaceNormalizeViewDir(positionWS)));
+            return lerp(1.0h, smoothstep(0.08h, 0.4h, facing), _EdgeFade);
+        }
+
+        // A breeze in world space: two crossing waves under a slow gust, carrying loose fur
+        // downwind and lifting it a little. `weight` is vertex color B.
+        float3 FurWind(float3 positionWS, half weight)
+        {
+            float t = _Time.y * _WindSpeed;
+            float phase = dot(positionWS.xz, float2(1.7, 1.3)) * _WindScale + positionWS.y * 2.1;
+            float gust = 0.55 + 0.45 * sin(t * 0.31 + positionWS.x * 0.23 + positionWS.z * 0.17);
+            float wave = sin(t + phase) * 0.6 + sin(t * 2.3 + phase * 1.9) * 0.3;
+            float3 downwind = normalize(float3(_WindDirection.x, 0, _WindDirection.z) + 1e-4);
+            float3 across = float3(-downwind.z, 0, downwind.x);
+            float flutter = sin(t * 3.7 + phase * 2.9);
+            float3 offset = downwind * (wave + 0.6) * gust + across * flutter * 0.35 + float3(0, 0.4 * abs(wave) * gust, 0);
+            return offset * (_WindStrength * weight);
+        }
+
+        float3 FurPositionWS(float3 positionOS, half weight)
+        {
+            float3 positionWS = TransformObjectToWorld(positionOS);
+            return positionWS + FurWind(positionWS, weight);
+        }
 
         half TuftAlpha(float2 uv)
         {
@@ -102,13 +143,13 @@ Shader "Golden/CartoonFur"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS = position.positionCS;
-                output.positionWS = position.positionWS;
+                float3 positionWS = FurPositionWS(input.positionOS.xyz, input.color.b);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.color = input.color;
-                output.fogFactor = ComputeFogFactor(position.positionCS.z);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
 
@@ -132,7 +173,7 @@ Shader "Golden/CartoonFur"
             half4 FurFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                half alpha = TuftAlpha(input.uv);
+                half alpha = TuftAlpha(input.uv) * EdgeFade(input.positionWS);
                 clip(alpha - _Cutoff);
 
                 half3 normalWS = normalize(input.normalWS);
@@ -207,6 +248,7 @@ Shader "Golden/CartoonFur"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -220,7 +262,7 @@ Shader "Golden/CartoonFur"
             {
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 positionWS = FurPositionWS(input.positionOS.xyz, input.color.b);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                 float3 lightDirectionWS = normalize(_LightPosition - positionWS);
@@ -257,6 +299,7 @@ Shader "Golden/CartoonFur"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -264,20 +307,22 @@ Shader "Golden/CartoonFur"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
             };
 
             Varyings DepthVertex(Attributes input)
             {
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionWS = FurPositionWS(input.positionOS.xyz, input.color.b);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;
             }
 
             half DepthFragment(Varyings input) : SV_Target
             {
-                clip(TuftAlpha(input.uv) - _Cutoff);
+                clip(TuftAlpha(input.uv) * EdgeFade(input.positionWS) - _Cutoff);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -302,6 +347,7 @@ Shader "Golden/CartoonFur"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -310,13 +356,15 @@ Shader "Golden/CartoonFur"
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 half3 normalWS : TEXCOORD1;
+                float3 positionWS : TEXCOORD2;
             };
 
             Varyings DepthNormalsVertex(Attributes input)
             {
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionWS = FurPositionWS(input.positionOS.xyz, input.color.b);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 return output;
@@ -324,7 +372,7 @@ Shader "Golden/CartoonFur"
 
             half4 DepthNormalsFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
-                clip(TuftAlpha(input.uv) - _Cutoff);
+                clip(TuftAlpha(input.uv) * EdgeFade(input.positionWS) - _Cutoff);
                 half3 normalWS = normalize(input.normalWS);
                 normalWS = IS_FRONT_VFACE(face, true, false) ? normalWS : -normalWS;
                 return half4(PackNormalWSToTexture(normalWS), 0.0);

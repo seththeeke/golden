@@ -615,8 +615,8 @@ namespace Golden.Editor
         /// <summary>The folder the baked drape meshes are saved in (docs/specs/14-furniture.md rule 3.3.3).</summary>
         private const string DrapeFolder = "Assets/Art/Placeholder/Drapes";
 
-        /// <summary>The pile fur material the drape tufts use.</summary>
-        private const string DrapeFurMaterialPath = "Assets/Art/Models/HairMound/Materials/HairFur.mat";
+        /// <summary>The fur material the drape tufts use: <c>Golden/CartoonFur</c> with the strand fan of <c>HairTuftCard</c>, apart from the clumped floor piles.</summary>
+        private const string DrapeFurMaterialPath = "Assets/Art/Placeholder/Drapes/DrapeFur.mat";
 
         /// <summary>How far above the top the drape's obstacles are gathered, in meters.</summary>
         private const float DrapeReachAbove = 0.5f;
