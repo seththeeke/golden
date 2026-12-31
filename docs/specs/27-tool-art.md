@@ -1,0 +1,103 @@
+# Tool Art
+
+Status: Approved, 2026-12-31.
+
+Draws every collection utensil in view with a Blender model and gives each one crisp, characterful motion, over the rigs of `docs/specs/16-equipment-tiers.md` and the viewmodels of `docs/specs/05-collection-and-equipment.md`. The owner set the bar on 2026-12-31: the utensils are among the most significant pieces of the game, so each is realistic where it is a household tool, whimsical where it is an invention, and every action reads at a glance. Models replace looks only: every rig keeps its frame, its `Tip`, its timing contracts (`IsMoving`, `Fill`, `StreamParticleCount`) and its part names, so collection, particles and tests are unchanged.
+
+## 1. Dependencies
+
+| Leg | Provides | Used as |
+|---|---|---|
+| `TOOL-3` to `TOOL-5` | `ToolRig`, `ToolRigMaterials`, `ToolRigs`, `BroomRig`, `HandVacuumRig`, `ShopVacuumRig`, `SuctionCannonRig`, `BlackHoleLauncherRig`, `SuctionStream` | Each rig spawns its model |
+| `COL-4`, `COL-7` | `HeldToolView`, the lint roller and `MjolnirModel` viewmodels | Lint roller and Mjolnir models |
+| `ART-1` | `art-source/` conventions, `golden_blender`, `golden_shapes`, `ArtModelImport` | Every model |
+
+## 2. Scope
+
+1. `ToolModelSet` and the model hook in `ToolRig` and `HeldToolView`.
+2. One Blender model per utensil: lint roller, broom and dustpan, hand vacuum, shop vacuum, Experiment G1, Furiminator, Particle Obliterator, the black hole gauntlet, and Mjolnir. The tweezers keep their `ART-1` model.
+3. Each rig's motion polished as section 4 states.
+4. Out of scope: sounds, the hands model, balance, and any change to what a tool collects.
+
+## 3. Rules
+
+### 3.1 The Model Hook
+
+1. `ToolModelSet` (Presentation, a ScriptableObject) maps each `ToolModelKind` to a model prefab. `Assets/Art/Models/Tools/ToolModels.asset` holds every tool model; `PlaygroundBuilder` assigns it to `HeldToolView`, which passes it to the rigs through `ToolRigMaterials.Model(kind)`.
+2. A rig whose kind has a model spawns it: the model's children move directly under the rig's `Root` with their local poses, on the view's layer, casting no shadows, every renderer added to the view's list. The rig then finds its moving parts by name. A rig whose kind has no model builds its primitives as before, so a view configured without models still works.
+3. A missing named part is a configuration error naming the model and the part.
+4. A glowing or tinted part (a coil, a light, the dust cup's fill) gets a runtime copy of its model material, owned and destroyed by the rig.
+5. Models live in `art-source/tools/<name>/build.py`, writing `Assets/Art/Models/Tools/<Model>/<Model>.fbx`, in the frame of `HeldToolView`'s `Model` node: the primitive rig's positions are the contract, so each model's moving parts sit where the rig's nodes sat.
+
+### 3.2 Shared Motion
+
+1. Clicks use a three-phase curve: a short anticipation (pull back 10 to 20 percent of the stroke), a fast stroke with an ease-out, and a return with a small overshoot that settles, all within the timings of spec 16.
+2. Held tools spin up and down: fans, rings and fins accelerate over about 0.25 s when collecting starts and coast to a stop over about 0.6 s after.
+3. Lights read state: a tool's indicator lights are dim at rest, bright and animated while collecting.
+
+## 4. Models
+
+| Model | Kind | Look | Motion |
+|---|---|---|---|
+| `LintRoller` | `LINT_ROLLER` | A sticky roller: a mint grip with finger ridges and a hang hole, a bent chrome wire frame, a white adhesive drum with end caps and a peel tab | The drum spins with the stroke; the sheet turns golden with buildup and peels clean on deposit |
+| `Broom` | `BROOM` | A hand broom with a turned beech handle, a leather hang loop, a red block and a brass ferrule, splayed straw tufts; a stamped tin dustpan with rolled edges, a rubber lip and a hang hole | The sweep winds up, strikes and settles; each tuft lags and springs back; the pan tilts to catch; a fluffy golden mound grows in the pan |
+| `HandVacuum` | `HAND_VACUUM` | A cordless hand vacuum: white shell, orange accents, a clear cyclone dust cup with an inner cone, a trigger, a battery pack with four charge bars, vent slots and a crevice nozzle | The trigger squeezes while held; the fan spins behind its grille; the charge bars chase; the cup's golden fill rises and swirls |
+| `ShopVacuum` | `SHOP_VACUUM` | A yellow wand grip with a rubber pad, a steel tube, a wide floor nozzle with a brush strip, and a corrugated hose | The hose is a smooth corrugated tube drawn along its simulated chain; it shudders while sucking; the nozzle's brush flutters |
+| `ExperimentG1` | `EXPERIMENT_G1` | A garage-built cannon: a riveted steel body, a taped olive battery, copper coils, a pressure gauge, a bubbling glass chamber with an orange core, and a dented brass bell muzzle | The coils pulse orange; the gauge needle swings into the red and jitters; a loose panel rattles; sparks burst from the coils |
+| `Furiminator` | `FURIMINATOR` | A finished pearl and teal cannon: a smooth body, swept fins, a spinning fin ring at the muzzle, a glowing ring and three indicator lights | The fin ring spins up; the ring breathes light; the lights chase; the vortex funnel spins |
+| `ParticleObliterator` | `PARTICLE_OBLITERATOR` | A heavy gunmetal cannon: a large muzzle, two banks of cooling vents, a dark core behind a window, barrel rings and a fore grip | The core turns; the vents glow hot and cool; light pulses run along the rings; hair shrinks to nothing at the muzzle |
+| `BlackHoleGauntlet` | `POCKET_BLACK_HOLES` | A segmented bracer of dark plates, a palm emitter with two counter-rotating rings, four node lights and a ready orb | The rings counter-rotate and race on a throw; the orb fires and regrows; the nodes pulse |
+| `Mjolnir` | `MJOLNIR` | A rune-carved steel head with bevelled faces and knotwork bands, a spiral-wrapped leather grip, a bronze pommel and a wrist strap | The swing of spec 05 rule 3.6.9 |
+
+## 5. Configuration
+
+None. Colors and finishes are art values in each model's `Materials` folder.
+
+## 6. Unity Components
+
+| Component | Assembly | File | Does |
+|---|---|---|---|
+| `ToolModelSet` | `Golden.Presentation` | `Scripts/Presentation/Equipment/ToolModelSet.cs` | Rule 3.1.1; `TryGet(ToolModelKind, out GameObject)`, internal `Configure` |
+| `ToolRig` | `Golden.Presentation` | `Scripts/Presentation/Equipment/ToolRig.cs` | Adds `SpawnModel`, `Require` and `Glow` (rules 3.1.2 to 3.1.4) |
+| `ToolModelAssets` | `Golden.Editor` | `Scripts/Editor/ToolModelAssets.cs` | Configures each tool model's import and writes `ToolModels.asset` |
+
+## 7. Playground
+
+The playground's player prefab carries the models, so every tool is tried there in order of the pantry.
+
+## 8. Tests
+
+| Tier | Class | Cases |
+|---|---|---|
+| Functional (PlayMode) | `ToolModelTests` | Each rig with a model shows the model's parts under its `Root` and no primitive parts; its `Tip` is the model's `ModelTip`; every tool's existing test passes with the models |
+
+## 9. Legs
+
+### TART-1: The model hook, the lint roller and Mjolnir
+
+1. Requires: `TOOL-5`.
+2. Build: rule 3.1; `LintRoller` and `Mjolnir`; `ToolModelSet`, `ToolModelAssets`; `ToolModelTests`.
+3. Done when: `node scripts/unity.mjs verify` passes.
+
+### TART-2: Broom and dustpan
+
+1. Requires: `TART-1`. Build: `Broom`; rule 3.2.1 for the sweep. Done when: `node scripts/unity.mjs verify` passes.
+
+### TART-3: Hand vacuum
+
+1. Requires: `TART-2`. Build: `HandVacuum`. Done when: `node scripts/unity.mjs verify` passes.
+
+### TART-4: Shop vacuum
+
+1. Requires: `TART-3`. Build: `ShopVacuum` with the corrugated hose mesh. Done when: `node scripts/unity.mjs verify` passes.
+
+### TART-5: The suction cannons
+
+1. Requires: `TART-4`. Build: `ExperimentG1`, `Furiminator`, `ParticleObliterator`. Done when: `node scripts/unity.mjs verify` passes.
+
+### TART-6: The black hole gauntlet
+
+1. Requires: `TART-5`. Build: `BlackHoleGauntlet`. Done when: `node scripts/unity.mjs verify` passes.
+
+## Appendix: Implementation Progress
+1. 2026-12-31, TART-1 and TART-2: `ToolModelSet`, `ToolModelAssets` and the spawn hook; `LintRoller` 3,060 triangles (an hourglass mint grip with four finger ridges, a bent chrome wire, a drum with a peel tab and end caps), `Mjolnir` 4,896 (an octagonal rune-carved head stepping in to dark strike faces, two bronze knotwork bands, a spiral leather wrap, an octagonal pommel and a strap loop) and `Broom` 7,244 (a turned beech handle with a leather loop and brass ferrule, a red block, 13 tufts of 16 straws, a tin pan with tapered sides and rolled edges). The broom's sweep winds up 15 percent, strikes with a cubic ease-out and returns with a back ease that overshoots about 10 percent; each tuft is a damped spring driven by the sweep's yaw speed; the mound pops 25 percent on each catch. The first test file broke the statics rule (UAL0010), the Editor stalled on its Safe Mode prompt, and was reopened.

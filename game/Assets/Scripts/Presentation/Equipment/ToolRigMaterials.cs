@@ -6,12 +6,18 @@ namespace Golden.Presentation.Equipment
     public sealed class ToolRigMaterials
     {
         /// <summary>Creates the set.</summary>
-        public ToolRigMaterials(Material? tool, Material? hair, int layer)
+        public ToolRigMaterials(Material? tool, Material? hair, int layer, ToolModelSet? models = null)
         {
             Tool = tool;
             Hair = hair;
             Layer = layer;
+            _models = models;
         }
+
+        private readonly ToolModelSet? _models;
+
+        /// <summary>The Blender model of <paramref name="kind"/>, or null when the view has none (docs/specs/27-tool-art.md rule 3.1.2).</summary>
+        public GameObject? Model(ToolModelKind kind) => _models != null && _models.TryGet(kind, out var model) ? model : null;
 
         /// <summary>The view's tool material, the base of every tinted copy.</summary>
         public Material? Tool { get; }

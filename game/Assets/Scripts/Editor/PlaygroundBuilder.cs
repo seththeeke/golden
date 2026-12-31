@@ -552,6 +552,7 @@ namespace Golden.Editor
             ConfigureMjolnir(view);
             var hair = LitMaterial("Hair", Hex(0xD9A441));
             view.ConfigureRigs(hair);
+            view.ConfigureModels(ToolModelAssets.Write());
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, hair);
             held.AddComponent<Golden.Presentation.Equipment.BlackHoleView>().Configure(tool, hair);

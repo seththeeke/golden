@@ -43,6 +43,7 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private Material? mjolnirGripMaterial;
         [SerializeField] private Material? mjolnirBandMaterial;
         [SerializeField] private Material? hairMaterial;
+        [SerializeField] private ToolModelSet? toolModels;
 
         private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
@@ -152,6 +153,12 @@ namespace Golden.Presentation.Equipment
             hairMaterial = hair;
         }
 
+        /// <summary>Sets the Blender tool models (docs/specs/27-tool-art.md rule 3.1.1). For tests and Editor tooling.</summary>
+        internal void ConfigureModels(ToolModelSet? models)
+        {
+            toolModels = models;
+        }
+
         /// <summary>Sets the Mjolnir materials (rule 3.6.9); a missing one falls back to <c>toolMaterial</c>. For tests and Editor tooling.</summary>
         internal void ConfigureMjolnir(Material? head, Material? grip, Material? bands)
         {
@@ -187,20 +194,47 @@ namespace Golden.Presentation.Equipment
                 _tweezersTip = tweezers.Find("ModelTip");
             }
 
-            var roller = PrimitiveFactory.Empty("LintRoller", _model, Vector3.zero);
-            _lintRoller = roller.gameObject;
-            Part(roller, "Handle", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.05f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.06f, 0.03f), toolMaterial);
-            Part(roller, "Arm", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0.12f), Vector3.zero, new Vector3(0.008f, 0.08f, 0.008f), toolMaterial);
-            _drum = PrimitiveFactory.Empty("Drum", roller, new Vector3(0f, 0.08f, 0.15f));
-            _rollMaterial = rollerMaterial != null ? new Material(rollerMaterial) : null;
-            Part(_drum, "Roll", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.06f, 0.06f, 0.06f), _rollMaterial);
+            if (toolModels != null && toolModels.TryGet(ToolModelKind.LINT_ROLLER, out var rollerModel))
+            {
+                // The Blender roller (docs/specs/27-tool-art.md section 4): its drum turns and its sheet takes the buildup color.
+                var roller = Spawn(rollerModel, "LintRoller", _model);
+                _lintRoller = roller.gameObject;
+                _drum = roller.Find("Drum");
+                var sheet = _drum == null ? null : _drum.Find("Roll")?.GetComponent<Renderer>();
+                if (sheet != null)
+                {
+                    _rollMaterial = new Material(sheet.sharedMaterial);
+                    sheet.sharedMaterial = _rollMaterial;
+                }
+            }
+            else
+            {
+                var roller = PrimitiveFactory.Empty("LintRoller", _model, Vector3.zero);
+                _lintRoller = roller.gameObject;
+                Part(roller, "Handle", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.05f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.06f, 0.03f), toolMaterial);
+                Part(roller, "Arm", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0.12f), Vector3.zero, new Vector3(0.008f, 0.08f, 0.008f), toolMaterial);
+                _drum = PrimitiveFactory.Empty("Drum", roller, new Vector3(0f, 0.08f, 0.15f));
+                _rollMaterial = rollerMaterial != null ? new Material(rollerMaterial) : null;
+                Part(_drum, "Roll", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.06f, 0.06f, 0.06f), _rollMaterial);
+            }
 
-            var hammer = MjolnirModel.Build(
-                _model, mjolnirHeadMaterial ?? toolMaterial, mjolnirGripMaterial ?? toolMaterial, mjolnirBandMaterial ?? toolMaterial, _renderers, out var hammerTip);
-            _mjolnir = hammer.gameObject;
-            _mjolnirTip = hammerTip;
+            if (toolModels != null && toolModels.TryGet(ToolModelKind.MJOLNIR, out var hammerModel))
+            {
+                var hammer = PrimitiveFactory.Empty(MjolnirModel.RootName, _model, new Vector3(0f, 0f, 0.06f));
+                hammer.localRotation = Quaternion.Euler(MjolnirModel.RestPitchDegrees, 0f, 0f);
+                ToolRig.MoveModel(hammerModel, hammer, gameObject.layer, _renderers);
+                _mjolnir = hammer.gameObject;
+                _mjolnirTip = hammer.Find("Head/ModelTip");
+            }
+            else
+            {
+                var hammer = MjolnirModel.Build(
+                    _model, mjolnirHeadMaterial ?? toolMaterial, mjolnirGripMaterial ?? toolMaterial, mjolnirBandMaterial ?? toolMaterial, _renderers, out var hammerTip);
+                _mjolnir = hammer.gameObject;
+                _mjolnirTip = hammerTip;
+            }
 
-            var rigMaterials = new ToolRigMaterials(toolMaterial, hairMaterial, gameObject.layer);
+            var rigMaterials = new ToolRigMaterials(toolMaterial, hairMaterial, gameObject.layer, toolModels);
             _rigs = ToolRigs.CreateAll();
             foreach (var rig in _rigs)
             {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -70,6 +71,67 @@ namespace Golden.Presentation.Equipment
         }
 
         /// <summary>An empty child on the rig's layer.</summary>
+        /// <summary>Spawns <paramref name="kind"/>'s Blender model with its children directly under <paramref name="parent"/>, on the view's layer, casting no shadows, every renderer listed; false when the view has no model for the kind (docs/specs/27-tool-art.md rule 3.1.2).</summary>
+        protected static bool SpawnModel(ToolModelKind kind, Transform parent, ToolRigMaterials materials, List<Renderer> renderers)
+        {
+            var prefab = materials.Model(kind);
+            if (prefab == null)
+            {
+                return false;
+            }
+
+            MoveModel(prefab, parent, materials.Layer, renderers);
+            return true;
+        }
+
+        /// <summary>Instantiates <paramref name="prefab"/> and moves its children under <paramref name="parent"/> with their local poses.</summary>
+        internal static void MoveModel(GameObject prefab, Transform parent, int layer, List<Renderer> renderers)
+        {
+            var instance = UnityEngine.Object.Instantiate(prefab, parent, false);
+            var children = new List<Transform>();
+            foreach (Transform child in instance.transform)
+            {
+                children.Add(child);
+            }
+
+            foreach (var child in children)
+            {
+                child.SetParent(parent, false);
+                foreach (var t in child.GetComponentsInChildren<Transform>(true))
+                {
+                    t.gameObject.layer = layer;
+                }
+
+                foreach (var renderer in child.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderers.Add(renderer);
+                }
+            }
+
+            instance.transform.SetParent(null, false);
+            UnityEngine.Object.Destroy(instance);
+        }
+
+        /// <summary>The part at <paramref name="path"/> under <paramref name="root"/>; a missing part is a configuration error naming both (rule 3.1.3).</summary>
+        protected static Transform Require(Transform root, string path) =>
+            root.Find(path) ?? throw new InvalidOperationException($"the {root.name} tool model has no {path}");
+
+        /// <summary>A runtime copy of the renderer's first material, assigned to it, for the rig to tint or light and destroy (rule 3.1.4).</summary>
+        protected static Material OwnCopy(Renderer renderer)
+        {
+            var copy = new Material(renderer.sharedMaterial);
+            renderer.sharedMaterial = copy;
+            return copy;
+        }
+
+        /// <summary>Sets <paramref name="material"/>'s emission to <paramref name="color"/> times <paramref name="intensity"/>.</summary>
+        protected static void SetGlow(Material material, Color color, float intensity)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * intensity);
+        }
+
         protected static Transform Node(Transform parent, string nodeName, Vector3 position, ToolRigMaterials materials)
         {
             var node = PrimitiveFactory.Empty(nodeName, parent, position);
