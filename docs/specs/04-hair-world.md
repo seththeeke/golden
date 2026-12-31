@@ -77,11 +77,11 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 3. No two zone centers closer than 0.1 m.
 4. `BlockingThresholdFraction` within 0 (exclusive) and 1 (exclusive); `CleanEpsilonHair` above 0.
 
-### 3.8 Placeholder Visuals
+### 3.8 Visuals
 
 1. Each visual keeps a displayed fraction that moves toward the zone's remaining fraction each frame: `displayed += (actual - displayed) x min(1, easeRate x Time.deltaTime)`. It starts equal to the actual fraction.
-2. `PILE`: a sphere primitive without collider, material `Hair.mat`, centered at the zone center, scaled to `(2 x footprint, 2 x height, 2 x footprint)` with `height = pileHeightPerRadius x radius x displayed` and `footprint = radius x (0.35 + 0.65 x sqrt(displayed))`, so the upper half shows above the floor.
-3. `PILE` clumps: `clumpCount` cube primitives without colliders, size (0.12, 0.06, 0.12), `Hair.mat`. Clump `i` sits at angle `2 x pi x u1` and distance `0.95 x radius x sqrt(u2)` from the center, with `u1`, `u2` drawn in order from `SeededRandom(StableHash.Fnv1a32(zoneId))`. Clump `i` hides when `displayed < (i + 1) / (clumpCount + 1)`.
+2. `PILE`: one of the five hair pile models of `docs/specs/22-art-pipeline.md` section 4.4, chosen by the hair it shows, `displayed x initial hair`: the first model in `pileModels` whose `maxHair` holds it, or the last. Every model is instantiated once under the zone object, turned to a yaw of `360 x u` degrees with `u` from `SeededRandom(StableHash.Fnv1a32(zoneId))`, and only the chosen one draws.
+3. `PILE` size: the chosen model is scaled evenly to `radius x sqrt(displayed)`, its footprint radius. A full pile covers its zone, and the area it covers follows the hair left.
 4. `CARPET`: a cylinder primitive without collider, material `HairCarpet.mat` (transparent), scaled to `(2 x radius, carpetHeight x displayed / 2, 2 x radius)`, its base on the zone center's y, with base color alpha `0.3 + 0.7 x displayed`.
 5. When `displayed` is below 0.001, every renderer of the visual is disabled.
 
@@ -220,8 +220,7 @@ public sealed class ClearAimedZoneCommand : IDevCommand { }
 [CreateAssetMenu(menuName = "Golden/Hair Visual Config")]
 public sealed class HairVisualConfig : ScriptableObject
 {
-    [SerializeField] private float pileHeightPerRadius;
-    [SerializeField] private int clumpCount;
+    [SerializeField] private HairPileModel[] pileModels;   // docs/specs/22-art-pipeline.md section 4.4
     [SerializeField] private float easeRate;
     [SerializeField] private float carpetHeight;
 }
@@ -231,8 +230,10 @@ public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
 {
     [SerializeField] private string zoneId = "";
     [SerializeField] private HairVisualConfig? config;
-    [SerializeField] private Material? hairMaterial;
     public float DisplayedFraction { get; }
+    public string ShownModel { get; }        // the drawn model's name, or "" when none draws
+    public float FootprintRadius { get; }    // radius x sqrt(displayed)
+    public int ModelCount { get; }
 }
 public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 {
@@ -251,8 +252,7 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 | | | `cleanEpsilonHair` | 0.01 |
 | `PlaygroundBalance` | | `hairWorld` | `PlaygroundHairWorld` |
 | `PlaygroundLevel` | | `rooms` | one entry: `playground`, `Playground` |
-| `HairVisuals` | `Assets/Art/Placeholder/HairVisuals.asset` | `pileHeightPerRadius` | 0.6 |
-| | | `clumpCount` | 24 |
+| `HairVisuals` | `Assets/Art/Placeholder/HairVisuals.asset` | `pileModels` (`maxHair`, model) | `HairTuft` 10, `HairClump` 50, `HairMound` 100, `HairHeap` 250, `HairDrift` 500 |
 | | | `easeRate` | 8 per second |
 | | | `carpetHeight` | 0.03 m |
 | `Hair.mat` | `Assets/Art/Placeholder/Hair.mat` | URP Lit, opaque, base color | `#D9A441` |
@@ -296,7 +296,7 @@ public sealed class HairCarpetVisual : MonoBehaviour, IGameRootConsumer
 | Unit (EditMode) | `CommittedConfigTests` (Config) | Extended in `HAIR-2`: opens `Playground.unity`, builds the definition with its registry's zones, and finds no problems and 590 hair |
 | Functional (PlayMode) | `HairBlockingTests` | From (-2, 0, 2.5), walking north for 2 s stops outside `pg-pile-05` (horizontal distance to its center at least 2.0 m); after `DevClear("pg-pile-05")` the same walk passes its center; a running jump into `pg-pile-04` does not pass; `DevRefillAll` while standing in cleared `pg-pile-05` leaves the blocker off until the player walks out |
 | Functional (PlayMode) | `HairZoneLoadTests` | The session has 5 zones with the table's amounts; `TryGetZone` maps each target collider to its id; a ray from (2, 1.6, -5) toward (2, 0.3, -3) hits `pg-pile-02`'s target and no blocker |
-| Functional (PlayMode) | `HairVisualTests` | After removing half of `pg-pile-04`, its mound height approaches half within 1 s; after `DevClear`, no renderer of the zone is enabled after 1 s; clump count visible falls as hair falls; a `CARPET` test zone's carpet alpha falls as its hair falls |
+| Functional (PlayMode) | `HairVisualTests` | A full `pg-pile-04` builds 5 models, shows `HairHeap` alone, with footprint 1.5 m; after removing half, its footprint approaches `1.5 x sqrt(0.5)` within 1 s and it shows `HairMound`; `pg-pile-05` shows `HairDrift`, then `HairHeap`, `HairMound`, `HairClump` and `HairTuft` as it falls to 240, 90, 40 and 8 hair; after `DevClear`, no renderer of the zone is enabled after 1 s; a `CARPET` test zone's carpet alpha falls as its hair falls |
 
 ## 9. Legs
 

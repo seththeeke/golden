@@ -12,7 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7bb43d2f2ded42a79f12113a19cefce, type: 3}
   m_Name: HairVisuals
   m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Hair.HairVisualConfig
-  pileHeightPerRadius: 0.6
-  clumpCount: 24
+  pileModels:
+  - maxHair: 10
+    model: {fileID: 919132149155446097, guid: 8881f79dfd6fc4ed7adafb110bb09780, type: 3}
+  - maxHair: 50
+    model: {fileID: 919132149155446097, guid: 91781147a60c042edb0893dc144c313c, type: 3}
+  - maxHair: 100
+    model: {fileID: 919132149155446097, guid: 43d24eba19c6e4aa8ad5eef48465f01d, type: 3}
+  - maxHair: 250
+    model: {fileID: 919132149155446097, guid: 4511766f8ad0447289ecece4277bb5f8, type: 3}
+  - maxHair: 500
+    model: {fileID: 919132149155446097, guid: 890c2612daca74b5b8d5d951770784e0, type: 3}
   easeRate: 8
   carpetHeight: 0.03

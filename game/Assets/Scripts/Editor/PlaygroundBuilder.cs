@@ -406,7 +406,7 @@ namespace Golden.Editor
         private static void AddPileVisual(GameObject zone)
         {
             var visual = zone.AddComponent<HairPileVisual>();
-            visual.Configure(zone.name, HairVisuals(), LitMaterial("Hair", Hex(0xD9A441)));
+            visual.Configure(zone.name, HairVisuals());
         }
 
         /// <summary>Creates or updates <c>HairVisuals.asset</c> and <c>HairCarpet.mat</c>.</summary>
@@ -420,11 +420,21 @@ namespace Golden.Editor
                 AssetDatabase.CreateAsset(config, path);
             }
 
-            config.Configure(0.6f, 24, 8f, 0.03f);
+            config.Configure(PileModels(), 8f, 0.03f);
             EditorUtility.SetDirty(config);
             TransparentMaterial("HairCarpet", Hex(0xD9A441));
             return config;
         }
+
+        /// <summary>The five hair pile models and the most hair each shows (docs/specs/22-art-pipeline.md section 4.4).</summary>
+        private static HairPileModel[] PileModels() => new[]
+        {
+            new HairPileModel(10f, Model("HairTuft")),
+            new HairPileModel(50f, Model("HairClump")),
+            new HairPileModel(100f, Model("HairMound")),
+            new HairPileModel(250f, Model("HairHeap")),
+            new HairPileModel(500f, Model("HairDrift")),
+        };
 
         private static Material TransparentMaterial(string name, Color color)
         {

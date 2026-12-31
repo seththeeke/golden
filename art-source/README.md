@@ -10,8 +10,12 @@ Blender sources for every Golden model. Each model is built by a Python script t
 art-source/
   README.md
   common/golden_blender.py    Unity coordinates, materials, FBX export, preview renders
+  common/golden_hair.py       cartoon hair locks and pile bodies for the five pile models
   hands/build.py              writes hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx
   tweezers/build.py           writes tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx
+  garbagebin/build.py         writes garbagebin/GarbageBin.blend and .../GarbageBin/GarbageBin.fbx
+  hairtuft/ hairclump/ hairmound/ hairheap/ hairdrift/
+                              one build.py each, writing <Pile>.blend and .../<Pile>/<Pile>.fbx
 ```
 
 ## 2. Build a Model

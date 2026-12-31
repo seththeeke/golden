@@ -56,18 +56,49 @@ namespace Golden.Runtime.Tests.Hair
         }
 
         [UnityTest]
-        public IEnumerator RemovingHalfHalvesTheMoundWithinOneSecond()
+        public IEnumerator AFullPileShowsTheModelForItsHairAndCoversItsZone()
         {
             yield return Load();
             var visual = Pile("pg-pile-04");
-            var full = visual.MoundHeight;
-            Assert.AreEqual(0.6f * 1.5f, full, 0.001f, "a full pile of radius 1.5 is 0.9 m tall");
+            Assert.AreEqual(5, visual.ModelCount, "one instance per pile model");
+            Assert.AreEqual("HairHeap", visual.ShownModel, "150 hair shows the model for up to 250");
+            Assert.AreEqual(1.5f, visual.FootprintRadius, 0.001f, "a full pile covers its 1.5 m zone");
+            var shown = 0;
+            foreach (var renderer in Zone("pg-pile-04").GetComponentsInChildren<Renderer>(true))
+            {
+                shown += renderer.enabled ? 1 : 0;
+            }
 
+            Assert.AreEqual(1, shown, "only the shown model draws");
+        }
+
+        [UnityTest]
+        public IEnumerator RemovingHalfShrinksThePileAndSwapsTheModelWithinOneSecond()
+        {
+            yield return Load();
+            var visual = Pile("pg-pile-04");
             _session.Hair.Remove(new ZoneId("pg-pile-04"), 75);
             yield return Wait(1f);
 
             Assert.AreEqual(0.5f, visual.DisplayedFraction, 0.01f);
-            Assert.AreEqual(full / 2f, visual.MoundHeight, 0.01f);
+            Assert.AreEqual(1.5f * Mathf.Sqrt(0.5f), visual.FootprintRadius, 0.01f);
+            Assert.AreEqual("HairMound", visual.ShownModel, "75 hair shows the model for up to 100");
+        }
+
+        [UnityTest]
+        public IEnumerator EachThresholdSwapsToTheNextSmallerModel()
+        {
+            yield return Load();
+            var visual = Pile("pg-pile-05");
+            var zone = new ZoneId("pg-pile-05");
+            Assert.AreEqual("HairDrift", visual.ShownModel, "300 hair");
+            var steps = new (double Remove, string Model)[] { (60, "HairHeap"), (150, "HairMound"), (50, "HairClump"), (32, "HairTuft") };
+            foreach (var (remove, model) in steps)
+            {
+                _session.Hair.Remove(zone, remove);
+                yield return Wait(1f);
+                Assert.AreEqual(model, visual.ShownModel, $"{_session.Hair.Remaining(zone)} hair");
+            }
         }
 
         [UnityTest]
@@ -85,23 +116,8 @@ namespace Golden.Runtime.Tests.Hair
             {
                 Assert.IsFalse(renderer.enabled, $"{renderer.name} is still enabled");
             }
-        }
 
-        [UnityTest]
-        public IEnumerator VisibleClumpsFallAsHairFalls()
-        {
-            yield return Load();
-            var visual = Pile("pg-pile-05");
-            var zone = new ZoneId("pg-pile-05");
-            Assert.AreEqual(24, visual.VisibleClumpCount, "a full pile shows every clump");
-
-            _session.Hair.Remove(zone, 150);
-            yield return Wait(1f);
-            Assert.AreEqual(12, visual.VisibleClumpCount, "at half, clumps 1 to 12 of 24 stay");
-
-            _session.Hair.Remove(zone, 140);
-            yield return Wait(1f);
-            Assert.AreEqual(0, visual.VisibleClumpCount, "below 1/25 no clump stays");
+            Assert.AreEqual("", Pile("pg-pile-03").ShownModel);
         }
 
         [UnityTest]
@@ -109,7 +125,7 @@ namespace Golden.Runtime.Tests.Hair
         {
             yield return Load();
             var config = ScriptableObject.CreateInstance<HairVisualConfig>();
-            config.Configure(0.6f, 24, 8f, 0.03f);
+            config.Configure(System.Array.Empty<HairPileModel>(), 8f, 0.03f);
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             var material = shader == null ? null : new Material(shader);
             var carpetObject = new GameObject("TestCarpet");

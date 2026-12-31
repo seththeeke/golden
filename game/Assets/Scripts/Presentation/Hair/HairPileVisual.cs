@@ -1,57 +1,45 @@
 using System;
+using System.Collections.Generic;
 using Golden.Core.Ids;
 using Golden.Core.Services;
 using Golden.Core.Session;
 using Golden.Core.Util;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>A golden mound and clumps sized by a <c>PILE</c> zone's remaining hair (docs/specs/04-hair-world.md rules 3.8.1 to 3.8.3, 3.8.5).</summary>
-    /// <remarks>Sits on the zone object, whose position is the zone center. The primitives are built on <see cref="Bind"/>, because their size and clump spread come from the zone definition.</remarks>
+    /// <summary>A cartoon hair pile sized and chosen by a <c>PILE</c> zone's remaining hair (docs/specs/04-hair-world.md rule 3.8, docs/specs/22-art-pipeline.md section 4.4).</summary>
+    /// <remarks>Sits on the zone object, whose position is the zone center. The models are instantiated on <see cref="Bind"/>, because their size comes from the zone definition.</remarks>
     public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
     {
         private const string LogCategory = "Hair";
-        private const float ClumpWidth = 0.12f;
-        private const float ClumpHeight = 0.06f;
-        private const float ClumpSpread = 0.95f;
-        private const float MinFootprint = 0.35f;
-        private const float FootprintGrowth = 0.65f;
+        private const double FullTurnDegrees = 360.0;
 
         [SerializeField] private string zoneId = "";
         [SerializeField] private HairVisualConfig? config;
-        [SerializeField] private Material? hairMaterial;
 
+        private readonly List<Transform> _instances = new List<Transform>();
+        private readonly List<Renderer[]> _renderers = new List<Renderer[]>();
+        private readonly List<float> _maxHair = new List<float>();
         private GameSession? _session;
         private ZoneId _zone;
         private float _radius;
+        private float _initialHair;
         private float _displayed;
-        private MeshRenderer? _mound;
-        private MeshRenderer[] _clumps = Array.Empty<MeshRenderer>();
+        private int _shown = -1;
 
         /// <summary>The fraction of the zone's hair the pile currently shows, eased toward the actual fraction.</summary>
         public float DisplayedFraction => _displayed;
 
-        /// <summary>The mound's height above the floor in meters; for tests.</summary>
-        public float MoundHeight => _mound == null ? 0f : _mound.transform.localScale.y / 2f;
+        /// <summary>The name of the model currently drawn, or an empty string when none is.</summary>
+        public string ShownModel => _shown < 0 ? "" : _instances[_shown].name;
 
-        /// <summary>The number of clumps currently drawn; for tests.</summary>
-        public int VisibleClumpCount
-        {
-            get
-            {
-                var count = 0;
-                for (var i = 0; i < _clumps.Length; i++)
-                {
-                    if (_clumps[i].enabled)
-                    {
-                        count++;
-                    }
-                }
+        /// <summary>The drawn pile's footprint radius in meters: the zone radius times the square root of the displayed fraction.</summary>
+        public float FootprintRadius => _radius * Mathf.Sqrt(Mathf.Max(0f, _displayed));
 
-                return count;
-            }
-        }
+        /// <summary>The number of model instances built, one per configured model; for tests.</summary>
+        public int ModelCount => _instances.Count;
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
@@ -80,7 +68,8 @@ namespace Golden.Presentation.Hair
 
             _session = session;
             _radius = (float)zone.RadiusMeters;
-            if (_mound == null)
+            _initialHair = (float)zone.InitialHair;
+            if (_instances.Count == 0)
             {
                 Build(config);
             }
@@ -90,29 +79,41 @@ namespace Golden.Presentation.Hair
         }
 
         /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>
-        internal void Configure(string zoneId, HairVisualConfig config, Material? hairMaterial)
+        internal void Configure(string zoneId, HairVisualConfig config)
         {
             this.zoneId = zoneId;
             this.config = config;
-            this.hairMaterial = hairMaterial;
         }
 
+        /// <summary>One instance of every configured model, turned to a yaw fixed by the zone id so piles differ.</summary>
         private void Build(HairVisualConfig visuals)
         {
-            _mound = PrimitiveFactory.Create(PrimitiveType.Sphere, "PileMound", transform, hairMaterial, true);
-            _mound.transform.localPosition = Vector3.zero;
-
-            var count = Mathf.Max(0, visuals.ClumpCount);
-            _clumps = new MeshRenderer[count];
-            var random = new SeededRandom(StableHash.Fnv1a32(zoneId));
-            for (var i = 0; i < count; i++)
+            var yaw = (float)(new SeededRandom(StableHash.Fnv1a32(zoneId)).NextDouble() * FullTurnDegrees);
+            for (var i = 0; i < visuals.PileModels.Count; i++)
             {
-                var angle = 2.0 * Math.PI * random.NextDouble();
-                var distance = ClumpSpread * _radius * Math.Sqrt(random.NextDouble());
-                var clump = PrimitiveFactory.Create(PrimitiveType.Cube, $"PileClump{i:00}", transform, hairMaterial, true);
-                clump.transform.localPosition = new Vector3((float)(Math.Cos(angle) * distance), ClumpHeight / 2f, (float)(Math.Sin(angle) * distance));
-                clump.transform.localScale = new Vector3(ClumpWidth, ClumpHeight, ClumpWidth);
-                _clumps[i] = clump;
+                var prefab = visuals.PileModels[i].Model;
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                var instance = Instantiate(prefab, transform, false);
+                instance.name = prefab.name;
+                instance.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                foreach (var child in instance.GetComponentsInChildren<Transform>(true))
+                {
+                    child.gameObject.layer = gameObject.layer;
+                }
+
+                var renderers = instance.GetComponentsInChildren<Renderer>(true);
+                foreach (var renderer in renderers)
+                {
+                    renderer.shadowCastingMode = ShadowCastingMode.On;
+                }
+
+                _instances.Add(instance.transform);
+                _renderers.Add(renderers);
+                _maxHair.Add(visuals.PileModels[i].MaxHair);
             }
         }
 
@@ -129,21 +130,42 @@ namespace Golden.Presentation.Hair
             Apply();
         }
 
-        private void Apply()
+        /// <summary>The index of the first instance whose model holds <paramref name="hair"/>, or the last.</summary>
+        private int ModelFor(float hair)
         {
-            if (_mound == null || config == null)
+            for (var i = 0; i < _maxHair.Count; i++)
             {
-                return;
+                if (hair <= _maxHair[i])
+                {
+                    return i;
+                }
             }
 
-            var visible = enabled && _displayed >= HairEase.HiddenBelow;
-            var height = config.PileHeightPerRadius * _radius * _displayed;
-            var footprint = _radius * (MinFootprint + (FootprintGrowth * Mathf.Sqrt(Mathf.Max(0f, _displayed))));
-            _mound.transform.localScale = new Vector3(2f * footprint, 2f * height, 2f * footprint);
-            _mound.enabled = visible;
-            for (var i = 0; i < _clumps.Length; i++)
+            return _instances.Count - 1;
+        }
+
+        private void Apply()
+        {
+            var visible = enabled && _session != null && _displayed >= HairEase.HiddenBelow;
+            _shown = visible ? ModelFor(_displayed * _initialHair) : -1;
+            var scale = Vector3.one * FootprintRadius;
+            for (var i = 0; i < _instances.Count; i++)
             {
-                _clumps[i].enabled = visible && _displayed >= (i + 1f) / (_clumps.Length + 1f);
+                var shown = i == _shown;
+                if (shown)
+                {
+                    _instances[i].localScale = scale;
+                }
+
+                SetEnabled(_renderers[i], shown);
+            }
+        }
+
+        private static void SetEnabled(Renderer[] renderers, bool shown)
+        {
+            for (var i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].enabled = shown;
             }
         }
 
@@ -151,14 +173,10 @@ namespace Golden.Presentation.Hair
 
         private void OnDisable()
         {
-            if (_mound != null)
+            _shown = -1;
+            for (var i = 0; i < _renderers.Count; i++)
             {
-                _mound.enabled = false;
-            }
-
-            for (var i = 0; i < _clumps.Length; i++)
-            {
-                _clumps[i].enabled = false;
+                SetEnabled(_renderers[i], false);
             }
         }
     }

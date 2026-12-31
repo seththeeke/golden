@@ -265,3 +265,17 @@ The model looked wrong in the game while the Blender preview looked right.
 ## What to do instead
 
 Set each model material's color in its Unity `.mat` asset from the hex value in `docs/specs/22-art-pipeline.md` section 5. Never rely on the color an FBX carries.
+
+# 18. FBX export drops unused material slots
+
+## Problem Statement
+
+`HairTuft` has no body, so no face used its `HairShade` slot. The FBX exporter left the material out, and a setup script that set the color of `HairTuft/Materials/HairShade.mat` threw because the asset never existed.
+
+## Why it was bad
+
+The script stopped halfway through the asset setup and had to run again.
+
+## What to do instead
+
+A material exists in Unity only when a face of the model uses it. Scripts that set model materials skip a material that a model does not have.

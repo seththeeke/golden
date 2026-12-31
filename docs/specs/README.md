@@ -19,7 +19,7 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `10-hud-and-devtools.md` | `HUD` | 1 | HUD, developer panel, overlays, presentation toggle | Draft |
 | `11-playground.md` | `PG` | 1 | Starting clearing, layout, balance profile, scenarios, smoke gate, Phase 1 acceptance | Draft |
 | `12-audio-feedback.md` | `SND` | 1 | Cue framework, a sound for every action, generated placeholder clips | Draft |
-| `22-art-pipeline.md` | `ART` | Art track | `art-source/` package, Blender conventions, model import, first-person hands and tweezers models | Approved |
+| `22-art-pipeline.md` | `ART` | Art track | `art-source/` package, Blender conventions, model import, first-person hands, tweezers, garbage bin and five hair pile models | Approved |
 
 ## 2. Execution Order
 
@@ -31,7 +31,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1a. Collect and deposit | `HAIR-1`, `COL-1`, `CTR-1`, `COL-2`, `ECO-1`, `HAIR-2`, `HAIR-3`, `HUD-1`, `INT-1`, `COL-3`, `COL-4`, `CTR-2`, `ECO-2` |
 | 1b. Upgrade and save | `PLR-3`, `HUD-2`, `COL-5`, `CTR-3`, `UPG-1`, `UPG-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `UPG-3`, `SAVE-4`, `SND-1`, `SND-2`, `HUD-3` |
 | 1c. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
-| Art track | `ART-1` |
+| Art track | `ART-1`, `ART-2`, `ART-3` |
 
 Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds pause, the developer panel, the other three tools, the second container, upgrades and saves; after `UPG-3` the upgrade loop is playable, and after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line.
 
