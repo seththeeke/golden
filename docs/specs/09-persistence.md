@@ -281,7 +281,7 @@ public sealed class SaveLifecycle : MonoBehaviour, IGameRootConsumer
 
 // Scripts/DevTools/Commands/SaveCommands.cs, namespace Golden.DevTools.Commands (one class per file)
 // HUD-2 builds these with the developer panel. Group "Save": "Save now" (SaveNow(MANUAL)); "Reload" (SaveNow(MANUAL), then reload the active scene);
-// "Delete save and restart" (Delete(slot), then reload the active scene); "Open saves folder" (EditorUtility.RevealInFinder in the Editor, Application.OpenURL of the folder in a player).
+// "Delete save and restart" (Saves.StartOver() of rule 3.6.6, so no unload save rewrites it, then reload the active scene); "Open saves folder" (EditorUtility.RevealInFinder in the Editor, Application.OpenURL of the folder in a player).
 public sealed class SaveNowCommand : IDevCommand { }
 public sealed class ReloadCommand : IDevCommand { }
 public sealed class DeleteSaveCommand : IDevCommand { }

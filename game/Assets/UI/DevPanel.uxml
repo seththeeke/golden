@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DevPanel.uss" />
+    <ui:VisualElement name="dev-panel" class="dev-panel">
+        <ui:Label name="dev-title" class="dev-title" />
+        <ui:ScrollView name="dev-groups" class="dev-groups" />
+    </ui:VisualElement>
+</ui:UXML>

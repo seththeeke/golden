@@ -31,6 +31,9 @@ namespace Golden.Runtime.Root
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static Func<ISaveStorage>? SaveStorageOverride;
 
+        /// <summary>The folder that holds the save files: <c>persistentDataPath/saves</c>.</summary>
+        public static string SavesFolder => Path.Combine(Application.persistentDataPath, "saves");
+
         /// <summary>How the session's state was loaded; <c>NEW_GAME</c> until <c>Awake</c> runs.</summary>
         public LoadOutcome LoadOutcome { get; private set; } = LoadOutcome.NEW_GAME;
 
@@ -122,7 +125,7 @@ namespace Golden.Runtime.Root
                 return SaveStorageOverride();
             }
 
-            return HairSwitch.Enabled ? new FileSaveStorage(Path.Combine(Application.persistentDataPath, "saves")) : new InMemorySaveStorage();
+            return HairSwitch.Enabled ? new FileSaveStorage(SavesFolder) : new InMemorySaveStorage();
         }
 
         private void Update()
