@@ -520,3 +520,19 @@ The bug drew grass inside a room, and only a rendered view of the room showed it
 
 1. Key a generated asset by something unique: when siblings share a name, add the sibling index, as `SurfaceCopy` does now.
 2. After a rebuild, render each changed room and look at it; a test that only checks that a renderer was replaced cannot see what the replacement draws.
+
+# 35. A test filter with several names matches nothing, and a polling loop waits it out
+
+## Problem Statement
+
+`unity command test run --filter-type testName --filter "A;B;C;D"` was given four namespace prefixes joined by semicolons. The filter matched no test, the command printed `No PlayMode tests matched` and started nothing, and the polling loop after it waited the full ten minutes for a run that never began. It happened twice in one run.
+
+## Why it was bad
+
+Twenty minutes went to waiting on nothing, and the second time the wait also hid a compile error that the run would have reported at once.
+
+## What to do instead
+
+1. Pass one name or prefix per `--filter`, such as `Golden.Runtime.Tests.House`, and run the groups one after another.
+2. Read the `test run` output before polling: stop when it says no tests matched or reports an error.
+3. Recompile and confirm `failed: false` before starting a test run.

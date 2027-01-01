@@ -12,7 +12,7 @@ namespace Golden.Editor
     /// Builds the house's five halls (docs/specs/23-house-graybox.md rules 3.23 and 3.27): the west and pool halls west of the Great
     /// Room, the east, kids' and north halls east of it. Each hall's shell stands under <c>House/&lt;Root&gt;</c>: a floor and a ceiling
     /// under every wall the hall owns, the wall segments of rule 3.23.3 with the empty door openings of rule 3.23.5 that lie in them
-    /// (casings on both faces), and <c>DoorDogBedroom</c>, the closed placeholder of rule 3.23.6. The dressing of rule 3.27 (runners,
+    /// (casings on both faces); Goldie's door in the east wall's opening is a working door of <c>HouseDoors</c> (docs/specs/27-final-boss.md leg BOSS-6). The dressing of rule 3.27 (runners,
     /// pictures, console tables with candles, vases and trinkets) stands under the root <c>HallFurniture</c>, and the downlights under
     /// <c>Lighting/&lt;Root&gt;</c>.
     /// </summary>
@@ -275,7 +275,6 @@ namespace Golden.Editor
             Run(east, "WallNorthWest", true, East.MinX, Kids.MinX, East.MaxZ, East.MaxZ + Wall, -1f, m, true);
             Run(east, "WallNorthEast", true, Kids.MaxX, outerEast, East.MaxZ, East.MaxZ + Wall, -1f, m, true, ("OpeningKidBoy", BoyDoorX));
             Run(east, "WallEast", false, East.MinZ, East.MaxZ, East.MaxX, outerEast, -1f, m, false, ("DoorDogBedroom", DogDoorZ));
-            BuildDogDoor(east, new Vector3(East.MaxX + (Wall / 2f), 0f, DogDoorZ), m);
 
             var kids = ShellRoot(house, Kids);
             var kidsSouth = East.MaxZ + Wall;
@@ -398,24 +397,6 @@ namespace Golden.Editor
                 PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingNorth", root, new Vector3(proud, height / 2f, side), sideSize, frame);
                 PlaygroundBuilder.Part(PrimitiveType.Cube, prefix + "CasingHead", root, new Vector3(proud, headY, 0f), new Vector3(CasingDepth, bar, headLength), frame);
             }
-        }
-
-        /// <summary>
-        /// Rule 3.23.6: <c>DoorDogBedroom</c> at the east wall's center plane, built like rule 3.11.2's placeholders and never a
-        /// <c>DoorStation</c>: <c>Leaf</c>, a fixed 0.05 m leaf with a collider that blocks the player and the focus ray, <c>Pull</c> on the
-        /// hall side 0.12 m from the leaf's north edge, and the three casing bars on the hall face. The hall lies toward -x.
-        /// </summary>
-        private static void BuildDogDoor(Transform room, Vector3 position, Palette m)
-        {
-            var root = DoorRoot(room, "DoorDogBedroom", position);
-            var half = HouseSideWalls.OpeningHalfWidth;
-            var height = HouseSideWalls.OpeningHeight;
-            var leaf = PlaygroundBuilder.Box(root, "Leaf", new Vector3(0f, height / 2f, 0f), new Vector3(LeafThickness, height, half * 2f), m.Door);
-            PlaygroundBuilder.Shell(leaf);
-
-            var pullX = -((LeafThickness / 2f) + (PullThickness / 2f));
-            PlaygroundBuilder.Part(PrimitiveType.Cube, "Pull", root, new Vector3(pullX, PullHeight, half - PullInset), new Vector3(PullThickness, PullLength, PullThickness), m.Frame);
-            Casing(root, string.Empty, false, -1f, m.Frame);
         }
 
         /// <summary>Rule 3.27: writes the console prefab and places every hall's runner, pictures, consoles and console dressing under the root <c>HallFurniture</c>.</summary>

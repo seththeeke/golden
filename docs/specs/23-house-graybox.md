@@ -311,7 +311,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 | `house-door-bath-boy` | `house-kid-boy` | `house-kids-bath` | x 33.4 | z 11.5 |
 | `house-door-bath-girl` | `house-kid-girl` | `house-kids-bath` | x 33.4 | z 15.3 |
 
-6. `DoorDogBedroom`, a closed placeholder like `DoorWestHall` of rule 3.11.2, stands in the east hall's east wall (x 35.2) at z 2.9 and never opens. The Great Room's `DoorWestHall` and `DoorEastHall` placeholders become the openings of the two hall doors.
+6. `house-door-goldie`, Goldie's door, stands in the east hall's east wall (x 35.2) at z 2.9: a working door gated at 80% cleanliness, with its sign on the hall face, leading to Goldie's room (`docs/specs/27-final-boss.md` leg `BOSS-6`). The Great Room's `DoorWestHall` and `DoorEastHall` placeholders become the openings of the two hall doors.
 7. Furniture everywhere is full size for a grand house; nothing is built smaller than its real-world size. Object names describe pieces generically (no brand or franchise names), and Blender replaces them later.
 
 ### 3.24 The Garage

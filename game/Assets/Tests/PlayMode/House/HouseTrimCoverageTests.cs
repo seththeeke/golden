@@ -28,7 +28,7 @@ namespace Golden.Runtime.Tests.House
 
         /// <summary>Rule 3.23.2: the rooms of the level that lie outdoors.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly string[] OutdoorRooms = { "house-garden" };
+        private static readonly string[] OutdoorRooms = { "house-garden", "goldies-room" };
         private const float BoundsMargin = 0.05f;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -110,7 +110,7 @@ namespace Golden.Runtime.Tests.House
             }
         }
 
-        /// <summary>The ids of the level's indoor rooms, every room but <see cref="OutdoorRooms"/>.</summary>
+        /// <summary>The ids of the level's trimmed rooms: every room but <see cref="OutdoorRooms"/>, the garden and Goldie's plank barn.</summary>
         private string[] LevelRoomIds() =>
             _player.Session.Definition.Level.Rooms.Items.Select(room => room.Id.Value).Where(id => !OutdoorRooms.Contains(id)).ToArray();
 

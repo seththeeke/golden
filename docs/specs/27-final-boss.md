@@ -263,7 +263,7 @@ Each level's boss is a `BossConfig` asset referenced by `LevelConfig.boss`; the 
 
 | Asset | Field | Type | Playground value |
 |---|---|---|---|
-| `BossConfig` | `doorId` | `string` | `pg-door-goldie` (house: `door-dog-bedroom`) |
+| `BossConfig` | `doorId` | `string` | `pg-door-goldie` (house: `house-door-goldie`) |
 | `BossConfig` | `requiredCleanliness` | `float` | 0.80 |
 | `BossConfig` | `bedReachMeters` | `float` | 2.5 m from the bed's edge |
 | `BossConfig` | `strollSeconds`, `lookSeconds`, `barkSeconds` | `float` | 4, 2, 2 s |
@@ -394,8 +394,8 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 ### BOSS-6: Goldie's room in the house
 
 1. Requires: `BOSS-5`, `HOUSE-19`.
-2. Build: `DoorDogBedroom` becomes `door-dog-bedroom`, `Goldie's Door`, from the east hall to `goldies-room`, gated at 0.80, with the sign on its west face and the passage east of it; the arena at (66, -200, 2.9) with its entrance on its west wall; `HouseBoss.asset` with the house's kick-out point in front of the door, facing east, and its final shot of the Great Room's fireplace with the final bed point on the hearth rug; `HouseBuilder` runs `BossArenaBuilder`.
-3. Tests: `HouseSceneTests` gains: Goldie's door is gated with the sign; the passage portal leads into the arena; the house boss asset passes the validator.
+2. Build: the placeholder `DoorDogBedroom` gives way to `house-door-goldie`, `Goldie's Door`, a working door of `HouseDoors` at (35.2, 0, 2.9) from `house-hall-east` to `goldies-room`, gated at 0.80, with the sign on its hall face; `HouseGoldie` builds the passage east of it (inside x 35.3 to 39.3 and z 1.4 to 4.4, 3 m high, the portal at x 38.8), the arena at (66, -200, 2.9) with its entrance on its west wall, and `HouseBoss.asset` with the kick-out point at (34.2, 0, 2.9) facing east and the final shot from (0, 2.2, -3.5) toward the final bed point on the hearth at (0, 0, 3.6); `HouseBuilder` runs `HouseGoldie` after the developer tools and wires the `Boss` root's consumers.
+3. Tests: `HouseGoldieTests`: the house boss is gated at 0.80 on `house-door-goldie` and validates; the passage portal leads into the arena; `Go to Goldie's room` reaches it. `HouseHallTests`: Goldie's door is a gated station with its sign on the hall face that stops the player below 80%. `HouseDoorTests` drops the closed placeholder cases: the house has none.
 4. Done when: the definition of done passes and the house scene is rebuilt.
 5. Playground check: In the house, walk the east hall to Goldie's door and read the sign; use `Set cleanliness to 80%`, open the door and enter the barn; use `Complete campaign` and see Goldie asleep by the fireplace.
 
@@ -406,4 +406,5 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 3. 2027-01-01, BOSS-3: `BossConfig` assets and `PlaygroundBoss.asset`; `BossArenaBuilder` (`Build`, `BuildSystems`, `BuildSign`, `WriteBossConfig`, `Routes`) and `pg-door-goldie` in the north room's north wall with the sign on its south face; `GoldieDoorSign`, `ArenaPortal`, `DogBedStation` (on layer Station, so the focus ray finds the bed), `BossDriver` (`TeleportToArena`, `TeleportBesideBed`, which stands the player 1 m outside the cloud for Phase 3), `BossPileRegistry`, `BossHudPanel`, `ScreenFader`, `GoldieView`, `BossPileView`, `DoorSignView`; `PlayerMotor.MovementLocked`; the `Boss` developer group and `BossBoot` for `-boss <phase>`. The playground's passage casts no shadow. The house level carries no boss until `BOSS-6`. The bark, roar and whimper cues play when Goldie's action changes to `BARK`, `ROAR` and `BELLY_UP`. Shares one commit with `BOSS-4` and `BOSS-5`.
 4. 2027-01-01, BOSS-4: `StormCloudView` with its blocking capsule sized at runtime, `HairballView`, `SplatOverlay`, and the storm cues.
 5. 2027-01-01, BOSS-5: `EndSequence` with `EndStage`, the concession poses, the victory cues and `Complete campaign`. The credits hold three placeholder lines (`Golden`, `A game about a golden retriever and her hair`, `Thank you for playing.`) before the stats. EditMode 1004 of 1004, coverage lowest `BossGeometry` 96.43%, PlayMode 489 of 489, build and smoke pass.
+6. 2027-01-01, BOSS-6: `house-door-goldie` joins `HouseDoors` in place of the placeholder `DoorDogBedroom`, with its sign on the hall face; `HouseGoldie` builds the passage, the arena at (66, -200, 2.9) and `HouseBoss.asset`. The room kits follow: `Halls.json` drops the placeholder's piece and type (its model stays in `Halls.blend` until the art track removes it), and `Doors.json` gains the new door's `Panel`. `HouseTrimCheck` and `HouseTrimCoverageTests` leave Goldie's plank barn untrimmed; `HouseSkinTests` leaves the placeholder sign unskinned. The sign stands 0.3 m proud of the door at head height, so a player walking at the door stops at the sign. House counts: 18 doors, 20 rooms, 222 lights. EditMode 1004 of 1004, coverage lowest `BossGeometry` 96.43%, PlayMode 489 of 489, build and smoke pass.
 

@@ -123,6 +123,12 @@ namespace Golden.Runtime.Tests.House
                         continue;
                     }
 
+                    if (renderer.GetComponentInParent<Golden.Runtime.Boss.GoldieDoorSign>(true) != null)
+                    {
+                        // Goldie's sign is a primitive placeholder until its Blender model (docs/specs/27-final-boss.md section 2).
+                        continue;
+                    }
+
                     Assert.That(replaced.Contains(renderer), $"{path}: {renderer.transform.parent.name}/{renderer.name} has no skin");
                 }
             }

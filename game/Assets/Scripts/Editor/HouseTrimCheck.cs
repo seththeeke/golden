@@ -27,7 +27,8 @@ namespace Golden.Editor
             var rooms = roots.SelectMany(go => go.GetComponentsInChildren<RoomAuthoring>(true)).ToArray();
             var runs = roots.SelectMany(go => go.GetComponentsInChildren<TrimAuthoring>(true)).ToArray();
             var failures = new List<string>();
-            foreach (var entry in level.Rooms.Where(candidate => !HouseRooms.IsOutdoors(candidate.RoomId)))
+            // Goldie's barn is no house room: it has plank walls and no trim (docs/specs/27-final-boss.md rule 3.2.2).
+            foreach (var entry in level.Rooms.Where(candidate => !HouseRooms.IsOutdoors(candidate.RoomId) && candidate.RoomId != BossArenaBuilder.ArenaRoom))
             {
                 var matches = rooms.Where(room => room.RoomId == entry.RoomId).ToArray();
                 if (matches.Length != 1)
