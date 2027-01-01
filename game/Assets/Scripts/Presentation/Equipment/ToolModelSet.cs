@@ -8,6 +8,31 @@ namespace Golden.Presentation.Equipment
     public sealed class ToolModelSet : ScriptableObject
     {
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
+        [SerializeField] private Material? fxDot;
+        [SerializeField] private Material? fxRing;
+        [SerializeField] private Material? fxSparkle;
+        [SerializeField] private Material? fxStreak;
+        [SerializeField] private Material? fxVortex;
+
+        /// <summary>The effect material template of <paramref name="kind"/> (docs/specs/27-tool-art.md section 4.1).</summary>
+        public Material? Fx(FxKind kind) => kind switch
+        {
+            FxKind.DOT => fxDot,
+            FxKind.RING => fxRing,
+            FxKind.SPARKLE => fxSparkle,
+            FxKind.STREAK => fxStreak,
+            _ => fxVortex,
+        };
+
+        /// <summary>Sets the effect materials; for Editor tooling and tests.</summary>
+        internal void ConfigureFx(Material dot, Material ring, Material sparkle, Material streak, Material vortex)
+        {
+            fxDot = dot;
+            fxRing = ring;
+            fxSparkle = sparkle;
+            fxStreak = streak;
+            fxVortex = vortex;
+        }
 
         /// <summary>The model prefab drawn for <paramref name="kind"/>.</summary>
         public bool TryGet(ToolModelKind kind, out GameObject model)

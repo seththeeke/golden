@@ -7,9 +7,9 @@ namespace Golden.Presentation.Equipment
     /// <summary>The hand vacuum: a compact body with a clear dust cup, a handle and a nozzle (docs/specs/16-equipment-tiers.md rule 3.5.5). While it collects, hair streams into the nozzle, the body jitters, the motor fan spins up and the cup's golden fill rises; the bin empties it.</summary>
     public sealed class HandVacuumRig : ToolRig
     {
-        private const float StreamPerSecond = 70f;
+        private const float StreamPerSecond = 110f;
         private const float StreamGravity = 6f;
-        private const float StreamVortex = 0f;
+        private const float StreamVortex = 4f;
         private const float JitterMeters = 0.004f;
         private const float FanTopDegreesPerSecond = 2400f;
         private const float FanSpinUpPerSecond = 6f;
@@ -37,6 +37,7 @@ namespace Golden.Presentation.Equipment
         private Transform? _fan;
         private Transform? _cupFill;
         private SuctionStream? _stream;
+        private SuctionFx? _fx;
         private float _fanSpeed;
         private float _fanAngle;
         private float _fill;
@@ -48,6 +49,9 @@ namespace Golden.Presentation.Equipment
         public override float Fill => _fill;
 
         /// <inheritdoc/>
+        public override float TriggerPull => _squeeze;
+
+        /// <inheritdoc/>
         public override int StreamParticleCount => _stream?.ParticleCount ?? 0;
 
         /// <inheritdoc/>
@@ -57,13 +61,14 @@ namespace Golden.Presentation.Equipment
             if (SpawnModel(Kind, Root, materials, renderers))
             {
                 // The Blender hand vacuum (docs/specs/27-tool-art.md section 4).
-                HoldPose(Root, new Vector3(0f, 0.01f, 0f), new Vector3(5f, -12f, 0f));
+                HoldPose(Root, new Vector3(-0.01f, 0.06f, 0.02f), new Vector3(5f, -12f, 0f));
                 _body = Require(Root, "Body");
                 _fan = Require(Root, "Body/Fan");
                 _trigger = Require(Root, "Body/Trigger");
                 _cupFill = Require(Root, "Body/CupFill");
                 _fillAlongZ = true;
                 Tip = Require(Root, "Body/ModelTip");
+                GripRight = Node(_body, "GripRight", new Vector3(0f, -0.046f, -0.03f), materials);
                 var cup = Own(OwnCopy(Require(Root, "Body/DustCup").GetComponent<Renderer>()));
                 cup.SetColor("_BaseColor", new Color(0.85f, 0.93f, 0.97f, 0.22f));
                 cup.SetFloat("_Smoothness", 0.92f);
@@ -81,6 +86,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream = new SuctionStream(Root, materials.Hair, materials.Layer, StreamPerSecond, StreamGravity, StreamVortex, false);
+            _fx = SuctionFx.Create(Kind, Root, materials);
             SetFill(0f);
         }
 
@@ -180,6 +186,7 @@ namespace Golden.Presentation.Equipment
             if (_stream != null && tip != null)
             {
                 _stream.Tick(deltaSeconds, collecting, frame.Sources, tip);
+                _fx?.Tick(deltaSeconds, collecting, frame.Sources, tip);
             }
         }
 
@@ -196,6 +203,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream?.Clear();
+            _fx?.Clear();
         }
 
         /// <inheritdoc/>
@@ -203,6 +211,8 @@ namespace Golden.Presentation.Equipment
         {
             _stream?.Dispose();
             _stream = null;
+            _fx?.Dispose();
+            _fx = null;
             foreach (var material in _materials)
             {
                 if (material != null)

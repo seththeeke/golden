@@ -16,6 +16,15 @@ namespace Golden.Presentation.Equipment
         /// <summary>Where collected hair arrives.</summary>
         public Transform? Tip { get; protected set; }
 
+        /// <summary>Where the right hand holds the tool: the handle's center, riding the part that moves (docs/specs/27-tool-art.md rule 3.3); null for the tweezers' own hand.</summary>
+        public Transform? GripRight { get; protected set; }
+
+        /// <summary>Where the left hand holds the tool, or null when it rests.</summary>
+        public Transform? GripLeft { get; protected set; }
+
+        /// <summary>How far the right index finger pulls the trigger: 0 resting on it, 1 pulled.</summary>
+        public virtual float TriggerPull => 0f;
+
         /// <summary>True while a click motion or a recoil runs.</summary>
         public virtual bool IsMoving => false;
 

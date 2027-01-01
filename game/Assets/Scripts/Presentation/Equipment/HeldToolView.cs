@@ -10,6 +10,7 @@ using UnityEngine;
 namespace Golden.Presentation.Equipment
 {
     /// <summary>The first-person hands and the equipped tool's model in view, with the pinch, push, roll and swing of each use (docs/specs/05-collection-and-equipment.md rules 3.6.1 to 3.6.4, 3.6.7 and 3.6.9, docs/specs/25-art-pipeline.md section 6).</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HeldToolView : MonoBehaviour, IGameRootConsumer
     {
         private const float OpenYawDegrees = 3f;
@@ -45,6 +46,28 @@ namespace Golden.Presentation.Equipment
         [SerializeField] private Material? hairMaterial;
         [SerializeField] private ToolModelSet? toolModels;
 
+        /// <summary>Which grip hand holds each tool and how it turns on the tool's grip point (docs/specs/27-tool-art.md rule 3.3): the right hand's grip and Euler angles, then the left's, or null to leave the left hand resting.</summary>
+        private static readonly Dictionary<ToolModelKind, (string Right, Vector3 RightEuler, string? Left, Vector3 LeftEuler)> HandGrips = new Dictionary<ToolModelKind, (string, Vector3, string?, Vector3)>
+        {
+            { ToolModelKind.LINT_ROLLER, ("RightWand", new Vector3(-32f, 0f, 0f), null, Vector3.zero) },
+            { ToolModelKind.MJOLNIR, ("RightPistol", Vector3.zero, null, Vector3.zero) },
+            { ToolModelKind.BROOM, ("RightWand", Vector3.zero, "LeftWand", new Vector3(20f, 0f, 0f)) },
+            { ToolModelKind.HAND_VACUUM, ("RightPistol", new Vector3(18f, 0f, 0f), null, Vector3.zero) },
+            { ToolModelKind.SHOP_VACUUM, ("RightWand", Vector3.zero, "LeftWand", Vector3.zero) },
+            { ToolModelKind.EXPERIMENT_G1, ("RightPistol", new Vector3(-15f, 0f, 0f), null, Vector3.zero) },
+            { ToolModelKind.FURIMINATOR, ("RightPistol", new Vector3(12f, 0f, 0f), null, Vector3.zero) },
+            { ToolModelKind.PARTICLE_OBLITERATOR, ("RightPistol", new Vector3(12f, 0f, 0f), "LeftPistol", Vector3.zero) },
+            { ToolModelKind.POCKET_BLACK_HOLES, ("RightOpen", Vector3.zero, null, Vector3.zero) },
+        };
+
+        private const string TriggerShape = "Trigger";
+
+        private readonly Dictionary<string, Transform> _gripHands = new Dictionary<string, Transform>();
+        private Transform? _handsRoot;
+        private Transform? _heldRight;
+        private Transform? _heldLeft;
+        private Transform? _lintGrip;
+        private Transform? _mjolnirGrip;
         private readonly List<Renderer> _renderers = new List<Renderer>();
         private IDisposable? _toolActivated;
         private IDisposable? _equipped;
@@ -180,6 +203,17 @@ namespace Golden.Presentation.Equipment
             if (handsModel != null)
             {
                 var hands = Spawn(handsModel, "Hands", transform);
+                _handsRoot = hands;
+                foreach (var grip in new[] { "RightPistol", "RightWand", "LeftWand", "LeftPistol", "RightOpen" })
+                {
+                    var hand = hands.Find(grip);
+                    if (hand != null)
+                    {
+                        _gripHands[grip] = hand;
+                        hand.gameObject.SetActive(false);
+                    }
+                }
+
                 _rightHand = hands.Find("RightHand");
                 _gripSkin = _rightHand == null ? null : _rightHand.GetComponent<SkinnedMeshRenderer>();
                 _pinchShape = _gripSkin == null || _gripSkin.sharedMesh == null ? -1 : _gripSkin.sharedMesh.GetBlendShapeIndex(PinchShape);
@@ -202,6 +236,7 @@ namespace Golden.Presentation.Equipment
                 ToolRig.Nest(roller);
                 _lintRoller = roller.gameObject;
                 _rollerModel = true;
+                _lintGrip = PrimitiveFactory.Empty("GripRight", roller, new Vector3(0f, 0.002f, 0.021f));
                 _drum = roller.Find("Drum");
                 var sheet = _drum == null ? null : _drum.Find("Roll")?.GetComponent<Renderer>();
                 if (sheet != null)
@@ -228,6 +263,7 @@ namespace Golden.Presentation.Equipment
                 ToolRig.MoveModel(hammerModel, hammer, gameObject.layer, _renderers);
                 _mjolnir = hammer.gameObject;
                 _mjolnirTip = hammer.Find("Head/ModelTip");
+                _mjolnirGrip = PrimitiveFactory.Empty("GripRight", hammer, new Vector3(0f, 0.005f, 0f));
             }
             else
             {
@@ -337,6 +373,94 @@ namespace Golden.Presentation.Equipment
                 _ => _shownRig?.Tip ?? _fallbackTip,
             };
             ResetMotion();
+            HoldWithHands(kind);
+        }
+
+        /// <summary>Puts the tool's grip hands on its grip points and hides the hands they replace (docs/specs/27-tool-art.md rule 3.3): the hand rides the grip point, so it moves with every sweep, recoil and swing.</summary>
+        private void HoldWithHands(ToolModelKind? kind)
+        {
+            Park(ref _heldRight);
+            Park(ref _heldLeft);
+            var rightGrip = kind switch
+            {
+                ToolModelKind.LINT_ROLLER => _lintGrip,
+                ToolModelKind.MJOLNIR => _mjolnirGrip,
+                _ => _shownRig?.GripRight,
+            };
+            var holds = kind != null && HandGrips.TryGetValue(kind.Value, out var grips) && rightGrip != null && _gripHands.ContainsKey(grips.Right);
+            var right = _rightHand;
+            var left = _handsRoot == null ? null : _handsRoot.Find("LeftHand");
+            if (right != null)
+            {
+                right.gameObject.SetActive(!holds);
+            }
+
+            if (!holds)
+            {
+                if (left != null)
+                {
+                    left.gameObject.SetActive(true);
+                }
+
+                return;
+            }
+
+            var config = HandGrips[kind!.Value];
+            _heldRight = Attach(config.Right, rightGrip!, config.RightEuler);
+            var leftGrip = _shownRig?.GripLeft;
+            var leftHeld = config.Left != null && leftGrip != null && _gripHands.ContainsKey(config.Left);
+            if (left != null)
+            {
+                left.gameObject.SetActive(!leftHeld);
+            }
+
+            if (leftHeld)
+            {
+                _heldLeft = Attach(config.Left!, leftGrip!, config.LeftEuler);
+            }
+        }
+
+        private Transform Attach(string grip, Transform point, Vector3 euler)
+        {
+            var hand = _gripHands[grip];
+            hand.SetParent(point, false);
+            hand.localPosition = Vector3.zero;
+            hand.localRotation = Quaternion.Euler(euler);
+            hand.gameObject.SetActive(true);
+            return hand;
+        }
+
+        /// <summary>Returns a grip hand from its tool to the hands root, hidden.</summary>
+        private void Park(ref Transform? hand)
+        {
+            if (hand == null)
+            {
+                return;
+            }
+
+            hand.gameObject.SetActive(false);
+            if (_handsRoot != null)
+            {
+                hand.SetParent(_handsRoot, false);
+            }
+
+            hand = null;
+        }
+
+        /// <summary>The held right hand's trigger finger follows the rig's trigger pull.</summary>
+        private void PullTrigger()
+        {
+            if (_heldRight == null)
+            {
+                return;
+            }
+
+            var skin = _heldRight.GetComponent<SkinnedMeshRenderer>();
+            var index = skin == null || skin.sharedMesh == null ? -1 : skin.sharedMesh.GetBlendShapeIndex(TriggerShape);
+            if (index >= 0)
+            {
+                skin!.SetBlendShapeWeight(index, FullBlendShape * (_shownRig?.TriggerPull ?? 0f));
+            }
         }
 
         private void OnEquipped(EquipmentEquipped equipped) => ShowModel(equipped.EquipmentId);
@@ -419,6 +543,7 @@ namespace Golden.Presentation.Equipment
             if (_shownRig != null)
             {
                 TickRig(deltaSeconds);
+                PullTrigger();
             }
 
             if (_pinching)

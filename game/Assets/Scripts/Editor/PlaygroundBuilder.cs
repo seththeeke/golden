@@ -552,10 +552,13 @@ namespace Golden.Editor
             ConfigureMjolnir(view);
             var hair = LitMaterial("Hair", Hex(0xD9A441));
             view.ConfigureRigs(hair);
-            view.ConfigureModels(ToolModelAssets.Write());
+            var toolModels = ToolModelAssets.Write();
+            view.ConfigureModels(toolModels);
             var effects = held.AddComponent<Golden.Presentation.Equipment.CollectionEffects>();
             effects.Configure(view, hair);
-            held.AddComponent<Golden.Presentation.Equipment.BlackHoleView>().Configure(tool, hair);
+            var blackHoles = held.AddComponent<Golden.Presentation.Equipment.BlackHoleView>();
+            blackHoles.Configure(tool, hair);
+            blackHoles.ConfigureFx(toolModels);
         }
 
         /// <summary>The Mjolnir viewmodel's materials (docs/specs/05-collection-and-equipment.md rule 3.6.9): the existing <c>Steel.mat</c> for the head, and <c>Leather.mat</c> and <c>Bronze.mat</c>, created when missing, for the grip and strap and for the bands and pommel.</summary>

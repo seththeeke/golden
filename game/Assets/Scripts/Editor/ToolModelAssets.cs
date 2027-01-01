@@ -29,6 +29,30 @@ namespace Golden.Editor
 
         public static string ModelPath(string model) => $"{Folder}/{model}/{model}.fbx";
 
+        public const string FxFolder = "Assets/Art/Materials/Fx";
+
+        /// <summary>An effect material template (docs/specs/27-tool-art.md section 4.1), created when missing; the rigs tint runtime copies.</summary>
+        private static Material Fx(string name, string shader, float shape)
+        {
+            Directory.CreateDirectory(FxFolder);
+            var path = $"{FxFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find(shader));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = Shader.Find(shader);
+            if (material.HasProperty("_Shape"))
+            {
+                material.SetFloat("_Shape", shape);
+            }
+
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>Menu Golden/Art/Write Tool Models: configures each built tool model's import and writes the set.</summary>
         [MenuItem("Golden/Art/Write Tool Models")]
         public static ToolModelSet Write()
@@ -59,6 +83,7 @@ namespace Golden.Editor
             }
 
             set.Configure(found);
+            set.ConfigureFx(Fx("FxDot", "Golden/FxGlow", 0f), Fx("FxRing", "Golden/FxGlow", 1f), Fx("FxSparkle", "Golden/FxGlow", 2f), Fx("FxStreak", "Golden/FxGlow", 3f), Fx("FxVortex", "Golden/VortexSwirl", 0f));
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             return set;

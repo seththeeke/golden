@@ -20,9 +20,9 @@ namespace Golden.Presentation.Equipment
         private const float AnchorBelowMeters = 1.2f;
         private const float ShudderMeters = 0.0035f;
         private const float WandShudderMeters = 0.0015f;
-        private const float StreamPerSecond = 140f;
+        private const float StreamPerSecond = 200f;
         private const float StreamGravity = 9f;
-        private const float StreamVortex = 0f;
+        private const float StreamVortex = 6f;
 
         private readonly List<Material> _materials = new List<Material>();
         private readonly Vector3[] _points = new Vector3[Segments + 1];
@@ -33,7 +33,9 @@ namespace Golden.Presentation.Equipment
         private HoseTube? _tube;
         private Transform? _brush;
         private float _clock;
+        private float _pull;
         private SuctionStream? _stream;
+        private SuctionFx? _fx;
         private bool _laid;
         private float _stepDebt;
 
@@ -42,6 +44,9 @@ namespace Golden.Presentation.Equipment
 
         /// <inheritdoc/>
         public override int StreamParticleCount => _stream?.ParticleCount ?? 0;
+
+        /// <inheritdoc/>
+        public override float TriggerPull => _pull;
 
         /// <summary>The hose's free end, in world space.</summary>
         public Vector3 HoseEnd => _points[Segments];
@@ -76,6 +81,8 @@ namespace Golden.Presentation.Equipment
                 _brush = Require(Root, "Wand/NozzleHead/Brush");
                 Tip = Require(Root, "Wand/NozzleHead/ModelTip");
                 _mount = Require(Root, "Wand/HoseMount");
+                GripRight = Node(_wand, "GripRight", new Vector3(0f, -0.005f, 0.0f), materials);
+                GripLeft = Node(_wand, "GripLeft", new Vector3(0f, -0.005f, 0.2f), materials);
                 var tubeObject = new GameObject("Hose") { layer = materials.Layer };
                 tubeObject.transform.SetParent(Root, false);
                 var filter = tubeObject.AddComponent<MeshFilter>();
@@ -94,6 +101,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream = new SuctionStream(Root, materials.Hair, materials.Layer, StreamPerSecond, StreamGravity, StreamVortex, false);
+            _fx = SuctionFx.Create(Kind, Root, materials);
         }
 
         private void BuildPrimitives(Material hose, ToolRigMaterials materials, List<Renderer> renderers)
@@ -170,6 +178,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _tube?.Draw(_points);
+            _pull = Mathf.MoveTowards(_pull, collecting ? 1f : 0f, deltaSeconds * 10f);
             _clock += deltaSeconds;
             if (_brush != null)
             {
@@ -181,6 +190,7 @@ namespace Golden.Presentation.Equipment
             if (_stream != null && tip != null)
             {
                 _stream.Tick(deltaSeconds, collecting, frame.Sources, tip);
+                _fx?.Tick(deltaSeconds, collecting, frame.Sources, tip);
             }
         }
 
@@ -195,6 +205,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream?.Clear();
+            _fx?.Clear();
         }
 
         /// <inheritdoc/>
@@ -202,6 +213,8 @@ namespace Golden.Presentation.Equipment
         {
             _stream?.Dispose();
             _stream = null;
+            _fx?.Dispose();
+            _fx = null;
             _tube?.Dispose();
             _tube = null;
             foreach (var material in _materials)

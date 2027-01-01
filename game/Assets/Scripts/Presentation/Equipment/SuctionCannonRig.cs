@@ -66,6 +66,7 @@ namespace Golden.Presentation.Equipment
         private readonly List<Material> _lights = new List<Material>();
         private readonly List<bool> _lightOn = new List<bool>();
         private SuctionStream? _stream;
+        private SuctionFx? _fx;
         private Transform? _pivot;
         private Mesh? _ring;
         private Material? _glowMaterial;
@@ -99,6 +100,7 @@ namespace Golden.Presentation.Equipment
         private float _spin;
         private float _spinAngle;
         private float _heat;
+        private float _trigger;
 
         /// <summary>Creates the rig for <paramref name="kind"/>: <c>EXPERIMENT_G1</c>, <c>FURIMINATOR</c> or <c>PARTICLE_OBLITERATOR</c>; throws <see cref="System.ArgumentOutOfRangeException"/> for any other kind.</summary>
         public SuctionCannonRig(ToolModelKind kind)
@@ -112,6 +114,9 @@ namespace Golden.Presentation.Equipment
 
         /// <inheritdoc/>
         public override bool IsMoving => _recoiling;
+
+        /// <inheritdoc/>
+        public override float TriggerPull => _trigger;
 
         /// <inheritdoc/>
         public override int StreamParticleCount => _stream?.ParticleCount ?? 0;
@@ -141,6 +146,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream = new SuctionStream(Root, materials.Hair, materials.Layer, _profile.EmissionPerSecond, _profile.Gravity, _profile.Vortex, _profile.ShrinkOnArrival);
+            _fx = SuctionFx.Create(_kind, Root, materials);
             ResetMotion();
         }
 
@@ -148,9 +154,19 @@ namespace Golden.Presentation.Equipment
         private void BindModel(ToolRigMaterials materials, List<Renderer> renderers)
         {
             var root = Root!;
-            HoldPose(root, Vector3.zero, new Vector3(3f, -10f, 0f));
+            HoldPose(root, new Vector3(-0.01f, 0.055f, 0.02f), new Vector3(3f, -10f, 0f));
             _pivot = Require(root, "Pivot");
             Tip = Require(root, "Pivot/ModelTip");
+            GripRight = Node(_pivot, "GripRight", _kind switch
+            {
+                ToolModelKind.EXPERIMENT_G1 => new Vector3(0f, -0.038f, -0.014f),
+                ToolModelKind.FURIMINATOR => new Vector3(0f, -0.038f, -0.006f),
+                _ => new Vector3(0f, -0.044f, -0.024f),
+            }, materials);
+            if (_kind == ToolModelKind.PARTICLE_OBLITERATOR)
+            {
+                GripLeft = Node(_pivot, "GripLeft", new Vector3(0f, -0.022f, 0.1f), materials);
+            }
             switch (_kind)
             {
                 case ToolModelKind.EXPERIMENT_G1:
@@ -248,6 +264,7 @@ namespace Golden.Presentation.Equipment
             var collecting = frame.Collecting;
             _clock += step;
             _stream?.Tick(deltaSeconds, collecting, frame.Sources, Tip);
+            _fx?.Tick(deltaSeconds, collecting, frame.Sources, Tip);
             _glow = Mathf.MoveTowards(_glow, collecting ? 1f : 0f, GlowRate * step);
             if (_profile.Sparks && collecting)
             {
@@ -266,6 +283,7 @@ namespace Golden.Presentation.Equipment
             }
 
             TickLights(collecting);
+            _trigger = Mathf.MoveTowards(_trigger, collecting ? 1f : 0f, step * (collecting ? 16f : 8f));
             TickModelParts(step, collecting);
             ApplyGlow();
             StepSpring(step);
@@ -346,6 +364,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream?.Clear();
+            _fx?.Clear();
         }
 
         /// <inheritdoc/>
@@ -353,6 +372,8 @@ namespace Golden.Presentation.Equipment
         {
             _stream?.Dispose();
             _stream = null;
+            _fx?.Dispose();
+            _fx = null;
             foreach (var material in _materials)
             {
                 Release(material);

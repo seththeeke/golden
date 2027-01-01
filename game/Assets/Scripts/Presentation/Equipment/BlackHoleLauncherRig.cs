@@ -37,6 +37,7 @@ namespace Golden.Presentation.Equipment
         private Transform? _orb;
         private Material? _nodeMaterial;
         private Material? _conduitMaterial;
+        private Vector3 _rest;
         private Color _nodeGlow;
         private bool _firing;
         private float _fireElapsed;
@@ -79,7 +80,9 @@ namespace Golden.Presentation.Equipment
                 }
 
                 bracer.sharedMaterials = bracerMaterials;
-                HoldPose(Root, Vector3.zero, new Vector3(0f, -8f, 0f));
+                // The bracer lies along the forearm, rising 25 degrees to the open palm and its emitter.
+                HoldPose(Root, new Vector3(0f, 0.04f, 0f), new Vector3(-25f, -8f, 0f));
+                _rest = Root.localPosition;
                 _innerRing = Require(Root, "InnerRing");
                 _outerRing = Require(Root, "OuterRing");
                 _orb = Require(Root, "Orb");
@@ -92,6 +95,7 @@ namespace Golden.Presentation.Equipment
                 SetGlow(rim, new Color(3f, 1.7f, 0.6f), 1f);
                 rim.SetFloat("_Cull", (float)CullMode.Front);
                 Tip = Require(Root, "ModelTip");
+                GripRight = Node(Root, "GripRight", new Vector3(0f, -0.004f, 0.074f), materials);
             }
             else
             {
@@ -177,7 +181,7 @@ namespace Golden.Presentation.Equipment
 
             _orb.localPosition = new Vector3(0f, 0f, orbZ);
             _orb.localScale = Vector3.one * (OrbDiameter * orbScale);
-            Root.localPosition = new Vector3(0f, 0f, -recoil);
+            Root.localPosition = _rest + (Root.localRotation * new Vector3(0f, 0f, -recoil));
             if (_innerRing != null && _outerRing != null)
             {
                 _innerRing.localRotation *= Quaternion.Euler(0f, 0f, InnerSpinDegreesPerSecond * boost * deltaSeconds);
@@ -205,7 +209,7 @@ namespace Golden.Presentation.Equipment
             _fireElapsed = 0f;
             if (Root != null)
             {
-                Root.localPosition = Vector3.zero;
+                Root.localPosition = _rest;
             }
 
             if (_orb != null)

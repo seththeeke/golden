@@ -64,5 +64,41 @@ namespace Golden.Runtime.Tests.Equipment
                 Assert.IsTrue(view.ModelTip!.IsChildOf(root), $"{id}: the tip is not on its model");
             }
         }
+
+        /// <summary>Each held tool's grip hand and the grip point it rides (docs/specs/27-tool-art.md rule 3.3).</summary>
+        private static readonly (string Id, string Hand, bool Left)[] Held =
+        {
+            ("broom", "RightWand", true),
+            ("hand-vacuum", "RightPistol", false),
+            ("shop-vacuum", "RightWand", true),
+            ("particle-obliterator", "RightPistol", true),
+            ("pocket-black-holes", "RightOpen", false),
+        };
+
+        [UnityTest]
+        public IEnumerator EachToolIsHeldByItsGripHandRidingItsGripPoint()
+        {
+            yield return _player.Load();
+            var view = Object.FindAnyObjectByType<HeldToolView>();
+            foreach (var (id, hand, left) in Held)
+            {
+                _player.Session.Loadout.Grant(new EquipmentId(id));
+                _player.Session.Loadout.Equip(new EquipmentId(id));
+                yield return null;
+                var rig = view.ShownRig;
+                Assert.IsNotNull(rig, id);
+                Assert.IsNotNull(rig!.GripRight, $"{id} has no right grip point");
+                var held = rig.GripRight!.Find(hand);
+                Assert.IsNotNull(held, $"{id}: {hand} is not on its grip point");
+                Assert.IsTrue(held.gameObject.activeInHierarchy, $"{id}: {hand} is hidden");
+                Assert.IsFalse(view.transform.Find("Hands/RightHand").gameObject.activeSelf, $"{id}: the tweezers hand still shows");
+                Assert.AreEqual(left, rig.GripLeft != null && rig.GripLeft.childCount > 0, $"{id}: the left hand's grip");
+            }
+
+            _player.Session.Loadout.Grant(new EquipmentId("tweezers"));
+            _player.Session.Loadout.Equip(new EquipmentId("tweezers"));
+            yield return null;
+            Assert.IsTrue(view.transform.Find("Hands/RightHand").gameObject.activeSelf, "the tweezers hand did not come back");
+        }
     }
 }

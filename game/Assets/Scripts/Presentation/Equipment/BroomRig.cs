@@ -65,6 +65,8 @@ namespace Golden.Presentation.Equipment
                 _pan.localRotation = _panRest;
                 _mound = Require(Root, "Dustpan/Mound");
                 Tip = Require(Root, "Dustpan/ModelTip");
+                GripRight = Node(_broom, "GripRight", new Vector3(0f, 0f, 0.045f), materials);
+                GripLeft = Node(_pan, "GripLeft", new Vector3(0f, 0.052f, -0.135f), materials);
             }
             else
             {

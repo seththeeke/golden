@@ -8,6 +8,11 @@ Hierarchy, in Unity coordinates relative to the HeldTool transform:
     RightHand   skin, nails and sleeve; holds the tweezers in a precision grip,
                 with the blend shape Pinch (0 open, 100 closed at -2.1 degrees)
     LeftHand    skin, nails and sleeve; relaxed, the back of the hand up
+  The tool grips (docs/specs/27-tool-art.md rule 3.3), each with its handle's center at its origin:
+    RightPistol a power grip round an upright handle, the index on the trigger; blend shape Trigger pulls it
+    RightWand   a power grip round a forward handle, the thumb along it; blend shape Trigger squeezes the index
+    LeftWand, LeftPistol   the left hand's grips, mirrored
+    RightOpen   an open palm facing forward, for the black hole gauntlet
 Each hand is a skeleton of tapered bone segments, joint spheres and palm volumes,
 fused by a voxel remesh, smoothed and decimated.
 """
@@ -276,6 +281,93 @@ def relaxed_left():
     return Pose(flex, 6.0, base_rotation(15.0, 18.0, 35.0), (-0.55, -0.025, -0.03), mirror=True)
 
 
+# ---------------------------------------------------------------- tool grips (docs/specs/27-tool-art.md rule 3.3)
+
+# The handle a grip closes round, in hand-local coordinates: across the palm, in front of it.
+HANDLE_CENTER = Vector((0.004, 0.066, -0.036))
+HANDLE_RADIUS = 0.016
+
+POWER_FLEX = {
+    "thumb": (38.0, 22.0, 18.0),
+    "index": (24.0, 30.0, 14.0),
+    "middle": (62.0, 92.0, 52.0),
+    "ring": (66.0, 94.0, 52.0),
+    "pinky": (72.0, 92.0, 48.0),
+}
+
+# The trigger pull: the index finger curls round the trigger and back toward the grip.
+TRIGGER_FLEX = dict(POWER_FLEX, index=(46.0, 62.0, 36.0))
+
+# Where each grip's frame puts hand-local L (the handle's axis), F (the fingers) and D (the back of the hand).
+GRIP_FRAMES = {
+    # A pistol grip: the handle upright, the fingers wrapping its front, the back of the hand to the right.
+    "pistol": ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
+    # A wand, broom or flashlight grip: the handle forward, the thumb along it, the fingers wrapping from below.
+    "wand": ((0, 0, 1), (0, -1, 0), (1, 0, 0)),
+    # The left hand's wand grip: a mirrored hand, so the back of the hand faces left.
+    "wand_left": ((0, 0, 1), (0, -1, 0), (-1, 0, 0)),
+    "pistol_left": ((0, 1, 0), (0, 0, 1), (-1, 0, 0)),
+}
+
+
+def frame_matrix(name):
+    l, f, d = (Vector(v) for v in GRIP_FRAMES[name])
+    return Matrix((l, f, d)).transposed()
+
+
+def grip_frame_pose(flex, frame, mirror=False):
+    """A pose whose handle center sits at the Unity origin of its grip frame."""
+    rotation = frame_matrix(frame)
+    center = Vector(HANDLE_CENTER)
+    if mirror:
+        center.x = -center.x
+    return Pose(dict(flex), 20.0, rotation, -(rotation @ center), mirror=mirror)
+
+
+def open_pose():
+    """An open right palm facing forward, the fingers up, for the black hole gauntlet; the palm's center at the origin."""
+    flex = {"thumb": (6, 8, 6), "index": (8, 10, 6), "middle": (8, 10, 6), "ring": (10, 12, 8), "pinky": (12, 14, 8)}
+    # L to -X, F to +Y, D to -Z: the palm faces +Z.
+    rotation = Matrix(((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))).transposed()
+    palm = Vector((0.0, 0.045, -0.012))
+    return Pose(flex, 26.0, rotation, -(rotation @ palm))
+
+
+def add_flex_key(obj, rest, target, key_name, moving=("index",)):
+    """A shape key that re-bends the `moving` fingers from `rest` to `target`: each vertex near one of their
+    segments keeps its place in that segment's frame as the segment turns."""
+    if obj.data.shape_keys is None:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    key = obj.shape_key_add(name=key_name, from_mix=False)
+    rest_chains, target_chains = rest.chains(), target.chains()
+    segments = []
+    for name, (finger, points, frames) in rest_chains.items():
+        _, tpoints, tframes = target_chains[name]
+        for s in range(len(points) - 1):
+            a, b = rest.to_world(points[s]), rest.to_world(points[s + 1])
+            ra = Matrix((rest.dir_to_world(frames[s][0]), rest.dir_to_world(frames[s][1]), rest.dir_to_world(frames[s][0].cross(frames[s][1])))).transposed()
+            rb = Matrix((target.dir_to_world(tframes[s][0]), target.dir_to_world(tframes[s][1]), target.dir_to_world(tframes[s][0].cross(tframes[s][1])))).transposed()
+            segments.append((name, a, b, finger.radii[s], ra, rb, target.to_world(tpoints[s])))
+    sigma = 0.004
+    for i, v in enumerate(obj.data.vertices):
+        p = unity_point(obj.matrix_world @ v.co)
+        scored = []
+        for name, a, b, r, ra, rb, ta in segments:
+            ab = b - a
+            t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+            scored.append((max(0.0, (p - a.lerp(b, t)).length - r), name, a, ra, rb, ta))
+        scored.sort(key=lambda e: e[0])
+        total, moved = 0.0, Vector((0, 0, 0))
+        for dist, name, a, ra, rb, ta in scored[:3]:
+            w = math.exp(-(dist / sigma) ** 2)
+            total += w
+            if name in moving:
+                moved += ((rb @ (ra.transposed() @ (p - a)) + ta) - p) * w
+        if total > 1e-5:
+            key.data[i].co = v.co + g.to_blender(moved / total) - g.to_blender(Vector((0, 0, 0)))
+    obj.data.update()
+
+
 # ---------------------------------------------------------------- geometry
 
 class Parts:
@@ -536,7 +628,7 @@ def add_pinch(obj, chains, pose, frame):
     obj.data.update()
 
 
-def build_hand(name, pose, forearm_toward, skin, nail_mat, sleeve_mat, triangles, pinch):
+def build_hand(name, pose, forearm_toward, skin, nail_mat, sleeve_mat, triangles, pinch, keys=()):
     volume, chains, frame = build_volume(name, pose, forearm_toward)
     decimate(volume, triangles)
     g.fix_normals(volume)
@@ -555,6 +647,8 @@ def build_hand(name, pose, forearm_toward, skin, nail_mat, sleeve_mat, triangles
     obj = join(pieces, name)
     if pinch:
         add_pinch(obj, chains, pose, frame)
+    for key_name, target, moving in keys:
+        add_flex_key(obj, pose, target, key_name, moving)
     print("HAND", name, "triangles", g.triangle_count(obj))
     return obj
 
@@ -569,7 +663,18 @@ def build():
                        RIGHT_TRIANGLES, True)
     left = build_hand("LeftHand", relaxed_left(), (-0.72, -0.34, -0.38), skin, nail_mat, sleeve_mat,
                       LEFT_TRIANGLES, False)
-    for obj in (right, left):
+    # The tool grips, each in its own grip frame; HeldToolView moves them onto each tool's grip points.
+    pistol = grip_frame_pose(POWER_FLEX, "pistol")
+    grips = [
+        build_hand("RightPistol", pistol, (0.09, -0.22, -0.34), skin, nail_mat, sleeve_mat, RIGHT_TRIANGLES, False,
+                   keys=[("Trigger", grip_frame_pose(TRIGGER_FLEX, "pistol"), ("index",))]),
+        build_hand("RightWand", grip_frame_pose(POWER_FLEX, "wand"), (0.12, -0.16, -0.36), skin, nail_mat, sleeve_mat, RIGHT_TRIANGLES, False,
+                   keys=[("Trigger", grip_frame_pose(TRIGGER_FLEX, "wand"), ("index",))]),
+        build_hand("LeftWand", grip_frame_pose(POWER_FLEX, "wand_left", mirror=True), (-0.12, -0.16, -0.36), skin, nail_mat, sleeve_mat, LEFT_TRIANGLES, False),
+        build_hand("LeftPistol", grip_frame_pose(POWER_FLEX, "pistol_left", mirror=True), (-0.09, -0.22, -0.34), skin, nail_mat, sleeve_mat, LEFT_TRIANGLES, False),
+        build_hand("RightOpen", open_pose(), (0.06, -0.2, -0.36), skin, nail_mat, sleeve_mat, RIGHT_TRIANGLES, False),
+    ]
+    for obj in (right, left, *grips):
         obj.parent = root
     here = os.path.dirname(os.path.abspath(__file__))
     g.save_blend(os.path.join(here, "Hands.blend"))
