@@ -76,8 +76,23 @@ namespace Golden.Presentation.Hair
             }
         }
 
-        /// <summary>A pile settles as it empties: 0.6 of its height when nearly bare, all of it when full.</summary>
-        private float Sinking => 0.6f + (0.4f * Mathf.Sqrt(Mathf.Clamp01(_displayed)));
+        /// <summary>A pile settles as it empties: 0.6 of its height when nearly bare, all of it when full. A pile packed denser than the reference stands taller, up to <see cref="HairVisualConfig.MaxHeapMeters"/> at its peak.</summary>
+        private float Sinking
+        {
+            get
+            {
+                var settle = 0.6f + (0.4f * Mathf.Sqrt(Mathf.Clamp01(_displayed)));
+                if (config == null || _radius <= 0f || config.HeapReferenceDensity <= 0f)
+                {
+                    return settle;
+                }
+
+                var density = _initialHair / (Mathf.PI * _radius * _radius);
+                var taller = Mathf.Pow(Mathf.Max(1f, density / config.HeapReferenceDensity), config.HeapDensityExponent);
+                var tallest = config.MaxHeapMeters / Mathf.Max(0.01f, FootprintRadius * _tierHeights[_tierHeights.Length - 1]);
+                return settle * Mathf.Min(taller, Mathf.Max(1f, tallest));
+            }
+        }
 
         /// <summary>The heap's peak above the floor, in meters.</summary>
         public float TopMeters => transform.position.y + (HeapHeight * FootprintRadius * transform.lossyScale.y);

@@ -903,6 +903,7 @@ namespace Golden.Editor
             var models = PileModels();
             config.Configure(models, 8f, 0.03f);
             config.ConfigureField(HairShellMaterial(), HairChunkMaterial());
+            config.ConfigureHeaps(24f, 0.75f, 5.6f);
             config.ConfigureStrands(AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Art/Shaders/HairStrands.compute"), HairStrandMaterial(), 0.3f, 0.25f);
             foreach (var model in models)
             {

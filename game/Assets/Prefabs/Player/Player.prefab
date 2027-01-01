@@ -1,90 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &62597359103122729
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6109375587290143688}
-  - component: {fileID: 4354215715219557358}
-  - component: {fileID: 516498860762133196}
-  - component: {fileID: 7270332829942453497}
-  m_Layer: 0
-  m_Name: HeldTool
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6109375587290143688
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 62597359103122729}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.28, y: -0.3, z: 0.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8514443148645381206}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4354215715219557358
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 62597359103122729}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 886baae55e1ac498986aac8280d73384, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.HeldToolView
-  catalog: {fileID: 11400000, guid: 3d6587d4892ef4c77bce0575b0aa9aa3, type: 2}
-  handsModel: {fileID: 919132149155446097, guid: f1e34ca67335943299684efc6ff4c7cd, type: 3}
-  tweezersModel: {fileID: 919132149155446097, guid: 555f02f44db424bc8bf6fb0c79b87338, type: 3}
-  toolMaterial: {fileID: 2100000, guid: b3534f76bba594c1a8b77233c2868f5b, type: 2}
-  rollerMaterial: {fileID: 2100000, guid: 6b176e66bfa494d9fb747e5e9939a590, type: 2}
-  mjolnirHeadMaterial: {fileID: 2100000, guid: bcd0f8cf290c74eabab0b5ddb686b70e, type: 2}
-  mjolnirGripMaterial: {fileID: 2100000, guid: 74225155c440e4c7db58600b43f6db83, type: 2}
-  mjolnirBandMaterial: {fileID: 2100000, guid: 6988914097f63443e863289d6fe6cf27, type: 2}
-  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
-  toolModels: {fileID: 11400000, guid: 1e0a1d879cda04b6dbbbe53d2efb833a, type: 2}
---- !u!114 &516498860762133196
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 62597359103122729}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 18060fcfcbf3147438a252c1df9a3f5e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.CollectionEffects
-  tool: {fileID: 4354215715219557358}
-  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
---- !u!114 &7270332829942453497
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 62597359103122729}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d12a6d4dc00c84b9990e05ae0141fd47, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.BlackHoleView
-  toolMaterial: {fileID: 2100000, guid: b3534f76bba594c1a8b77233c2868f5b, type: 2}
-  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
-  effects: {fileID: 11400000, guid: 1e0a1d879cda04b6dbbbe53d2efb833a, type: 2}
 --- !u!1 &7450532882143326154
 GameObject:
   m_ObjectHideFlags: 0
@@ -117,7 +32,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6109375587290143688}
+  - {fileID: 7240760004087231521}
   m_Father: {fileID: 4950587802275220189}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &7821424876460888408
@@ -223,6 +138,91 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1 &8780437765020452847
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7240760004087231521}
+  - component: {fileID: 6990725231566860095}
+  - component: {fileID: 4889543495674845441}
+  - component: {fileID: 296246150808085286}
+  m_Layer: 0
+  m_Name: HeldTool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7240760004087231521
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8780437765020452847}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.28, y: -0.3, z: 0.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8514443148645381206}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6990725231566860095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8780437765020452847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886baae55e1ac498986aac8280d73384, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.HeldToolView
+  catalog: {fileID: 11400000, guid: 3d6587d4892ef4c77bce0575b0aa9aa3, type: 2}
+  handsModel: {fileID: 919132149155446097, guid: f1e34ca67335943299684efc6ff4c7cd, type: 3}
+  tweezersModel: {fileID: 919132149155446097, guid: 555f02f44db424bc8bf6fb0c79b87338, type: 3}
+  toolMaterial: {fileID: 2100000, guid: b3534f76bba594c1a8b77233c2868f5b, type: 2}
+  rollerMaterial: {fileID: 2100000, guid: 6b176e66bfa494d9fb747e5e9939a590, type: 2}
+  mjolnirHeadMaterial: {fileID: 2100000, guid: bcd0f8cf290c74eabab0b5ddb686b70e, type: 2}
+  mjolnirGripMaterial: {fileID: 2100000, guid: 74225155c440e4c7db58600b43f6db83, type: 2}
+  mjolnirBandMaterial: {fileID: 2100000, guid: 6988914097f63443e863289d6fe6cf27, type: 2}
+  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
+  toolModels: {fileID: 11400000, guid: 1e0a1d879cda04b6dbbbe53d2efb833a, type: 2}
+--- !u!114 &4889543495674845441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8780437765020452847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18060fcfcbf3147438a252c1df9a3f5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.CollectionEffects
+  tool: {fileID: 6990725231566860095}
+  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
+--- !u!114 &296246150808085286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8780437765020452847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d12a6d4dc00c84b9990e05ae0141fd47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Golden.Presentation::Golden.Presentation.Equipment.BlackHoleView
+  toolMaterial: {fileID: 2100000, guid: b3534f76bba594c1a8b77233c2868f5b, type: 2}
+  hairMaterial: {fileID: 2100000, guid: 20ee1dae4ddfa480fb9631e79c93da1a, type: 2}
+  effects: {fileID: 11400000, guid: 1e0a1d879cda04b6dbbbe53d2efb833a, type: 2}
 --- !u!1 &8997357981229911454
 GameObject:
   m_ObjectHideFlags: 0

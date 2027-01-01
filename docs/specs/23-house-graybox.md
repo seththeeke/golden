@@ -245,7 +245,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 
 ### 3.21 The Great Room's Starting Hair
 
-1. The Great Room starts buried. Every zone is in room `house-great-room` under the root `HairZones`, built by `HouseHair`. Piles hold `round(24 x pi x radius²)` hair, the playground's density; `22-balance-simulator.md` retunes the amounts.
+1. The Great Room starts buried. Every zone is in room `house-great-room` under the root `HairZones`, built by `HouseHair`. Piles hold `round(72 x pi x radius²)` hair, three times the playground's density, by the owner's request of 2027-01-01 for three times the room's hair; `22-balance-simulator.md` retunes the amounts.
 2. The east side holds the most hair, rising toward the north-east corner; the west side, over the dining table and the seating, holds twice what its first three piles held (their radii grew by the square root of 2, on 2026-12-31), so the hall to the dog's bedroom is the least inviting way; the kitchen door is held shut by one small pile, so the first open path leads west:
 
 | Zone | Shape | Center (x, z) | Radius | Purpose |
@@ -259,8 +259,14 @@ Builds the production house, room by room, as primitive geometry that functions 
 | `house-gr-pile-dining-west` | `PILE` | (-9.4, -1.2) | 1.3 | Between the dining table and the west wall |
 | `house-gr-pile-seating` | `PILE` | (-4.6, -1.4) | 1.4 | Between the dining table and the west couch |
 | `house-gr-kitchen-door` | `PILE` | (-9.9, -5.5) | 0.7 | The small pile holding the kitchen door |
+| `house-gr-pile-long-table-east` | `PILE` | (4.4, -6.2) | 1.5 | South-east of the long table |
+| `house-gr-pile-entry-east` | `PILE` | (3.2, -8.3) | 1.0 | Beside the entry opening, east of it |
+| `house-gr-pile-seating-south` | `PILE` | (-4.0, -4.9) | 1.4 | West of the stools, north of the path to the bin |
+| `house-gr-pile-dining-south` | `PILE` | (-7.8, -3.6) | 1.0 | South of the dining table |
+| `house-gr-pile-hearth-east` | `PILE` | (1.8, 4.4) | 1.3 | On the hearth's east half |
+| `house-gr-pile-couch-nook` | `PILE` | (0.0, 2.6) | 0.9 | Between the couches, north of the coffee table |
 
-3. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(60 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
+3. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(180 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
 4. From the spawn, the path west along the south wall to the pantry, the bin and the kitchen door's pile stays clear of every blocker.
 
 ### 3.22 Trim in Every Room
@@ -596,7 +602,7 @@ None. The playground does not change; the house is a second consumer of the same
 
 1. Requires: HOUSE-13, HAIR-4, FURN-3.
 2. Build: rule 3.21; `HouseHair`.
-3. Tests: `HouseHairTests`: the zones of rule 3.21.2 and the drapes load in `house-great-room`; the drift's full pile stands at least 3.0 m tall; the kitchen door is `BLOCKED_BY_HAIR` until `house-gr-kitchen-door` is cleared and then opens; walking from the spawn to the bin and to the kitchen door's pile meets no blocker. The house tests that walk or cast rays through the Great Room run with hair off.
+3. Tests: `HouseHairTests`: the zones of rule 3.21.2 and the drapes load in `house-great-room` with the hair of rules 3.21.1 and 3.21.3; the drift's full pile stands at least 3.0 m tall; the kitchen door is `BLOCKED_BY_HAIR` until `house-gr-kitchen-door` is cleared and then opens; walking from the spawn to the bin and to the kitchen door's pile meets no blocker. The house tests that walk or cast rays through the Great Room run with hair off.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: Press Play in `House.unity`: hair is heaped to the upper windows on the east; the way west to the bin and the kitchen door is open; the kitchen door says `Blocked by hair` until its small pile is plucked.
 

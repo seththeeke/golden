@@ -40,6 +40,12 @@ namespace Golden.Runtime.Tests.House
             ("house-gr-pile-dining-west", 1.3f),
             ("house-gr-pile-seating", 1.4f),
             (KitchenPile, 0.7f),
+            ("house-gr-pile-long-table-east", 1.5f),
+            ("house-gr-pile-entry-east", 1.0f),
+            ("house-gr-pile-seating-south", 1.4f),
+            ("house-gr-pile-dining-south", 1.0f),
+            ("house-gr-pile-hearth-east", 1.3f),
+            ("house-gr-pile-couch-nook", 0.9f),
         };
 
         /// <summary>Rule 3.21.3's drapes.</summary>
@@ -92,7 +98,7 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(new RoomId(GreatRoom), zone.RoomId, id);
                 Assert.AreEqual(HairZoneShape.PILE, zone.Shape, id);
                 Assert.AreEqual(radius, zone.RadiusMeters, 1e-6, id);
-                Assert.AreEqual(System.Math.Round(24.0 * System.Math.PI * radius * radius, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
+                Assert.AreEqual(System.Math.Round(72.0 * System.Math.PI * radius * radius, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
             }
 
             foreach (var id in Drapes)
@@ -103,7 +109,7 @@ namespace Golden.Runtime.Tests.House
                 var surface = Zone(id).Surface;
                 Assert.IsNotNull(surface, $"{id} has no surface");
                 var top = surface!.Top;
-                Assert.AreEqual(System.Math.Round(60.0 * top.Size.x * top.Size.y, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
+                Assert.AreEqual(System.Math.Round(180.0 * top.Size.x * top.Size.y, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
                 Assert.GreaterOrEqual(zone.RadiusMeters, (top.Size.magnitude / 2f) - 1e-4, $"{id} radius does not cover its top");
             }
         }

@@ -10,7 +10,7 @@ namespace Golden.Presentation.Hair
     {
         public const int StrandPoints = 8;
         public const int SlabStrands = 256;
-        public const int MaxStrands = 98304;
+        public const int MaxStrands = 131072;
         public const int MaxPiles = 128;
         public const float StrandMeters = 14f;
         public const float StrandsPerSquareMeter = 3200f;

@@ -55,6 +55,7 @@ Shader "Golden/HairStrand"
             float3 tangentWS;
             float along;
             float shade;
+            float coverage;
             bool drawn;
         };
 
@@ -93,6 +94,8 @@ Shader "Golden/HairStrand"
             float grow = strand.state == STATE_ATTACHED ? saturate(strand.timer * 2.0 + 0.3) : saturate((4.0 - strand.timer) * 2.0);
             float width = _Width * lerp(1.0, 0.3, o.along) * grow;
             float pixel = distance * 2.0 / (_ScreenParams.y * max(abs(UNITY_MATRIX_P._m11), 1e-3));
+            // How much of its ribbon a strand truly fills: a strand widened to a pixel must not catch a full highlight.
+            o.coverage = saturate(width / max(pixel * 0.75, 1e-6));
             width = max(width, pixel * 0.75 * grow);
             o.positionWS = p + side * (width * 0.5 * sideSign);
             o.tangentWS = tangent;
@@ -121,7 +124,7 @@ Shader "Golden/HairStrand"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 half3 tangentWS : TEXCOORD1;
-                half2 shade : TEXCOORD2;   // x: along the strand, y: the strand's own shade
+                half3 shade : TEXCOORD2;   // x: along the strand, y: the strand's own shade, z: coverage
                 half fogFactor : TEXCOORD3;
             };
 
@@ -139,7 +142,7 @@ Shader "Golden/HairStrand"
                 output.positionCS = TransformWorldToHClip(sp.positionWS);
                 output.positionWS = sp.positionWS;
                 output.tangentWS = sp.tangentWS;
-                output.shade = half2(sp.along, sp.shade);
+                output.shade = half3(sp.along, sp.shade, sp.coverage);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
@@ -159,13 +162,17 @@ Shader "Golden/HairStrand"
                 half3 lit = albedo * lerp(_ShadeColor.rgb * 0.4h, 1.0h, diffuse) * light.color;
                 half3 h = StrandNormalize(light.direction + viewWS, half3(0, 1, 0));
                 half th = dot(t, h);
-                half sheen = pow(sqrt(saturate(1.0h - th * th)), 64.0h) * _Sheen * light.shadowAttenuation;
+                // A soft sheen, faded on strands thinner than a pixel: a sharp one sparkled as the view turned and bloomed into white blobs.
+                half coverage = input.shade.z;
+                half sheen = pow(sqrt(saturate(1.0h - th * th)), 24.0h) * _Sheen * light.shadowAttenuation * coverage * coverage;
                 // Roots sit in the heap's shade; tips stand in the open.
                 half occlusion = lerp(0.42h, 1.0h, pow(along, 0.6h));
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screenUV);
                 half3 ambient = SampleSH(half3(0, 1, 0)) * albedo * ao.indirectAmbientOcclusion;
-                half3 color = (ambient + lit) * occlusion + _SheenColor.rgb * sheen * light.color * along;
+                half3 color = (ambient + lit) * occlusion + _SheenColor.rgb * albedo * sheen * light.color * along;
+                // Hair is never a light: past this it would only feed the bloom.
+                color = min(color, half3(1.1h, 1.1h, 1.1h));
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);
             }
