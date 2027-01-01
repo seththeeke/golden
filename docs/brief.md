@@ -40,7 +40,7 @@ Explore an open area, find hair, collect it with equipment into the container, w
 | Rooms and unlocks | Room cleanliness thresholds open doors along an acyclic path | Phase 2 |
 | Timers and speed runs | Campaign playtime, session time, separate speed-run attempts | Phase 2 |
 | Golden retriever | Four monotonic mood stages and authored appearance points | Phase 2 (state model), Phase 4 (character) |
-| Final boss | The Ultimate Shedder: five phases built on the collection framework, no player death | Phase 5 |
+| Final boss | Goldie: an intro and three timed cleanup phases in her barn room, opened at 80% clean; winning ends the game | `docs/specs/27-final-boss.md` |
 | Steam | Identity, achievements, cloud saves, leaderboards, overlay, all optional at runtime | Phase 7 |
 
 ## 4. Key Metrics
@@ -144,6 +144,20 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 3. The house's front is a pair of grand double doors with a window above them; the player starts just inside them.
 4. Interior pieces (furniture, shoes, a coat rack) and architectural trim (baseboards, crown molding) are low-fidelity shapes, each kind with its own identity, so Blender models replace them kind by kind.
 5. Every room of the house is drawn with Blender models over its graybox, at the Great Room's quality, with no change to how the house plays. The kitchen and the bathrooms have tile floors, the bedrooms carpet, the pool room a cement floor and every other room the Great Room's oak; the garden has grass and gravel, and its fountain's water flows.
+
+### Final Boss
+
+1. The golden retriever is Goldie, referred to as she.
+2. Goldie's room opens when 80% of the house is clean. Until then a sign on a rope hook on her door reads `Clean 80% of the house to get access to Goldie's room`, with the current percentage; at 80% the sign drops and the door opens with E.
+3. Goldie's room is bigger on the inside: a barn-style dog house about 50 by 50 m under a vaulted roof, holding only a giant dog bed, lit by its own lights, and built to feel like a boss room.
+4. Pressing E at the bed starts the final battle: an intro (Goldie strolls in through a dog flap, looks at the player and barks), then three phases, each won by cleaning all of her hair before its timer ends. Phase 1: she runs around dropping hair. Phase 2: she grows and digs holes that well up with hair and overflow into blocking mounds. Phase 3: she becomes gigantic inside a purple storm cloud and hurls five waves of high-velocity hairballs that land as mounds in the player's path.
+5. The player looks around but cannot move during the intro and between phases. The intro can be skipped on retries.
+6. Boss hair is collected with the player's own tools and skips the container; it earns no coins.
+7. The timers are tuned for the tool a player usually owns at 80% clean, with about 25% of each timer to spare; better tools make the battle easier.
+8. A direct hairball hit only splats fur over the screen for 2 s.
+9. Running out of time is the only way to lose. A loss puts the player outside Goldie's door with nothing lost, and every attempt starts at Phase 1.
+10. Winning ends the game, with no post-game: Goldie shrinks and concedes, the screen fades to white, and a last shot shows Goldie asleep in her bed in the clean house, under skippable credits with the campaign's stats. The campaign timer stops when Goldie concedes. The save is marked complete and offers only a new game.
+11. The last 20% of the house's hair is never required.
 
 ### Playground
 
