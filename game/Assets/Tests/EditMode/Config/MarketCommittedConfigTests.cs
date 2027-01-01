@@ -21,6 +21,7 @@ namespace Golden.Config.Tests
                 {
                     "lint-roller", "laundry-sack", "comfy-slippers", "long-reach", "wide-sweep", "mjolnir",
                     "broom", "hand-vacuum", "shop-vacuum", "experiment-g1", "furiminator", "particle-obliterator", "pocket-black-holes", "portable-bin",
+                    "wheelie-bin", "pocket-dimension",
                 },
                 offers.Select(offer => offer!.Common.Id.Value));
             foreach (var offer in offers.Where(offer => !offer!.Common.DevOnly))
@@ -40,7 +41,7 @@ namespace Golden.Config.Tests
         {
             var level = AssetDatabase.LoadAssetAtPath<LevelConfig>("Assets/Config/Playground/PlaygroundLevel.asset");
             var definition = DefinitionBuilder.Build(level);
-            Assert.AreEqual(14, definition.Market.Count);
+            Assert.AreEqual(16, definition.Market.Count);
             Assert.AreEqual("mjolnir", definition.Equipment.Items.Single(tool => tool.ClearsZone).Id.Value);
             CollectionAssert.IsEmpty(ConfigValidator.Validate(definition));
         }

@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-30. Title in builds and windows: Golden. `docs/initial-spec.md` calls it Fur Cleanup, its earlier working title.
 
-A first-person 3D incremental game for Windows on Steam. A 5,000-square-foot house is buried in golden retriever hair. The player starts with a pair of tweezers, collects hair into a container, empties it into a garbage bin for currency, and spends those coins at the pantry on better equipment, ending with absurd technology such as a miniature black hole. Rooms unlock as the house gets cleaner. The golden retriever responsible watches, grows annoyed, and finally defends its last hair in a boss encounter. A first campaign takes 90 to 120 minutes. The full design is `docs/initial-spec.md`; this brief states what binds the build.
+A first-person 3D incremental game for Windows on Steam. A 5,000-square-foot house is buried in golden retriever hair. The player starts with a pair of tweezers, collects hair into a container, empties it into a garbage bin for currency, and spends those coins at the pantry on better equipment, ending with absurd technology such as a miniature black hole. Hair piles in the doorways lead the player from room to room; only Goldie's room is locked. The golden retriever responsible watches, grows annoyed, and finally defends its last hair in a boss encounter. A first campaign takes 90 to 120 minutes. The full design is `docs/initial-spec.md`; this brief states what binds the build.
 
 ## 1. Value
 
@@ -23,7 +23,7 @@ The core fantasy: start with an overwhelming problem and become absurdly powerfu
 
 ### 3.1 Loop
 
-Explore an open area, find hair, collect it with equipment into the container, walk to the garbage bin, deposit for currency, buy at the adjacent pantry, return to cleaning faster. Cleaning a room past its threshold unlocks the next. Near the end the dog confronts the player; defeating it and clearing the last hair triggers the victory sequence.
+Explore an open area, find hair, collect it with equipment into the container, walk to the garbage bin, deposit for currency, buy at the adjacent pantry, return to cleaning faster. Hair piles that hold doors shut suggest a path through the house, and nothing else restricts it. Near the end the dog confronts the player; defeating it and clearing the last hair triggers the victory sequence.
 
 ### 3.2 Systems
 
@@ -32,13 +32,13 @@ Explore an open area, find hair, collect it with equipment into the container, w
 | Player | Conventional first-person controller: walk, sprint, jump, look, interact, use equipment, pause | `docs/specs/02-player-controller.md` |
 | Hair | Logical hair zones with quantities, mapped to visible piles that shrink as hair is removed; hair blocks movement until nearly cleared | `docs/specs/04-hair-world.md` |
 | Collection and equipment | Targeted and area collection, each by click per use or by holding; eight equipment tiers from tweezers to a mini black hole | `docs/specs/05-collection-and-equipment.md` |
-| Container | Capacity-limited carried hair, six tiers, warnings at 75, 90 and 100 percent | `docs/specs/06-container.md` |
+| Container | Capacity-limited carried hair, five tiers, warnings at 75, 90 and 100 percent | `docs/specs/06-container.md` |
 | Economy | One currency, coins, earned only by depositing at the garbage bin | `docs/specs/07-economy-and-disposal.md` |
 | Audio | A sound for every player action through one cue framework | `docs/specs/12-audio-feedback.md` |
 | Pantry and upgrades | Purchases of equipment, containers and leveled stat upgrades | `docs/specs/08-pantry-and-upgrades.md` |
 | Persistence | Local, versioned, atomic saves with backup and migration | `docs/specs/09-persistence.md` |
-| Rooms and unlocks | Room cleanliness thresholds open doors along an acyclic path | Phase 2 |
-| Timers and speed runs | Campaign playtime, session time, separate speed-run attempts | Phase 2 |
+| Rooms and unlocks | No unlock order: hair piles that hold doors shut suggest the path; only Goldie's door is gated, at 80% clean | `docs/specs/13-doors.md`, `docs/specs/27-final-boss.md` |
+| Timers and leaderboard | The campaign's active playtime, stopped when Goldie concedes; a leaderboard of campaign times | `docs/specs/01-architecture-and-data-model.md`, `docs/specs/27-final-boss.md`; Phase 7 (leaderboard) |
 | Golden retriever | Four monotonic mood stages and authored appearance points | Phase 2 (state model), Phase 4 (character) |
 | Final boss | Goldie: an intro and three timed cleanup phases in her barn room, opened at 80% clean; winning ends the game | `docs/specs/27-final-boss.md` |
 | Steam | Identity, achievements, cloud saves, leaderboards, overlay, all optional at runtime | Phase 7 |
@@ -158,6 +158,13 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 9. Running out of time is the only way to lose. A loss puts the player outside Goldie's door with nothing lost, and every attempt starts at Phase 1.
 10. Winning ends the game, with no post-game: Goldie shrinks and concedes, the screen fades to white, and a last shot shows Goldie asleep in her bed in the clean house, under skippable credits with the campaign's stats. The campaign timer stops when Goldie concedes. The save is marked complete and offers only a new game.
 11. The last 20% of the house's hair is never required.
+
+### Progression
+
+1. No room is locked except Goldie's. Hair piles that hold doors shut suggest a path through the house; no cleanliness threshold opens any other door.
+2. The bag line ends at five: Phanny Pack 100, Backpack 500, Portable Bin 2500, Wheelie Bin 12500 and Pocket Dimension 62500 hair.
+3. The only timer is the campaign's active playtime, which stops when Goldie concedes. There are no session or speed-run timers. A leaderboard of campaign times comes with the platform services.
+4. The dog's state model and the menus and settings are redesigned by the owner before their specs are written.
 
 ### Playground
 

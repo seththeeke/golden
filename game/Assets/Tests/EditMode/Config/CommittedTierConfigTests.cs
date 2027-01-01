@@ -29,15 +29,24 @@ namespace Golden.Config.Tests
         }
 
         [Test]
-        public void TheBagsAreThePhannyPackBackpackAndPortableBin()
+        public void TheBagsAreTheFiveOfRule341InBothLevels()
         {
-            var definition = Level("Assets/Config/Playground/PlaygroundLevel.asset");
-            var bags = new[] { ("small-bag", "Phanny Pack", 100.0), ("laundry-sack", "Backpack", 500.0), ("portable-bin", "Portable Bin", 2500.0) };
-            foreach (var (id, name, capacity) in bags)
+            var bags = new[]
             {
-                var bag = definition.Containers[new ContainerId(id)];
-                Assert.AreEqual(name, bag.DisplayName);
-                Assert.AreEqual(capacity, bag.CapacityHair);
+                ("small-bag", "Phanny Pack", 1, 100.0), ("laundry-sack", "Backpack", 2, 500.0), ("portable-bin", "Portable Bin", 3, 2500.0),
+                ("wheelie-bin", "Wheelie Bin", 4, 12500.0), ("pocket-dimension", "Pocket Dimension", 5, 62500.0),
+            };
+            foreach (var path in new[] { "Assets/Config/Playground/PlaygroundLevel.asset", "Assets/Config/House/HouseLevel.asset" })
+            {
+                var definition = Level(path);
+                Assert.AreEqual(bags.Length, definition.Containers.Count, path);
+                foreach (var (id, name, tier, capacity) in bags)
+                {
+                    var bag = definition.Containers[new ContainerId(id)];
+                    Assert.AreEqual(name, bag.DisplayName, path);
+                    Assert.AreEqual(tier, bag.Tier, path);
+                    Assert.AreEqual(capacity, bag.CapacityHair, path);
+                }
             }
         }
 
@@ -57,6 +66,8 @@ namespace Golden.Config.Tests
                 ("pocket-black-holes", new[] { 150000m }, "particle-obliterator"),
                 ("laundry-sack", new[] { 40m }, null),
                 ("portable-bin", new[] { 300m }, "laundry-sack"),
+                ("wheelie-bin", new[] { 1200m }, "portable-bin"),
+                ("pocket-dimension", new[] { 5000m }, "wheelie-bin"),
                 ("movement-speed", new[] { 20m, 50m, 120m, 300m, 700m }, null),
                 ("collection-volume", new[] { 20m, 50m, 120m, 300m, 700m }, null),
                 ("collection-range", new[] { 20m, 50m, 120m, 300m, 700m }, null),

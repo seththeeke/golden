@@ -16,6 +16,8 @@ The house market's production prices, in coins, from `docs/specs/16-equipment-ti
 | `Pocket Black Holes` | Utensils | Particle Obliterator | 150000 |
 | `Backpack` | Bags | | 40 |
 | `Portable Bin` | Bags | Backpack | 300 |
+| `Wheelie Bin` | Bags | Portable Bin | 1200 |
+| `Pocket Dimension` | Bags | Wheelie Bin | 5000 |
 | `Movement Speed` | Upgrades | | 20, 50, 120, 300, 700 |
 | `Collection Volume` | Upgrades | | 20, 50, 120, 300, 700 |
 | `Collection Range` | Upgrades | | 20, 50, 120, 300, 700 |

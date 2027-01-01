@@ -40,14 +40,14 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1b. Market and sound | `COL-6`, `CTR-3`, `UPG-1`, `UPG-2`, `UPG-3`, `SND-1`, `SND-2`, `COL-7`, `UPG-4` |
 | 1c. Doors | `DOOR-1`, `DOOR-2` |
 | 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
-| 1e. Tools and save | `HUD-2`, `COL-5`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
+| 1e. Tools and save | `HUD-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7` |
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14` |
-| Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5` |
+| Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5`, `TOOL-6` |
 | Boss track | `BOSS-1`, `BOSS-2`, `BOSS-3`, `BOSS-4`, `BOSS-5`, `BOSS-6` |
 
-Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land. The tool track, by the owner's decision of 2026-12-31 (`docs/upgrade-spec.md`), builds the full utensil and bag line ahead of Phase 2, replacing `COL-5`'s two vacuums with the five held utensils of `16-equipment-tiers.md`.
+Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land. The tool track, by the owner's decision of 2026-12-31 (`docs/upgrade-spec.md`), builds the full utensil and bag line ahead of Phase 2, replacing `COL-5`'s two vacuums with the five held utensils of `16-equipment-tiers.md`; `COL-5` is superseded and not built. `TOOL-6` adds the wheelie bin and the pocket dimension, ending the bag line at five.
 
 ## 3. Planned Specs
 
@@ -55,19 +55,16 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `17-container-tiers.md` | 2 | The container line beyond the three bags of `16-equipment-tiers.md`, including effectively unlimited dimensional storage, and a container model in view |
-| `18-rooms-and-unlocks.md` | 2 | Room thresholds and an acyclic unlock graph on the Phase 1 doors and hair blocking |
-| `19-timers-and-speedruns.md` | 2 | Campaign, session and speed-run timers, milestones, eligibility, separate speed-run saves |
-| `20-dog-state-model.md` | 2 | The dog's four monotonic stages and appearance-point selection as pure simulation, shown with a placeholder capsule |
-| `21-menus-and-settings.md` | 2 | Main menu, continue and new game, settings on the Phase 1 pause menu (audio, sensitivity, graphics, resolution, key rebinding) |
+| `20-dog-state-model.md` | 2 | The dog's stages and appearances as pure simulation; the owner designs the behavior before it is written |
+| `21-menus-and-settings.md` | 2 | Main menu and settings; the owner redesigns the menus before it is written, and the tools may be found through the house rather than only sold |
 | `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
 | `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions, on the `art-source/` pipeline |
 | `30-golden-retriever.md` | 4 | Model, rig, animation, expressions, appearances, barks |
-| `40-final-boss.md` | 5 | The Ultimate Shedder: five phases on the collection framework, victory sequence |
-| `50-presentation-polish.md` | 6 | Art direction, lighting, materials, VFX, equipment models, UI styling |
+| `50-presentation-polish.md` | 6 | Art direction, lighting, materials, VFX, equipment models, a container model in view, UI styling |
 | `51-audio.md` | 6 | Final clips on the Phase 1 cue framework: per-tool collection sounds, footsteps per surface, doors, ambience, music, dog, boss, victory |
 | `52-unity-ci.md` | 6 | Unity gates in GitHub Actions with a license secret |
 | `53-windows-build.md` | 6 | Windows release build, testing on a Windows machine, performance profiling to 60 FPS at 1080p |
+| `54-leaderboard.md` | 7 | A leaderboard of campaign times (the active playtime at which Goldie concedes) behind a platform service, with an offline implementation and a fake |
 | `60-steam.md` | 7 | Steamworks: identity, achievements, cloud saves, leaderboards, overlay, packaging; the Steamworks runbook |
 | `70-balance-and-release.md` | 8 | Full campaign playtests to 90 to 120 minutes, QA, store assets, release checklist |
 

@@ -59,7 +59,7 @@ Builds the full utensil line, the bag line and the three level upgrades of the o
 
 ### 3.4 Bags and Level Upgrades
 
-1. The bags, in order: `Phanny Pack` 100 hair (the starting bag, asset `SmallBag`, id `small-bag`), `Backpack` 500 hair (asset `LaundrySack`, id `laundry-sack`), `Portable Bin` 2500 hair (asset `PortableBin`, id `portable-bin`). Bags change nothing but capacity and are not shown.
+1. The bags, in order: `Phanny Pack` 100 hair (the starting bag, asset `SmallBag`, id `small-bag`), `Backpack` 500 hair (asset `LaundrySack`, id `laundry-sack`), `Portable Bin` 2500 hair (asset `PortableBin`, id `portable-bin`), `Wheelie Bin` 12500 hair (asset `WheelieBin`, id `wheelie-bin`), `Pocket Dimension` 62500 hair (asset `PocketDimension`, id `pocket-dimension`). Each bag holds five times the one before; the last two serve Experiment G1 and the Furiminator, which fill the Portable Bin in seconds. Bags change nothing but capacity and are not shown.
 2. Three level upgrades of five levels each, every level +10% of its stat: `Movement Speed` (`MOVE_SPEED`), `Collection Volume` (`COLLECTION_RATE`: hair per click and per second, and each black hole's rate) and `Collection Range` (`COLLECTION_RANGE`: reach, and the black holes' throw).
 3. House production prices, in coins, placeholders until the balance simulator tunes them, recorded also in `docs/production-prices.md`. While the house is tested, `EquipmentTierAssets.TestPrices` is true and every level of every house offer costs 1 coin; the levels and prerequisites are unchanged.
 
@@ -75,11 +75,13 @@ Builds the full utensil line, the bag line and the three level upgrades of the o
 | `Pocket Black Holes` | Utensils | 8 | Particle Obliterator | 150000 |
 | `Backpack` | Bags | 10 | | 40 |
 | `Portable Bin` | Bags | 11 | Backpack | 300 |
+| `Wheelie Bin` | Bags | 12 | Portable Bin | 1200 |
+| `Pocket Dimension` | Bags | 13 | Wheelie Bin | 5000 |
 | `Movement Speed` | Upgrades | 20 | | 20, 50, 120, 300, 700 |
 | `Collection Volume` | Upgrades | 21 | | 20, 50, 120, 300, 700 |
 | `Collection Range` | Upgrades | 22 | | 20, 50, 120, 300, 700 |
 
-4. The playground market keeps its five offers of spec 08 section 5 and adds the six utensils after the lint roller and the portable bin, each 1 coin per level, with the same prerequisites.
+4. The playground market keeps its five offers of spec 08 section 5 and adds the six utensils after the lint roller, the portable bin, the wheelie bin and the pocket dimension, each 1 coin per level, with the same prerequisites.
 
 ### 3.5 Presentation
 
@@ -283,7 +285,7 @@ Equipment assets in `Assets/Config/Catalog/Equipment/`, listed in both balance p
 
 `Mjolnir` moves to tier 10. Descriptions: Broom `Sweeps every pile under it into the dustpan.`; Hand Vacuum `Hold to pull hair from one pile.`; Shop Vacuum `Hold to pull hair from every pile in reach.`; Experiment G1 `Unstable suction. Mind the sparks.`; Furiminator `A finished cannon. Its vortex strips a room.`; Particle Obliterator `Hair vanishes and coins appear in the bin.`; Pocket Black Holes `Throw up to five. Each one eats a room.`
 
-`SmallBag` is renamed `Phanny Pack`, `LaundrySack` `Backpack`; `PortableBin` (`portable-bin`, tier 3, 2500) is new and listed in both balances. The house market's offers live in `Assets/Config/House/Market/` with the costs of rule 3.4.3; `HouseBalance.market` lists them and `BuyMjolnir`, and no other. The playground's new offers live in `Assets/Config/Catalog/Market/` beside its five.
+`SmallBag` is renamed `Phanny Pack`, `LaundrySack` `Backpack`; `PortableBin` (`portable-bin`, tier 3, 2500), `WheelieBin` (`wheelie-bin`, tier 4, 12500) and `PocketDimension` (`pocket-dimension`, tier 5, 62500) are new and listed in both balances. Descriptions: Portable Bin `A bigger bin: holds 2500 hair.`; Wheelie Bin `A bin on wheels: holds 12500 hair.`; Pocket Dimension `The biggest bag, a fold in space: holds 62500 hair.` The house market's offers live in `Assets/Config/House/Market/` with the costs of rule 3.4.3; `HouseBalance.market` lists them and `BuyMjolnir`, and no other. The playground's new offers live in `Assets/Config/Catalog/Market/` beside its five.
 
 ## 6. Unity Components
 
@@ -355,7 +357,17 @@ The playground pantry lists every utensil at 1 coin, so each tool is bought and 
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: throw five black holes at piles and watch them eat the hair.
 
+### TOOL-6: Two more bags
+
+1. Requires: TOOL-2.
+2. Build: the `Wheelie Bin` and `Pocket Dimension` of rules 3.4.1, 3.4.3 and 3.4.4 and section 5, and their rows in `docs/production-prices.md`.
+3. Tests: `CommittedTierConfigTests` checks the five bags in both levels and the two house offers; `MarketCommittedConfigTests` lists the two playground offers.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: buy the wheelie bin and the pocket dimension in the pantry; the HUD's capacity reads 12500 and then 62500.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, TOOL-1 to TOOL-5: One commit. The simulation (`Loadout.Upgrade`, `EconomySystem.Bank`, banked collection, `BlackHoleSystem`, the validator and config fields) was written first; the rigs, the black holes and the unit tests were written by four parallel agents against it and merged. `EquipmentTierAssets` writes the catalog and the house market; the house rebuild calls `ApplyHouseMarket` after copying the playground balance. A hold tool publishes no `ToolUsed`, so `HeldToolView` passes each frame's collected hair to the shown rig's `Used`, and its presentation toggle also takes in the particle and line renderers rigs add after building. A thrown body sits on the built-in `Ignore Raycast` layer and ignores the player's colliders, so no physics layer is added. PlayMode equipment tests 37 of 37 pass in the Editor.
 2. 2026-12-31, TOOL-2: By the owner's decision, every house offer costs 1 coin per level for testing; `EquipmentTierAssets.TestPrices` switches the production prices of rule 3.4.3 back in, and `docs/production-prices.md` records them.
+3. 2027-01-01, TOOL-6: By the owner's decision, two more bags end the line at five: `Wheelie Bin` (12500 hair, 1200 coins) and `Pocket Dimension` (62500 hair, 5000 coins), each five times the one before, placed so Experiment G1 and the Furiminator no longer fill the bag in seconds. Both prices are placeholders for the balance simulator; while `TestPrices` is on they cost 1 coin. The Portable Bin's description changes from the biggest bag to `A bigger bin: holds 2500 hair.` EditMode 1004 of 1004, coverage lowest `BossGeometry` 96.43%, PlayMode 491 of 491, build and smoke pass.
+
