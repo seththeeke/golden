@@ -236,6 +236,7 @@ namespace Golden.Editor
             so.FindProperty("saveSlot").stringValue = "house";
             so.FindProperty("balanceProfile").objectReferenceValue = balance;
             so.FindProperty("startingCoins").floatValue = 0f;
+            so.FindProperty("boss").objectReferenceValue = null;
             var rooms = so.FindProperty("rooms");
             var entries = new[] { (EntryRoom, "Entry"), (GreatRoom, "Great Room"), (HouseKitchen.Room, "Kitchen"), (HouseMasterSuite.BedroomRoom, "Master Bedroom"), (HouseMasterBathCloset.BathRoom, "Master Bathroom"), (HouseMasterBathCloset.ClosetRoom, "Master Closet") }.Concat(HouseRooms.LevelEntries()).ToArray();
             rooms.arraySize = entries.Length;

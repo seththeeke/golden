@@ -44,5 +44,32 @@ namespace Golden.Presentation.Audio
 
         /// <summary>A door opened (docs/specs/13-doors.md rule 3.4.5).</summary>
         DOOR_OPEN,
+
+        /// <summary>Goldie's sign dropped from its hook (docs/specs/27-final-boss.md rule 3.1.6).</summary>
+        SIGN_DROP,
+
+        /// <summary>Goldie barked (docs/specs/27-final-boss.md rule 3.4.2).</summary>
+        BOSS_BARK,
+
+        /// <summary>Goldie roared as the storm formed (rule 3.4.2).</summary>
+        BOSS_ROAR,
+
+        /// <summary>Goldie whimpered, belly up (rule 3.4.2).</summary>
+        BOSS_WHIMPER,
+
+        /// <summary>A hairball left Goldie (rule 3.7.2).</summary>
+        HAIRBALL_LAUNCH,
+
+        /// <summary>A hairball landed (rule 3.7.4).</summary>
+        HAIRBALL_LAND,
+
+        /// <summary>A hairball splatted the player (rule 3.7.4).</summary>
+        SPLAT,
+
+        /// <summary>A phase of the final battle was won (rule 3.4.4).</summary>
+        BOSS_PHASE_WON,
+
+        /// <summary>The victory's rise to white (rule 3.9.2).</summary>
+        VICTORY_RISE,
     }
 }

@@ -49,6 +49,24 @@
     align-items: flex-start;
 }
 
+/* The battle panel of docs/specs/27-final-boss.md rule 3.8, in the container line's corner. */
+.hud-battle {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    display: none;
+}
+
+.hud-battle-line {
+    margin-top: 4px;
+}
+
+.hud-battle-timer {
+    font-size: 28px;
+}
+
 .hud-equipment {
     position: absolute;
     right: 24px;

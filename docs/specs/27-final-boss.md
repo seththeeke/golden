@@ -255,7 +255,7 @@ Changed types:
 3. `GameState` gains `BossState Boss { get; }`; `LifetimeStats` gains `double BossHairCollected { get; internal set; }`.
 4. `GameSession` gains `BossHair BossHair { get; }` and `BossEncounter Boss { get; }`, built after `Hair` and passed to `CollectionSystem` and `BlackHoleSystem` as a new last constructor parameter `BossHair? bossHair = null`. `Tick` ticks `Boss` after `BlackHoles` and adds playtime only while the campaign is not complete.
 5. `SaveTrigger` gains `VICTORY`.
-6. `ConfigValidator` reports a boss whose door is not in the level, whose required cleanliness is not above 0 and at most 1, whose run has no route or a route of fewer than three points, or any count, time, speed, hair or radius not above 0.
+6. `ConfigValidator` reports a boss whose door is not among the level's doors, when the level has doors (a level checked without its scene has none), whose required cleanliness is not above 0 and at most 1, whose run has no route or a route of fewer than three points, or any count, time, speed, hair or radius not above 0.
 
 ## 5. Configuration
 
@@ -316,14 +316,14 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 
 ## 7. Playground
 
-1. The north room's north wall gains `pg-door-goldie`, `Goldie's Door`, at x 0, z 24.75, from `north-room` to `goldies-room`, gated at 0.80, with the sign on its north face and the passage north of it.
+1. The north room's north wall gains `pg-door-goldie`, `Goldie's Door`, at x 0, z 24.75, from `north-room` to `goldies-room`, gated at 0.80, with the sign on its south face, where the player approaches from the north room, and the passage north of it. The playground's passage casts no shadow, because it stands in the sun's path to the north room's north-east window.
 2. `BossArenaBuilder.Build(Scene scene, Transform parent, Vector3 entrancePortal, Vector3 arenaCenter)` builds the arena of rule 3.2 with primitives and the materials `Straw.mat`, `BarnPlank.mat`, `BarnRafter.mat` and `DogBed.mat`. The playground's arena center is (0, -200, 60); its entrance is on the arena's south wall, facing north.
 3. The three run routes are loops around the bed: a circle of radius 12 m, an ellipse of 20 by 14 m, and a figure-eight of two 8 m circles centered 9 m east and west of the bed, each as 16 points.
 4. The level's kick-out point is (0, 0, 23.5), facing north; its final shot looks from (0, 1.7, 0) toward the pantry corner, with the final bed point 3 m in front of it. The house's are set in `BOSS-6`.
 5. The gray-box Goldie is the house's placeholder dog of boxes, with no collider.
 6. The developer panel gains a `Boss` group, in this order:
    1. `Go to Goldie's room`: teleports the player into the arena at its entrance, facing the bed, whatever the level's cleanliness.
-   2. `Fight from Phase 1`, `Fight from Phase 2` and `Fight from Phase 3`: end any running attempt, teleport the player beside the bed and call `BossEncounter.DevBegin(phase)`, which starts an attempt at that phase's opening step with no intro, whatever the level's cleanliness. Phase 2 opens with `GROW` and Phase 3 with `RAGE`.
+   2. `Fight from Phase 1`, `Fight from Phase 2` and `Fight from Phase 3`: end any running attempt, teleport the player beside the bed (for Phase 3, 1 m outside the storm cloud, which covers the bed) and call `BossEncounter.DevBegin(phase)`, which starts an attempt at that phase's opening step with no intro, whatever the level's cleanliness. Phase 2 opens with `GROW` and Phase 3 with `RAGE`.
    3. `Win phase` and `Lose phase`: `DevWinPhase` clears boss hair and wins the running phase; `DevLosePhase` sets its timer to 0.
    4. `Set cleanliness to 80%`: removes level hair in zone id order until overall cleanliness is at least 0.80.
    5. `Complete campaign`: runs the victory of rule 3.9 at once.
@@ -346,7 +346,7 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 | Unit (EditMode) | `BossConfigTests` | Both boss assets build the section 5 values and pass the validator; each validator rule of section 4 reports its problem |
 | Unit (EditMode) | `BossSimulationTests` | A scripted player that walks to the nearest boss pile and collects it with the market's top tool beats every phase of the playground boss; one that never collects loses Phase 1 at 90 s |
 | Functional (PlayMode) | `GoldieDoorTests` | Below 80% the prompt shows both sign lines and E does nothing; `Set cleanliness to 80%` drops the sign and the door opens; the passage portal moves the player into the arena facing the bed |
-| Functional (PlayMode) | `BossBattleTests` | E at the bed begins; the player cannot move in the intro; the HUD panel replaces the container line; collecting clumps leaves the container unchanged; `Lose phase` puts the player outside Goldie's door; `Win phase` three times reaches the concession; `Go to Goldie's room` reaches the arena below 80%; each `Fight from Phase <n>` begins that phase beside the bed |
+| Functional (PlayMode) | `BossBattleTests` | E at the bed begins; the player cannot move in the intro; the HUD panel replaces the container line; collecting clumps leaves the container unchanged; `Lose phase` puts the player outside Goldie's door; `Win phase` three times reaches the concession; `Go to Goldie's room` reaches the arena below 80%; each `Fight from Phase <n>` begins that phase beside the bed, Phase 3 just outside the cloud |
 | Functional (PlayMode) | `EndSequenceTests` | Victory fades to the final shot, shows the title card and credits, skips on Esc after 3 s, and shows the end screen; `New Game` starts over; loading a complete save shows the end screen |
 
 ## 9. Legs
@@ -403,3 +403,7 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 
 1. 2027-01-01, BOSS-1: `BossHair`, `BossPile` and the pile events; the door gate with `HOUSE_NOT_CLEAN` and `DoorGateReached`; `CollectionSystem` and `BlackHoleSystem` take boss piles, and only level hair needs container space or banks coins; `BossHair.Remove` adds to `LifetimeStats.BossHairCollected`; `ToolUsed` and `CollectionResult` count boss hair. `DoorRegistry` keeps a door's required cleanliness with hair off. `DefinitionBuilder` gives the boss's door the boss's required cleanliness. Shares one commit with `BOSS-2`, whose types the session needs.
 2. 2027-01-01, BOSS-2: `BossEncounter` with rules 3.4 to 3.7 and the developer entry points `DevBegin`, `DevWinPhase`, `DevLosePhase` (loses at once) and `DevCompleteCampaign`; the first hole opens at 0 s; `BossGeometry` holds the placement math. Save schema 2 with `BossSave`, the `v2.json` fixture and the migration from schema 1; a missing `attempts` or `bossHairCollected` is repaired to 0. `ConfigValidator` also checks both scales and `AimedFraction`. `BossConfig` and `RouteEntry` land here for `BossConfigTests`. EditMode 1003 of 1003, coverage lowest `BossGeometry` 96.43%, PlayMode 462 of 462, build and smoke pass.
+3. 2027-01-01, BOSS-3: `BossConfig` assets and `PlaygroundBoss.asset`; `BossArenaBuilder` (`Build`, `BuildSystems`, `BuildSign`, `WriteBossConfig`, `Routes`) and `pg-door-goldie` in the north room's north wall with the sign on its south face; `GoldieDoorSign`, `ArenaPortal`, `DogBedStation` (on layer Station, so the focus ray finds the bed), `BossDriver` (`TeleportToArena`, `TeleportBesideBed`, which stands the player 1 m outside the cloud for Phase 3), `BossPileRegistry`, `BossHudPanel`, `ScreenFader`, `GoldieView`, `BossPileView`, `DoorSignView`; `PlayerMotor.MovementLocked`; the `Boss` developer group and `BossBoot` for `-boss <phase>`. The playground's passage casts no shadow. The house level carries no boss until `BOSS-6`. The bark, roar and whimper cues play when Goldie's action changes to `BARK`, `ROAR` and `BELLY_UP`. Shares one commit with `BOSS-4` and `BOSS-5`.
+4. 2027-01-01, BOSS-4: `StormCloudView` with its blocking capsule sized at runtime, `HairballView`, `SplatOverlay`, and the storm cues.
+5. 2027-01-01, BOSS-5: `EndSequence` with `EndStage`, the concession poses, the victory cues and `Complete campaign`. The credits hold three placeholder lines (`Golden`, `A game about a golden retriever and her hair`, `Thank you for playing.`) before the stats. EditMode 1004 of 1004, coverage lowest `BossGeometry` 96.43%, PlayMode 489 of 489, build and smoke pass.
+

@@ -98,7 +98,8 @@ namespace Golden.Core.Definitions
         private static void ValidateBoss(LevelDefinition level, BossDefinition boss, List<ConfigProblem> problems)
         {
             const string path = "Level.Boss.";
-            if (!level.Doors.Contains(boss.Door))
+            // A level checked without its scene has no doors; the door is checked once the scene's doors are in.
+            if (level.Doors.Items.Count > 0 && !level.Doors.Contains(boss.Door))
             {
                 problems.Add(new ConfigProblem(path + nameof(boss.Door), $"unknown door {boss.Door}"));
             }

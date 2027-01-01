@@ -54,6 +54,15 @@ namespace Golden.Runtime.Tests.Audio
             AssertEntry(bank, AudioCueId.UI_OPEN, 0.5f, 1f, 1f, 0f);
             AssertEntry(bank, AudioCueId.UI_CLOSE, 0.5f, 1f, 1f, 0f);
             AssertEntry(bank, AudioCueId.DOOR_OPEN, 0.6f, 0.95f, 1.05f, 0f);
+            AssertEntry(bank, AudioCueId.SIGN_DROP, 0.6f, 1f, 1f, 0f);
+            AssertEntry(bank, AudioCueId.BOSS_BARK, 0.8f, 0.95f, 1.05f, 0f);
+            AssertEntry(bank, AudioCueId.BOSS_ROAR, 0.9f, 1f, 1f, 0f);
+            AssertEntry(bank, AudioCueId.BOSS_WHIMPER, 0.6f, 1f, 1f, 0f);
+            AssertEntry(bank, AudioCueId.HAIRBALL_LAUNCH, 0.5f, 0.9f, 1.1f, 0.05f);
+            AssertEntry(bank, AudioCueId.HAIRBALL_LAND, 0.5f, 0.9f, 1.1f, 0.05f);
+            AssertEntry(bank, AudioCueId.SPLAT, 0.8f, 1f, 1f, 0f);
+            AssertEntry(bank, AudioCueId.BOSS_PHASE_WON, 0.7f, 1f, 1f, 0f);
+            AssertEntry(bank, AudioCueId.VICTORY_RISE, 0.8f, 1f, 1f, 0f);
         }
 
         private static void AssertEntry(AudioCueBank bank, AudioCueId cue, float volume, float pitchMin, float pitchMax, float minInterval)
@@ -80,6 +89,15 @@ namespace Golden.Runtime.Tests.Audio
         [TestCase(AudioCueId.UI_OPEN, 0.05f, 0.4f)]
         [TestCase(AudioCueId.UI_CLOSE, 0.05f, 0.4f)]
         [TestCase(AudioCueId.DOOR_OPEN, 0.4f, 0.4f)]
+        [TestCase(AudioCueId.SIGN_DROP, 0.3f, 0.6f)]
+        [TestCase(AudioCueId.BOSS_BARK, 0.22f, 0.8f)]
+        [TestCase(AudioCueId.BOSS_ROAR, 1.2f, 0.9f)]
+        [TestCase(AudioCueId.BOSS_WHIMPER, 0.6f, 0.5f)]
+        [TestCase(AudioCueId.HAIRBALL_LAUNCH, 0.25f, 0.4f)]
+        [TestCase(AudioCueId.HAIRBALL_LAND, 0.2f, 0.6f)]
+        [TestCase(AudioCueId.SPLAT, 0.35f, 0.8f)]
+        [TestCase(AudioCueId.BOSS_PHASE_WON, 0.48f, 0.6f)]
+        [TestCase(AudioCueId.VICTORY_RISE, 2.0f, 0.5f)]
         public void PlaceholderHasItsLengthAndPeak(AudioCueId cue, float seconds, float peak)
         {
             var clip = PlaceholderClipFactory.Create(cue);
@@ -142,7 +160,7 @@ namespace Golden.Runtime.Tests.Audio
                 };
                 bank.Configure(entries, Array.Empty<ToolCueOverride>(), 4);
                 var problems = bank.Validate();
-                Assert.AreEqual(13 + 1 + 1 + 1, problems.Count, string.Join("\n", problems));
+                Assert.AreEqual(Enum.GetValues(typeof(AudioCueId)).Length - 1 + 1 + 1 + 1, problems.Count, string.Join("\n", problems));
                 CollectionAssert.Contains(problems, "FOOTSTEP: 2 entries");
                 CollectionAssert.Contains(problems, "JUMP: no entry");
                 Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => bank.Entry(AudioCueId.JUMP));

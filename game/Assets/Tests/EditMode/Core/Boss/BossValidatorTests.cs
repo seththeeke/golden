@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Golden.Core.Boss;
 using Golden.Core.Definitions;
+using Golden.Core.Doors;
 using Golden.Core.Ids;
 using Golden.Core.Testing;
 using NUnit.Framework;
@@ -32,6 +33,14 @@ namespace Golden.Core.Tests.Boss
         {
             var problems = Problems(boss => boss with { Door = new DoorId("pg-door-nowhere") });
             CollectionAssert.AreEqual(new[] { new ConfigProblem("Level.Boss.Door", "unknown door pg-door-nowhere") }, problems);
+        }
+
+        [Test]
+        public void ABossDoorIsNotCheckedInALevelWithNoDoors()
+        {
+            var definition = TestDefinitions.BossGame();
+            var level = definition.Level with { Doors = new Catalog<DoorId, DoorDefinition>(Array.Empty<DoorDefinition>(), door => door.Id) };
+            CollectionAssert.IsEmpty(ConfigValidator.Validate(definition with { Level = level }));
         }
 
         [TestCase(0.0)]

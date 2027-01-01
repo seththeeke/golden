@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Golden.Core.Boss;
 using Golden.Core.Collection;
 using Golden.Core.Containers;
 using Golden.Core.Doors;
@@ -11,7 +12,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Audio
 {
-    /// <summary>Turns session events into cues; never reads input or state (docs/specs/12-audio-feedback.md rule 3.1).</summary>
+    /// <summary>Turns session events into cues, and Goldie's bark, roar and whimper into theirs as her pose reaches them (docs/specs/12-audio-feedback.md rule 3.1, docs/specs/27-final-boss.md section 6); never reads input.</summary>
     public sealed class AudioCueRouter : MonoBehaviour, IGameRootConsumer
     {
         private const double MinLandFallMeters = 0.5;
@@ -23,6 +24,8 @@ namespace Golden.Presentation.Audio
 
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
         private int _collectLoop;
+        private GameSession? _session;
+        private GoldieAction _goldieAction = GoldieAction.HIDDEN;
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
@@ -42,6 +45,43 @@ namespace Golden.Presentation.Audio
             _subscriptions.Add(events.Subscribe<PurchaseRejected>(_ => Play(AudioCueId.PURCHASE_DENIED)));
             _subscriptions.Add(events.Subscribe<PanelToggled>(toggled => Play(toggled.IsOpen ? AudioCueId.UI_OPEN : AudioCueId.UI_CLOSE)));
             _subscriptions.Add(events.Subscribe<DoorOpened>(_ => Play(AudioCueId.DOOR_OPEN)));
+            _subscriptions.Add(events.Subscribe<DoorGateReached>(_ => Play(AudioCueId.SIGN_DROP)));
+            _subscriptions.Add(events.Subscribe<BossPhaseWon>(_ => Play(AudioCueId.BOSS_PHASE_WON)));
+            _subscriptions.Add(events.Subscribe<HairballLaunched>(_ => Play(AudioCueId.HAIRBALL_LAUNCH)));
+            _subscriptions.Add(events.Subscribe<HairballLanded>(_ => Play(AudioCueId.HAIRBALL_LAND)));
+            _subscriptions.Add(events.Subscribe<PlayerSplatted>(_ => Play(AudioCueId.SPLAT)));
+            _subscriptions.Add(events.Subscribe<BossVictory>(_ => Play(AudioCueId.VICTORY_RISE)));
+            _session = session;
+            _goldieAction = session.Boss.Goldie.Action;
+        }
+
+        /// <summary>Plays the cue of the action Goldie's pose has just reached: <c>BARK</c>, <c>ROAR</c> or <c>BELLY_UP</c>.</summary>
+        private void Update()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            var action = _session.Boss.Goldie.Action;
+            if (action == _goldieAction)
+            {
+                return;
+            }
+
+            _goldieAction = action;
+            switch (action)
+            {
+                case GoldieAction.BARK:
+                    Play(AudioCueId.BOSS_BARK);
+                    break;
+                case GoldieAction.ROAR:
+                    Play(AudioCueId.BOSS_ROAR);
+                    break;
+                case GoldieAction.BELLY_UP:
+                    Play(AudioCueId.BOSS_WHIMPER);
+                    break;
+            }
         }
 
         /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>

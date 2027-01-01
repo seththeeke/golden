@@ -99,6 +99,38 @@ namespace Golden.Runtime.Text
             "Pause: Esc",
         };
 
+        /// <summary>The dog bed's prompt (docs/specs/27-final-boss.md rule 3.2.6).</summary>
+        public const string BeginFinalBattle = "Begin the final battle";
+
+        /// <summary>The dog bed's prompt during a skippable intro (docs/specs/27-final-boss.md rule 3.4.3).</summary>
+        public const string Skip = "Skip";
+
+        /// <summary>The title card after the victory (docs/specs/27-final-boss.md rule 3.9.3).</summary>
+        public const string TitleCard = "The house is clean.";
+
+        /// <summary>The credits' skip prompt (docs/specs/27-final-boss.md rule 3.9.4).</summary>
+        public const string EscSkip = "Esc  Skip";
+
+        /// <summary>The end screen's title (docs/specs/27-final-boss.md rule 3.9.5).</summary>
+        public const string EndTitle = "Golden";
+
+        /// <summary>The end screen's button that starts over (docs/specs/27-final-boss.md rule 3.9.5).</summary>
+        public const string NewGame = "New Game";
+
+        /// <summary>The end screen's button that saves and quits (docs/specs/27-final-boss.md rule 3.9.5).</summary>
+        public const string Quit = "Quit";
+
+        /// <summary>The credits' lines above the campaign's stats (docs/specs/27-final-boss.md rule 3.9.3).</summary>
+        public static IReadOnlyList<string> CreditsLines => new[]
+        {
+            "Golden",
+            "A game about a golden retriever and her hair",
+            "Thank you for playing.",
+        };
+
+        /// <summary>The phases of the final battle (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        private const int BossPhaseCount = 3;
+
         /// <summary>Absorbs binary rounding, so 0.29 x 100 floors to 29, not 28.</summary>
         private const double FloorTolerance = 1e-9;
 
@@ -229,6 +261,48 @@ namespace Golden.Runtime.Text
                     throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "unknown purchase outcome");
             }
         }
+
+        /// <summary>Goldie's sign, two lines: <c>Clean &lt;required&gt;% of the house to get access to Goldie's room</c> and <c>&lt;overall&gt;% clean</c>, both whole and floored (docs/specs/27-final-boss.md rule 3.1.5).</summary>
+        public static string GoldieSign(double requiredCleanliness, double overallCleanliness) =>
+            string.Format(
+                CultureInfo.InvariantCulture,
+                "Clean {0}% of the house to get access to Goldie's room\n{1}% clean",
+                WholePercent(requiredCleanliness + ThresholdTolerance),
+                WholePercent(overallCleanliness));
+
+        /// <summary><c>Phase &lt;phase&gt; of 3</c> (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        public static string BossPhase(int phase) =>
+            string.Format(CultureInfo.InvariantCulture, "Phase {0} of {1}", phase, BossPhaseCount);
+
+        /// <summary>A phase timer as <c>m:ss</c>, rounded up to the whole second (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        public static string BossTimer(double seconds)
+        {
+            var whole = (long)Math.Max(0.0, Math.Ceiling(seconds - FloorTolerance));
+            return string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", whole / 60, whole % 60);
+        }
+
+        /// <summary><c>&lt;n&gt; piles left</c> (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        public static string BossPiles(int piles) =>
+            string.Format(CultureInfo.InvariantCulture, "{0} piles left", piles);
+
+        /// <summary><c>Wave &lt;k&gt; of &lt;waves&gt;</c> (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        public static string BossWave(int wave, int waves) =>
+            string.Format(CultureInfo.InvariantCulture, "Wave {0} of {1}", wave, waves);
+
+        /// <summary><c>Campaign time &lt;h:mm:ss&gt;</c>, the seconds floored (docs/specs/27-final-boss.md rule 3.9.3).</summary>
+        public static string CampaignTime(double seconds)
+        {
+            var whole = (long)Math.Max(0.0, Floor(seconds));
+            return string.Format(CultureInfo.InvariantCulture, "Campaign time {0}:{1:00}:{2:00}", whole / 3600, (whole / 60) % 60, whole % 60);
+        }
+
+        /// <summary><c>Hair collected &lt;n&gt;</c>, whole, with thousands separators (docs/specs/27-final-boss.md rule 3.9.3).</summary>
+        public static string HairCollected(double hair) =>
+            "Hair collected " + Math.Max(0.0, Floor(hair)).ToString("#,##0", CultureInfo.InvariantCulture);
+
+        /// <summary><c>Final battle attempts &lt;n&gt;</c> (docs/specs/27-final-boss.md rule 3.9.3).</summary>
+        public static string FinalBattleAttempts(int attempts) =>
+            string.Format(CultureInfo.InvariantCulture, "Final battle attempts {0}", attempts);
 
         /// <summary>A fraction from 0 to 1 as a whole percent, rounded down.</summary>
         internal static double WholePercent(double fraction) => Floor(fraction * 100);

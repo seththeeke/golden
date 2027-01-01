@@ -15,6 +15,12 @@
                 <ui:VisualElement name="container-fill" class="hud-bar-fill" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="battle" class="hud-battle" picking-mode="Ignore">
+            <ui:Label name="battle-phase" class="hud-text hud-battle-line" picking-mode="Ignore" />
+            <ui:Label name="battle-timer" class="hud-text hud-battle-line hud-battle-timer" picking-mode="Ignore" />
+            <ui:Label name="battle-piles" class="hud-text hud-battle-line" picking-mode="Ignore" />
+            <ui:Label name="battle-wave" class="hud-text hud-battle-line" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:Label name="equipment" class="hud-text hud-equipment" picking-mode="Ignore" />
         <ui:VisualElement name="crosshair" class="crosshair crosshair--hollow" picking-mode="Ignore" />
         <ui:VisualElement name="crosshair-cooldown" class="crosshair-cooldown" picking-mode="Ignore" />

@@ -42,6 +42,11 @@ namespace Golden.Runtime.Hud
         private bool _crosshairFilled;
         private float _crosshairCooldown;
         private bool _visible = true;
+        private string? _battlePhase;
+        private string? _battleTimer;
+        private bool _battleTimerRed;
+        private string? _battlePiles;
+        private string? _battleWave;
 
         private VisualElement? _root;
         private Label? _coins;
@@ -50,6 +55,12 @@ namespace Golden.Runtime.Hud
         private Label? _playtime;
         private Label? _containerLabel;
         private VisualElement? _containerFill;
+        private VisualElement? _containerPanel;
+        private VisualElement? _battlePanel;
+        private Label? _battlePhaseLabel;
+        private Label? _battleTimerLabel;
+        private Label? _battlePilesLabel;
+        private Label? _battleWaveLabel;
         private Label? _equipment;
         private VisualElement? _crosshair;
         private VisualElement? _crosshairCooldownRing;
@@ -61,6 +72,7 @@ namespace Golden.Runtime.Hud
         private static Color BarRed => new Color32(0xE5, 0x39, 0x35, 0xFF);
         private static Color PromptUsableColor => Color.white;
         private static Color PromptUnusableColor => new Color32(0x9E, 0x9E, 0x9E, 0xFF);
+        private static Color TimerNormal => Color.white;
 
         /// <summary>True while the HUD is shown: whenever the input reader has no UI owner.</summary>
         public bool IsVisible => _visible;
@@ -76,6 +88,24 @@ namespace Golden.Runtime.Hud
 
         /// <summary>The container line.</summary>
         public string ContainerText => _containerText;
+
+        /// <summary>True while the battle panel replaces the container line (docs/specs/27-final-boss.md rule 3.8.1).</summary>
+        public bool BattleShowing => _battlePhase != null;
+
+        /// <summary>The battle panel's phase line; null when the panel is hidden.</summary>
+        public string? BattlePhaseText => _battlePhase;
+
+        /// <summary>The battle panel's timer line; null when hidden.</summary>
+        public string? BattleTimerText => _battleTimer;
+
+        /// <summary>True while the timer shows red (rule 3.8.3).</summary>
+        public bool BattleTimerRed => _battleTimerRed;
+
+        /// <summary>The battle panel's pile count line; null when hidden.</summary>
+        public string? BattlePilesText => _battlePiles;
+
+        /// <summary>The battle panel's wave line; null when hidden.</summary>
+        public string? BattleWaveText => _battleWave;
 
         /// <summary>The equipment line.</summary>
         public string EquipmentText => _equipmentText;
@@ -156,6 +186,29 @@ namespace Golden.Runtime.Hud
             _crosshairFilled = filled;
             _crosshairCooldown = cooldown;
             ApplyCrosshair();
+        }
+
+        /// <summary>
+        /// Shows the battle panel in place of the container line (docs/specs/27-final-boss.md rule 3.8): <paramref name="phase"/> null
+        /// hides it and shows the container line again; a null <paramref name="timer"/>, <paramref name="piles"/> or <paramref name="wave"/> hides that line.
+        /// </summary>
+        public void SetBattlePanel(string? phase, string? timer, bool timerRed, string? piles, string? wave)
+        {
+            if (string.Equals(phase, _battlePhase, StringComparison.Ordinal)
+                && string.Equals(timer, _battleTimer, StringComparison.Ordinal)
+                && timerRed == _battleTimerRed
+                && string.Equals(piles, _battlePiles, StringComparison.Ordinal)
+                && string.Equals(wave, _battleWave, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _battlePhase = phase;
+            _battleTimer = phase == null ? null : timer;
+            _battleTimerRed = phase != null && timer != null && timerRed;
+            _battlePiles = phase == null ? null : piles;
+            _battleWave = phase == null ? null : wave;
+            ApplyBattle();
         }
 
         /// <summary>Adds <paramref name="text"/> to the message feed, or refreshes it when already shown.</summary>
@@ -309,6 +362,12 @@ namespace Golden.Runtime.Hud
             _playtime = root.Q<Label>("playtime");
             _containerLabel = root.Q<Label>("container-label");
             _containerFill = root.Q<VisualElement>("container-fill");
+            _containerPanel = root.Q<VisualElement>("container");
+            _battlePanel = root.Q<VisualElement>("battle");
+            _battlePhaseLabel = root.Q<Label>("battle-phase");
+            _battleTimerLabel = root.Q<Label>("battle-timer");
+            _battlePilesLabel = root.Q<Label>("battle-piles");
+            _battleWaveLabel = root.Q<Label>("battle-wave");
             _equipment = root.Q<Label>("equipment");
             _crosshair = root.Q<VisualElement>("crosshair");
             _crosshairCooldownRing = root.Q<VisualElement>("crosshair-cooldown");
@@ -350,8 +409,43 @@ namespace Golden.Runtime.Hud
             SetLabel(_equipment, _equipmentText);
             ApplyCrosshair();
             ApplyPrompt();
+            ApplyBattle();
             ApplyVisibility();
             UpdateMessages();
+        }
+
+        private void ApplyBattle()
+        {
+            var showing = _battlePhase != null;
+            SetShown(_containerPanel, !showing);
+            SetShown(_battlePanel, showing);
+            ApplyBattleLine(_battlePhaseLabel, _battlePhase);
+            ApplyBattleLine(_battleTimerLabel, _battleTimer);
+            ApplyBattleLine(_battlePilesLabel, _battlePiles);
+            ApplyBattleLine(_battleWaveLabel, _battleWave);
+            if (_battleTimerLabel != null)
+            {
+                _battleTimerLabel.style.color = _battleTimerRed ? BarRed : TimerNormal;
+            }
+        }
+
+        private static void ApplyBattleLine(Label? label, string? text)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            label.text = text ?? string.Empty;
+            SetShown(label, text != null);
+        }
+
+        private static void SetShown(VisualElement? element, bool shown)
+        {
+            if (element != null)
+            {
+                element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            }
         }
 
         private void ApplyVisibility()
