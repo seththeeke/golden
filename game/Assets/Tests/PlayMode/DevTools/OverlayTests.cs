@@ -150,7 +150,8 @@ namespace Golden.Runtime.Tests.DevTools
                 Assert.IsFalse(behaviour.enabled, $"{behaviour.GetType().Name} on {behaviour.name} stayed enabled");
             }
 
-            Assert.IsTrue(pile.GetComponentsInChildren<Renderer>().All(r => !r.enabled), "a pile renderer stayed visible");
+            var field = Object.FindAnyObjectByType<HairField>();
+            Assert.IsFalse(field.enabled, "the hair field still draws");
             Assert.IsTrue(held.GetComponentsInChildren<Renderer>().All(r => !r.enabled), "a held tool renderer stayed visible");
 
             yield return _player.Settle(new Vector3(2f, 0f, -4.5f));
@@ -173,7 +174,7 @@ namespace Golden.Runtime.Tests.DevTools
                 Assert.IsTrue(behaviour.enabled, $"{behaviour.GetType().Name} on {behaviour.name} was not restored");
             }
 
-            Assert.IsTrue(pile.GetComponentsInChildren<Renderer>().Any(r => r.enabled), "the pile did not come back");
+            Assert.IsTrue(field.enabled && pile.Visible, "the pile did not come back");
         }
 
         [UnityTest]

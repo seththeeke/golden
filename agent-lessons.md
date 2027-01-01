@@ -535,3 +535,18 @@ Eight models shipped to the owner looking wrong, and tests that only checked par
 
 1. Export every part as a direct child of the root, naming it with its path (`Drum__Roll`), and rebuild the nesting in Unity (`ToolRig.Nest`).
 2. After importing a new model, read its transforms back in Unity (`localPosition`, `localEulerAngles` of each child) and render it from the player camera before judging it.
+
+# 36. Draws queued from LateUpdate never reach a manual Camera.Render, and teardown must not create objects
+
+## Problem Statement
+
+`HairField` first queued its `Graphics.RenderMeshIndirect` calls in `LateUpdate`. Captures made with `camera.Render()` into a render texture showed no hair at all, though the Game view did, and an hour went into the shaders before the cause showed. Later, `HairDrapeVisual.OnDestroy` called `HairField.For`, which creates a field when none exists; while a test unloaded the scene, that moved a new object into the unloading scene and failed 116 PlayMode tests with "Destination scene is being unloaded".
+
+## Why it was bad
+
+The screenshots used to judge the fur were wrong, and a one-line teardown call turned most of the PlayMode suite red.
+
+## What to do instead
+
+1. Issue per-camera draws from `RenderPipelineManager.beginCameraRendering` with `RenderParams.camera` set to that camera, so every render, manual ones included, draws them.
+2. In `OnDestroy` and `OnDisable`, only look objects up (`HairField.TryFor`); never call anything that can create an object or move one between scenes.

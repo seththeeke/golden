@@ -485,4 +485,53 @@ def build_clump_pile(spec):
     mesh.normals_split_custom_set_from_vertices(custom)
     obj.parent = root
     print("PILE", spec.name, "balls", len(balls), "triangles", g.triangle_count(obj))
+    shell = build_shell(spec, balls, top)
+    shell.parent = root
     return root
+
+
+SHELL_TRIANGLES = 1800
+
+
+def build_shell(spec, balls, top):
+    """The pile's outer envelope for shell fur (docs/specs/28-hair-at-scale.md rule 3.2): the balls fused by a
+    voxel remesh, smoothed and decimated; vertex color R is occlusion, darker low and in the creases."""
+    shell_mat = g.material("HairShell", 0xC98F45, roughness=0.9)
+    bm = bmesh.new()
+    for center, radius, squash, h in balls:
+        r = radius * 1.12
+        m = Matrix.Translation(g.to_blender(center)) @ Matrix.Diagonal((r, r, r * squash, 1.0))
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0, matrix=m)
+    mesh = bpy.data.meshes.new(spec.name + "Shell")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("Shell", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    smallest = min(r for _, r, _, _ in balls)
+    remesh = obj.modifiers.new("Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = max(0.012, smallest * 0.18)
+    smooth = obj.modifiers.new("Smooth", "SMOOTH")
+    smooth.factor = 0.8
+    smooth.iterations = 18
+    g.apply_modifiers(obj)
+    ratio = min(1.0, SHELL_TRIANGLES / max(1, g.triangle_count(obj)))
+    dec = obj.modifiers.new("Decimate", "DECIMATE")
+    dec.ratio = ratio
+    g.apply_modifiers(obj)
+    g.fix_normals(obj)
+    mesh = obj.data
+    mesh.materials.append(shell_mat)
+    colors = mesh.color_attributes.new("Fur", "FLOAT_COLOR", "CORNER")
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+        for li in poly.loop_indices:
+            v = mesh.vertices[mesh.loops[li].vertex_index]
+            p = unity(v.co)
+            height = max(0.0, min(1.0, p.y / max(top, 1e-6)))
+            up = max(0.0, unity(v.normal).y)
+            occlusion = (0.35 + 0.65 * height ** 0.7) * (0.75 + 0.25 * up)
+            colors.data[li].color = (min(1.0, occlusion), 0.5 + 0.5 * height, height, 1.0)
+    mesh.color_attributes.active_color = colors
+    print("SHELL", spec.name, "triangles", g.triangle_count(obj))
+    return obj

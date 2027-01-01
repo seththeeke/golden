@@ -472,6 +472,8 @@ namespace Golden.Presentation.Equipment
                 return;
             }
 
+            _clickPull = 0.3f;
+
             if (_shownRig != null)
             {
                 _shownRig.Activated();
@@ -540,6 +542,7 @@ namespace Golden.Presentation.Equipment
         private void Update()
         {
             var deltaSeconds = Time.deltaTime;
+            ReportPull(_session != null && _session.Collection.IsCollecting, deltaSeconds);
             if (_shownRig != null)
             {
                 TickRig(deltaSeconds);
@@ -666,6 +669,38 @@ namespace Golden.Presentation.Equipment
             if (_rightHand != null)
             {
                 _rightHand.localPosition = offset;
+            }
+        }
+
+        /// <summary>How far each held tool's pull reaches, in meters (docs/specs/28-hair-at-scale.md rule 3.3).</summary>
+        private static float PullReach(ToolModelKind? kind) => kind switch
+        {
+            ToolModelKind.HAND_VACUUM => 1.6f,
+            ToolModelKind.SHOP_VACUUM => 2.4f,
+            ToolModelKind.EXPERIMENT_G1 => 3f,
+            ToolModelKind.FURIMINATOR => 3.6f,
+            ToolModelKind.PARTICLE_OBLITERATOR => 4.5f,
+            _ => 1.2f,
+        };
+
+        private float _clickPull;
+
+        /// <summary>Tells the hair field where the tool pulls this frame: a collecting tool's mouth, or a click's tip for a moment after it.</summary>
+        private void ReportPull(bool collecting, float deltaSeconds)
+        {
+            _clickPull = Mathf.Max(0f, _clickPull - deltaSeconds);
+            if (_tip == null)
+            {
+                return;
+            }
+
+            if (collecting)
+            {
+                Golden.Presentation.Hair.HairField.AddPull(_tip.position, 1f, PullReach(_shown));
+            }
+            else if (_clickPull > 0f)
+            {
+                Golden.Presentation.Hair.HairField.AddPull(_tip.position, 0.5f * (_clickPull / 0.3f), 1.2f);
             }
         }
 

@@ -76,7 +76,7 @@ namespace Golden.Runtime.Tests.Hair
         }
 
         [Test]
-        public void TheFurHas160ClumpsPerSquareMeterOfTwentyFourVerticesAndFortyEightIndices()
+        public void TheFurHas60ClumpsPerSquareMeterOfTwentyFourVerticesAndFortyEightIndices()
         {
             var sheet = Settle(Table, out var columns, out var rows, out var live);
             Assert.IsTrue(live.All(alive => alive), "a lone table cut the sheet");

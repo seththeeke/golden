@@ -115,6 +115,11 @@ namespace Golden.Presentation.Equipment
                 }
 
                 Sources(level, body);
+                if (body.State == BlackHoleState.ACTIVE)
+                {
+                    Golden.Presentation.Hair.HairField.AddPull(ToUnity(body.Position), 1f, 3f);
+                }
+
                 visual.Sync(body.State == BlackHoleState.ACTIVE, ToUnity(body.Position), _sources, deltaSeconds, (float)body.LifeRemainingSeconds);
             }
 

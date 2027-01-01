@@ -708,6 +708,7 @@ namespace Golden.Editor
             var mesh = DrapeFur.Build(sheet, live, columns, rows, zone.name, out var tuftCount);
             var visual = zone.AddComponent<HairDrapeVisual>();
             visual.Configure(zone.name, HairVisuals(), SaveDrapeMesh(zone.name, mesh), tuftCount, AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath));
+            visual.ConfigureSheet(SaveDrapeMesh(zone.name + "-sheet", DrapeFur.BuildSheet(sheet, live, columns, rows, zone.name)));
         }
 
         /// <summary>Roots whose meshes never hold a drape: the hair zones themselves and the house's Blender skins, which stand over placeholders the cloth already meets.</summary>
@@ -897,10 +898,89 @@ namespace Golden.Editor
                 AssetDatabase.CreateAsset(config, path);
             }
 
-            config.Configure(PileModels(), 8f, 0.03f);
+            var models = PileModels();
+            config.Configure(models, 8f, 0.03f);
+            config.ConfigureField(HairShellMaterial(), HairChunkMaterial());
+            foreach (var model in models)
+            {
+                // The piles' fur leans toward a tool pulling it (docs/specs/28-hair-at-scale.md rule 3.3).
+                foreach (var renderer in model.Model != null ? model.Model.GetComponentsInChildren<Renderer>(true) : new Renderer[0])
+                {
+                    foreach (var material in renderer.sharedMaterials)
+                    {
+                        if (material != null && material.HasProperty("_SuctionResponse"))
+                        {
+                            material.SetFloat("_SuctionResponse", 1f);
+                            material.enableInstancing = true;
+                            EditorUtility.SetDirty(material);
+                        }
+                    }
+                }
+            }
+
+            var drapeFur = AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath);
+            if (drapeFur != null)
+            {
+                // Drape tufts are fanned strands over the cloth's shell fur; dense wisp balls read as petals at room distance.
+                drapeFur.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/HairTuftCard.png"));
+                drapeFur.SetFloat("_SuctionResponse", 1f);
+                EditorUtility.SetDirty(drapeFur);
+            }
+
             EditorUtility.SetDirty(config);
             TransparentMaterial("HairCarpet", Hex(0xD9A441));
             return config;
+        }
+
+        /// <summary>The shell fur over each pile's envelope (docs/specs/28-hair-at-scale.md rule 3.2): golden strands 0.07 of the model long, 240 to the model unit, combed down and curling.</summary>
+        private static Material HairShellMaterial()
+        {
+            var path = $"{ArtFolder}/HairShell.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Golden/HairShell"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = Shader.Find("Golden/HairShell");
+            material.SetColor("_RootColor", Hex(0x7A4C1E));
+            material.SetColor("_TipColor", Hex(0xF4C67C));
+            material.SetColor("_ShadeColor", Hex(0x9A5A26));
+            material.SetColor("_TranslucencyColor", Hex(0xFFD58A));
+            material.SetFloat("_ShellHeight", 0.07f);
+            material.SetFloat("_Density", 240f);
+            material.SetFloat("_Droop", 0.045f);
+            material.SetFloat("_Curl", 0.6f);
+            material.SetFloat("_WindStrength", 0.015f);
+            material.SetFloat("_SuctionResponse", 1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>The fur chunks torn from piles (docs/specs/28-hair-at-scale.md rule 3.4): the piles' own fur on the wisp card, lit by the particle color.</summary>
+        private static Material HairChunkMaterial()
+        {
+            var path = $"{ArtFolder}/HairChunk.mat";
+            var source = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Models/HairHeap/Materials/HairFur.mat");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = source != null ? new Material(source) : new Material(Shader.Find("Golden/CartoonFur"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (source != null)
+            {
+                material.CopyPropertiesFromMaterial(source);
+            }
+
+            material.SetFloat("_EdgeFade", 0f);
+            material.SetFloat("_SuctionResponse", 0f);
+            // Mesh particles draw instanced with the shader's procedural setup when instancing is on, which reads the field's buffer.
+            material.enableInstancing = false;
+            material.SetFloat("_WindStrength", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>The five hair pile models and the most hair each shows (docs/specs/25-art-pipeline.md section 4.4).</summary>

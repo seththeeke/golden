@@ -41,7 +41,8 @@ namespace Golden.Editor
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.mipmapEnabled = true;
-            importer.mipMapsPreserveCoverage = true;
+            // The wisp card thins out with distance instead of filling in solid: the shell fur carries the pile's body (docs/specs/28-hair-at-scale.md rule 3.2).
+            importer.mipMapsPreserveCoverage = !path.EndsWith("HairWispCard.png", System.StringComparison.Ordinal);
             importer.alphaTestReferenceValue = TuftAlphaCutoff;
             importer.maxTextureSize = 1024;
             importer.SaveAndReimport();

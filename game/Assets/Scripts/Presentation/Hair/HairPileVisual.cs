@@ -1,45 +1,65 @@
 using System;
-using System.Collections.Generic;
 using Golden.Core.Ids;
 using Golden.Core.Services;
 using Golden.Core.Session;
 using Golden.Core.Util;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>A cartoon hair pile sized and chosen by a <c>PILE</c> zone's remaining hair (docs/specs/04-hair-world.md rule 3.8, docs/specs/25-art-pipeline.md section 4.4).</summary>
-    /// <remarks>Sits on the zone object, whose position is the zone center. The models are instantiated on <see cref="Bind"/>, because their size comes from the zone definition.</remarks>
+    /// <summary>One hair pile (docs/specs/04-hair-world.md rule 3.8, docs/specs/28-hair-at-scale.md section 3): it holds no renderers; the scene's <see cref="HairField"/> draws it. It eases its displayed fraction toward the zone's, picks its model by the hair it shows, sizes its footprint, and keeps up to four bites where hair was taken.</summary>
     public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
     {
         private const string LogCategory = "Hair";
         private const double FullTurnDegrees = 360.0;
 
+        /// <summary>The share of the footprint that stays however little hair is left: bites, not shrinking, show most of what was taken.</summary>
+        public const float FootprintFloor = 0.45f;
+
         [SerializeField] private string zoneId = "";
         [SerializeField] private HairVisualConfig? config;
 
-        private readonly List<Transform> _instances = new List<Transform>();
-        private readonly List<Renderer[]> _renderers = new List<Renderer[]>();
-        private readonly List<float> _maxHair = new List<float>();
+        private readonly Vector4[] _bites = new Vector4[HairField.MaxBites];
+        private readonly float[] _depths = new float[HairField.MaxBites];
         private GameSession? _session;
+        private HairField? _field;
         private ZoneId _zone;
         private float _radius;
         private float _initialHair;
         private float _displayed;
+        private float _lastActual = -1f;
+        private float _removed;
+        private float _yaw;
         private int _shown = -1;
+        private int _nextBite;
 
-        /// <summary>The fraction of the zone's hair the pile currently shows, eased toward the actual fraction.</summary>
+        /// <summary>The fraction of the zone's hair the pile shows, easing toward the actual one.</summary>
         public float DisplayedFraction => _displayed;
 
-        /// <summary>The name of the model currently drawn, or an empty string when none is.</summary>
-        public string ShownModel => _shown < 0 ? "" : _instances[_shown].name;
+        /// <summary>The name of the model the pile shows, or empty when hidden.</summary>
+        public string ShownModel => ShownPrefab != null ? ShownPrefab.name : "";
 
-        /// <summary>The drawn pile's footprint radius in meters: the zone radius times the square root of the displayed fraction.</summary>
-        public float FootprintRadius => _radius * Mathf.Sqrt(Mathf.Max(0f, _displayed));
+        /// <summary>The model prefab the field draws for this pile, or null when hidden.</summary>
+        public GameObject? ShownPrefab => _shown < 0 || config == null ? null : config.PileModels[_shown].Model;
 
-        /// <summary>The number of model instances built, one per configured model; for tests.</summary>
-        public int ModelCount => _instances.Count;
+        /// <summary>The pile's radius on the floor: the zone's at full hair, shrinking to <see cref="FootprintFloor"/> of it with the square root of the hair shown (docs/specs/28-hair-at-scale.md rule 3.3.4).</summary>
+        public float FootprintRadius => _radius * (FootprintFloor + ((1f - FootprintFloor) * Mathf.Sqrt(Mathf.Max(0f, _displayed))));
+
+        /// <summary>The pile models it chooses among.</summary>
+        public int ModelCount => config == null ? 0 : config.PileModels.Count;
+
+        /// <summary>True while the field draws the pile.</summary>
+        public bool Visible => _shown >= 0;
+
+        /// <summary>The depth of each bite, 0 to 1, for tests.</summary>
+        public float BiteDepth(int index) => _depths[index];
+
+        /// <summary>The deepest bite, for tests.</summary>
+        public float DeepestBite => Mathf.Max(Mathf.Max(_depths[0], _depths[1]), Mathf.Max(_depths[2], _depths[3]));
+
+        internal HairVisualConfig? Config => config;
+
+        internal float InitialHair => _initialHair;
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
@@ -69,52 +89,86 @@ namespace Golden.Presentation.Hair
             _session = session;
             _radius = (float)zone.RadiusMeters;
             _initialHair = (float)zone.InitialHair;
-            if (_instances.Count == 0)
-            {
-                Build(config);
-            }
-
+            _yaw = (float)(new SeededRandom(StableHash.Fnv1a32(zoneId)).NextDouble() * FullTurnDegrees);
             _displayed = Actual();
+            _lastActual = _displayed;
+            ClearBites();
+            _field = HairField.For(gameObject);
+            _field.Register(this);
             Apply();
         }
 
-        /// <summary>Sets the serialized fields; for tests and Editor tooling.</summary>
         internal void Configure(string zoneId, HairVisualConfig config)
         {
             this.zoneId = zoneId;
             this.config = config;
         }
 
-        /// <summary>One instance of every configured model, turned to a yaw fixed by the zone id so piles differ.</summary>
-        private void Build(HairVisualConfig visuals)
+        /// <summary>The hair fraction taken since the last call; a refill clears the bites.</summary>
+        internal float TakeRemoved()
         {
-            var yaw = (float)(new SeededRandom(StableHash.Fnv1a32(zoneId)).NextDouble() * FullTurnDegrees);
-            for (var i = 0; i < visuals.PileModels.Count; i++)
+            var taken = _removed;
+            _removed = 0f;
+            return taken;
+        }
+
+        /// <summary>Deepens the bite near <paramref name="center"/> (model space), or starts one; a bite eaten to the floor spills into a new one beside it, so a pile is eaten away from the side facing the tool.</summary>
+        internal void AddBite(Vector3 center, float radius, float depth)
+        {
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var i = 0; i < _bites.Length; i++)
             {
-                var prefab = visuals.PileModels[i].Model;
-                if (prefab == null)
+                if (_bites[i].w <= 0f)
                 {
                     continue;
                 }
 
-                var instance = Instantiate(prefab, transform, false);
-                instance.name = prefab.name;
-                instance.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                foreach (var child in instance.GetComponentsInChildren<Transform>(true))
+                var d = Vector3.Distance(center, _bites[i]);
+                if (d < radius * 0.8f && d < bestDistance && _depths[i] < 1f)
                 {
-                    child.gameObject.layer = gameObject.layer;
+                    best = i;
+                    bestDistance = d;
                 }
-
-                var renderers = instance.GetComponentsInChildren<Renderer>(true);
-                foreach (var renderer in renderers)
-                {
-                    renderer.shadowCastingMode = ShadowCastingMode.On;
-                }
-
-                _instances.Add(instance.transform);
-                _renderers.Add(renderers);
-                _maxHair.Add(visuals.PileModels[i].MaxHair);
             }
+
+            if (best < 0)
+            {
+                best = _nextBite;
+                _nextBite = (_nextBite + 1) % _bites.Length;
+                var turn = Quaternion.Euler(0f, 38f * (best % 2 == 0 ? best : -best), 0f);
+                var placed = _depths[best] >= 1f || _bites[best].w <= 0f ? center : turn * center;
+                _bites[best] = new Vector4(placed.x, placed.y, placed.z, radius);
+                _depths[best] = 0f;
+            }
+
+            _depths[best] = Mathf.Min(1f, _depths[best] + depth);
+        }
+
+        /// <summary>World point <paramref name="world"/> in the shown model's space.</summary>
+        internal Vector3 ModelSpace(Vector3 world) => ModelMatrix(Matrix4x4.identity).inverse.MultiplyPoint3x4(world);
+
+        /// <summary>Model-space point <paramref name="model"/> in the world.</summary>
+        internal Vector3 WorldFromModel(Vector3 model) => ModelMatrix(Matrix4x4.identity).MultiplyPoint3x4(model);
+
+        /// <summary>The shown model's matrix: the zone's pose, the pile's yaw, its footprint scale, then the part's offset in the model.</summary>
+        internal Matrix4x4 ModelMatrix(Matrix4x4 part) =>
+            transform.localToWorldMatrix * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, _yaw, 0f), Vector3.one * FootprintRadius) * part;
+
+        /// <summary>The pile's instance for the field: <paramref name="matrix"/>, its shell layer and count, and its bites in the part's space.</summary>
+        internal HairField.Instance Instance(Matrix4x4 matrix, Matrix4x4 inverse, float layer, int shells)
+        {
+            return new HairField.Instance
+            {
+                ObjectToWorld = matrix,
+                WorldToObject = inverse,
+                Data = new Vector4(layer, StableHash.Fnv1a32(zoneId) % 997, shells, 0f),
+                Bite0 = _bites[0],
+                Bite1 = _bites[1],
+                Bite2 = _bites[2],
+                Bite3 = _bites[3],
+                Depths = new Vector4(_depths[0], _depths[1], _depths[2], _depths[3]),
+            };
         }
 
         private float Actual() => _session == null ? 0f : (float)_session.Hair.RemainingFraction(_zone);
@@ -126,57 +180,65 @@ namespace Golden.Presentation.Hair
                 return;
             }
 
-            _displayed = HairEase.Step(_displayed, Actual(), config.EaseRate, Time.deltaTime);
+            var actual = Actual();
+            if (_lastActual >= 0f)
+            {
+                if (actual < _lastActual)
+                {
+                    _removed += _lastActual - actual;
+                }
+                else if (actual > _lastActual + 1e-4f)
+                {
+                    ClearBites();
+                }
+            }
+
+            _lastActual = actual;
+            _displayed = HairEase.Step(_displayed, actual, config.EaseRate, Time.deltaTime);
             Apply();
         }
 
-        /// <summary>The index of the first instance whose model holds <paramref name="hair"/>, or the last.</summary>
+        private void ClearBites()
+        {
+            for (var i = 0; i < _bites.Length; i++)
+            {
+                _bites[i] = Vector4.zero;
+                _depths[i] = 0f;
+            }
+
+            _nextBite = 0;
+            _removed = 0f;
+        }
+
         private int ModelFor(float hair)
         {
-            for (var i = 0; i < _maxHair.Count; i++)
+            var models = config!.PileModels;
+            for (var i = 0; i < models.Count; i++)
             {
-                if (hair <= _maxHair[i])
+                if (hair <= models[i].MaxHair)
                 {
                     return i;
                 }
             }
 
-            return _instances.Count - 1;
+            return models.Count - 1;
         }
 
         private void Apply()
         {
-            var visible = enabled && _session != null && _displayed >= HairEase.HiddenBelow;
+            var visible = enabled && _session != null && config != null && _displayed >= HairEase.HiddenBelow;
             _shown = visible ? ModelFor(_displayed * _initialHair) : -1;
-            var scale = Vector3.one * FootprintRadius;
-            for (var i = 0; i < _instances.Count; i++)
-            {
-                var shown = i == _shown;
-                if (shown)
-                {
-                    _instances[i].localScale = scale;
-                }
-
-                SetEnabled(_renderers[i], shown);
-            }
-        }
-
-        private static void SetEnabled(Renderer[] renderers, bool shown)
-        {
-            for (var i = 0; i < renderers.Length; i++)
-            {
-                renderers[i].enabled = shown;
-            }
         }
 
         private void OnEnable() => Apply();
 
-        private void OnDisable()
+        private void OnDisable() => _shown = -1;
+
+        private void OnDestroy()
         {
-            _shown = -1;
-            for (var i = 0; i < _renderers.Count; i++)
+            if (_field != null)
             {
-                SetEnabled(_renderers[i], false);
+                _field.Unregister(this);
             }
         }
     }

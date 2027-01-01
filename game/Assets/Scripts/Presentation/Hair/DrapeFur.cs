@@ -10,10 +10,10 @@ namespace Golden.Presentation.Hair
     internal static class DrapeFur
     {
         /// <summary>Clumps per square meter of sheet.</summary>
-        public const float Density = 160f;
+        public const float Density = 60f;
 
         /// <summary>A clump's card size, in meters, before its seeded spread.</summary>
-        public const float ClumpSize = 0.22f;
+        public const float ClumpSize = 0.13f;
 
         /// <summary>The wisp cards of one clump, each facing a seeded direction.</summary>
         public const int CardsPerClump = 4;
@@ -185,6 +185,46 @@ namespace Golden.Presentation.Hair
                     uvs.Add(new Vector2(side, v));
                 }
             }
+        }
+
+        /// <summary>The settled cloth as a mesh for shell fur (docs/specs/28-hair-at-scale.md rule 3.5): a triangle pair for every grid cell whose four corners live, normals facing up and out, vertex color R open on top and shaded where the cloth hangs.</summary>
+        public static Mesh BuildSheet(Vector3[] sheet, bool[] live, int columns, int rows, string name)
+        {
+            var triangles = new System.Collections.Generic.List<int>();
+            for (var r = 0; r + 1 < rows; r++)
+            {
+                for (var c = 0; c + 1 < columns; c++)
+                {
+                    var a = (r * columns) + c;
+                    var b = a + 1;
+                    var d = a + columns;
+                    var e = d + 1;
+                    if (!live[a] || !live[b] || !live[d] || !live[e])
+                    {
+                        continue;
+                    }
+
+                    var up = Vector3.Dot(Vector3.Cross(sheet[d] - sheet[a], sheet[b] - sheet[a]), Vector3.up) >= 0f;
+                    triangles.AddRange(up ? new[] { a, d, b, b, d, e } : new[] { a, b, d, b, e, d });
+                }
+            }
+
+            var mesh = new Mesh { name = "Sheet-" + name };
+            mesh.indexFormat = sheet.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(sheet);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            var normals = mesh.normals;
+            var colors = new Color[sheet.Length];
+            for (var i = 0; i < sheet.Length; i++)
+            {
+                var open = Mathf.Clamp01(0.55f + (0.45f * normals[i].y));
+                colors[i] = new Color(open, 0.5f, 0.3f, 1f);
+            }
+
+            mesh.colors = colors;
+            mesh.RecalculateBounds();
+            return mesh;
         }
     }
 }
