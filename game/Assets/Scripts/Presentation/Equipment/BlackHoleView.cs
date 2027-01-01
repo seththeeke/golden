@@ -285,6 +285,9 @@ namespace Golden.Presentation.Equipment
             _visuals.Clear();
         }
 
+        /// <summary>Removes every body's visuals while presentation is hidden; <c>Update</c> rebuilds them when enabled again (docs/specs/10-hud-and-devtools.md rule 3.4.5).</summary>
+        private void OnDisable() => Clear();
+
         private void OnDestroy()
         {
             Clear();

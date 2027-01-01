@@ -165,6 +165,20 @@ namespace Golden.Presentation.House
 
         private void Update() => Simulate(Time.deltaTime);
 
+        /// <summary>Hides the water surface while presentation is hidden (docs/specs/10-hud-and-devtools.md rule 3.4.5).</summary>
+        private void OnDisable() => SetVisible(false);
+
+        /// <summary>Shows the water surface again.</summary>
+        private void OnEnable() => SetVisible(true);
+
+        private void SetVisible(bool visible)
+        {
+            if (TryGetComponent<MeshRenderer>(out var surface))
+            {
+                surface.enabled = visible;
+            }
+        }
+
         private void OnDestroy()
         {
             if (_mesh != null)

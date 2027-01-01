@@ -3,8 +3,8 @@ import * as realFs from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
-  checkCoverage, coverageClasses, editorOpen, envelope, errorCode, gateArgs, GATES, listFiles, main,
-  OPEN_EDITOR_MESSAGE, paths, runGate, summary, testCounts,
+  buildStale, checkCoverage, coverageClasses, editorOpen, envelope, errorCode, gateArgs, GATES, listFiles, main,
+  OPEN_EDITOR_MESSAGE, paths, runGate, smokeArgs, SMOKE_TIMEOUT_MS, summary, testCounts, VERIFY_ORDER,
 } from "../unity.mjs";
 import { sink, tempRepo } from "./helpers.mjs";
 
@@ -155,6 +155,77 @@ describe("runGate", () => {
     assert.deepEqual(runGate("build", { cli: fakeCli().cli, fs: realFs, root }), { code: 0, detail: "" });
     const failed = fakeCli({ responses: { build: { exitCode: 15, stdout: json({ errors: [{ code: "BUILD_FAILED" }] }) } } });
     assert.deepEqual(runGate("build", { cli: failed.cli, fs: realFs, root }), { code: 1, detail: "run did not complete (BUILD_FAILED)" });
+  });
+});
+
+const BINARY = "game/Builds/Development/Golden.app/Contents/MacOS/Golden";
+const PASS_LOG = "Starting\n[Scenario] PASS phase1-loop\nQuit\n";
+
+/** A repository with a source file and a built player, the player newer unless `stale`. */
+function builtRepo({ stale = false } = {}) {
+  const root = tempRepo({ "game/Assets/A.cs": "class A {}", [BINARY]: "binary" });
+  const old = new Date(Date.now() - 60_000);
+  const now = new Date();
+  realFs.utimesSync(join(root, "game/Assets/A.cs"), stale ? now : old, stale ? now : old);
+  realFs.utimesSync(join(root, BINARY), stale ? old : now, stale ? old : now);
+  return root;
+}
+
+/** A fake player run that writes `log` to the smoke log and exits with `exitCode`. */
+function fakeRun(root, { log = PASS_LOG, exitCode = 0, timedOut = false } = {}) {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, options });
+    if (log !== null) realFs.writeFileSync(join(root, "build/unity/smoke.log"), log);
+    return { exitCode, timedOut };
+  };
+  return { run, calls };
+}
+
+describe("smoke gate", () => {
+  it("runs the player in batch mode on phase1-loop with a log file", () => {
+    assert.deepEqual(smokeArgs(paths("/repo")), ["-batchmode", "-scenario", "phase1-loop", "-quit-on-complete", "-logFile", "/repo/build/unity/smoke.log"]);
+  });
+
+  it("finds a missing or older player stale", () => {
+    assert.equal(buildStale(realFs, paths(tempRepo())), true);
+    assert.equal(buildStale(realFs, paths(builtRepo({ stale: true }))), true);
+    assert.equal(buildStale(realFs, paths(builtRepo())), false);
+  });
+
+  it("skips the build when fresh and passes on exit 0 with the PASS line", () => {
+    const root = builtRepo();
+    const { cli, calls } = fakeCli();
+    const player = fakeRun(root);
+    assert.deepEqual(runGate("smoke", { cli, fs: realFs, root, run: player.run }), { code: 0, detail: "[Scenario] PASS phase1-loop" });
+    assert.equal(calls.some((args) => args[0] === "build"), false);
+    assert.equal(player.calls[0].command, join(root, BINARY));
+    assert.equal(player.calls[0].options.timeoutMs, SMOKE_TIMEOUT_MS);
+  });
+
+  it("rebuilds a stale player first and reports a failed rebuild", () => {
+    const root = builtRepo({ stale: true });
+    const { cli, calls } = fakeCli();
+    assert.equal(runGate("smoke", { cli, fs: realFs, root, run: fakeRun(root).run }).code, 0);
+    assert.equal(calls.some((args) => args[0] === "build"), true);
+    const failed = fakeCli({ responses: { build: { exitCode: 15, stdout: json({ errors: [{ code: "BUILD_FAILED" }] }) } } });
+    assert.deepEqual(runGate("smoke", { cli: failed.cli, fs: realFs, root, run: fakeRun(root).run }), { code: 1, detail: "rebuild failed: run did not complete (BUILD_FAILED)" });
+  });
+
+  it("fails on exit 1, on a missing PASS line and on the timeout", () => {
+    const root = builtRepo();
+    const failing = fakeRun(root, { log: "[Scenario] FAIL phase1-loop step 4: no\n", exitCode: 1 });
+    assert.deepEqual(runGate("smoke", { cli: fakeCli().cli, fs: realFs, root, run: failing.run }), { code: 1, detail: "exit 1; [Scenario] FAIL phase1-loop step 4: no" });
+    const silent = fakeRun(root, { log: null, exitCode: 0 });
+    assert.deepEqual(runGate("smoke", { cli: fakeCli().cli, fs: realFs, root, run: silent.run }), { code: 1, detail: "exit 0; no [Scenario] line in the log" });
+    const hung = fakeRun(root, { log: "booting\n", exitCode: 1, timedOut: true });
+    assert.deepEqual(runGate("smoke", { cli: fakeCli().cli, fs: realFs, root, run: hung.run }), { code: 1, detail: "killed after 300 s; no [Scenario] line in the log" });
+  });
+
+  it("does not run with an open Editor, and verify runs it last", () => {
+    const root = builtRepo();
+    assert.deepEqual(runGate("smoke", { cli: fakeCli({ editor: READY_EDITOR }).cli, fs: realFs, root, run: fakeRun(root).run }), { code: 3, detail: OPEN_EDITOR_MESSAGE });
+    assert.equal(VERIFY_ORDER.at(-1), "smoke");
   });
 });
 

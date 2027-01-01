@@ -148,6 +148,7 @@ namespace Golden.Editor
             BuildPauseMenu(scene);
             BuildAudio(scene);
             WirePlayer(scene);
+            BuildDevTools(scene);
             EnsureCamera(scene);
             EnsurePersistence();
             WireSaveLifecycle(scene);
@@ -159,7 +160,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName };
 
         private const string PersistencePath = "Assets/Config/Playground/PlaygroundPersistence.asset";
 
@@ -987,6 +988,40 @@ namespace Golden.Editor
         /// <summary>The ceilings, walls and lintels cast shadows, so daylight enters the rooms only through the windows (docs/specs/15-lighting.md rule 3.1.4).</summary>
         internal static void Shell(GameObject box) =>
             box.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+
+        private const string DevToolsName = "DevTools";
+
+        /// <summary>A root <c>DevTools</c> with <c>UIDocument</c> (<c>DevPanel.uxml</c>, sort order 20) and <c>DevPanel</c> pointed at the player and <c>GameRoot</c> (docs/specs/10-hud-and-devtools.md section 7).</summary>
+        internal static void BuildDevTools(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == DevToolsName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var devRoot = new GameObject(DevToolsName);
+            SceneManager.MoveGameObjectToScene(devRoot, scene);
+            var document = devRoot.AddComponent<UnityEngine.UIElements.UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/UI/GoldenPanelSettings.asset");
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/UI/DevPanel.uxml");
+            document.sortingOrder = 20;
+            var panel = devRoot.AddComponent<Golden.DevTools.Panel.DevPanel>();
+            devRoot.AddComponent<Golden.DevTools.Overlays.ZoneLabels>();
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.StateInspector>(), ("document", document));
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.ServiceList>(), ("document", document));
+            SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.FpsOverlay>(), ("document", document));
+            devRoot.AddComponent<Golden.DevTools.Overlays.PresentationToggle>();
+            SetFields(devRoot.AddComponent<Golden.DevTools.Scenarios.ScenarioBoot>(), ("library", AssetDatabase.LoadAssetAtPath<Golden.DevTools.Scenarios.ScenarioLibrary>("Assets/DevTools/Scenarios/ScenarioLibrary.asset")));
+            var roots = scene.GetRootGameObjects();
+            var player = roots.FirstOrDefault(go => go.name == "Player");
+            var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
+            SetFields(
+                panel,
+                ("document", document),
+                ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null),
+                ("look", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerLook>() : null),
+                ("root", gameRoot));
+        }
 
         /// <summary>A root <c>PauseMenu</c> with <c>UIDocument</c> (sort order 20) and <c>PauseController</c> (docs/specs/02-player-controller.md rule 3.5.2).</summary>
         internal static void BuildPauseMenu(Scene scene)

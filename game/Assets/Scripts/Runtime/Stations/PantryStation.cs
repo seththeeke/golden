@@ -14,6 +14,9 @@ namespace Golden.Runtime.Stations
         /// <summary>The panel this station opens; null until wired.</summary>
         public PantryPanel? Panel => panel;
 
+        /// <summary>The scenario id of this station (docs/specs/11-playground.md rule 3.3.5).</summary>
+        public string StationId => "pantry";
+
         /// <inheritdoc/>
         public string Prompt => GameText.OpenPantry;
 

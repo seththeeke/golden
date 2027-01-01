@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DevPanel.uss" />
+    <ui:Label name="fps" class="dev-overlay-text dev-fps" />
+    <ui:VisualElement name="service-list" class="dev-overlay dev-service-list">
+        <ui:Label name="service-lines" class="dev-overlay-text" />
+    </ui:VisualElement>
+    <ui:VisualElement name="state-inspector" class="dev-overlay dev-state-inspector">
+        <ui:Button name="state-copy" class="dev-button" />
+        <ui:ScrollView name="state-scroll" class="dev-state-scroll">
+            <ui:Label name="state-json" class="dev-overlay-text dev-state-json" />
+        </ui:ScrollView>
+    </ui:VisualElement>
+    <ui:VisualElement name="dev-panel" class="dev-panel">
+        <ui:Label name="dev-title" class="dev-title" />
+        <ui:ScrollView name="dev-groups" class="dev-groups" />
+    </ui:VisualElement>
+</ui:UXML>
