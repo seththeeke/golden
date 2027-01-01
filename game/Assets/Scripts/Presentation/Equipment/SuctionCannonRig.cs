@@ -66,6 +66,7 @@ namespace Golden.Presentation.Equipment
         private readonly List<Material> _lights = new List<Material>();
         private readonly List<bool> _lightOn = new List<bool>();
         private SuctionStream? _stream;
+        private SuctionFx? _fx;
         private Transform? _pivot;
         private Mesh? _ring;
         private Material? _glowMaterial;
@@ -90,6 +91,16 @@ namespace Golden.Presentation.Equipment
         private float _funnelAngle;
         private bool _pulsing;
         private float _pulseTime;
+        private Transform? _needle;
+        private Transform? _panel;
+        private Transform? _finRing;
+        private Transform? _core;
+        private Material? _ventMaterial;
+        private float _needleAngle;
+        private float _spin;
+        private float _spinAngle;
+        private float _heat;
+        private float _trigger;
 
         /// <summary>Creates the rig for <paramref name="kind"/>: <c>EXPERIMENT_G1</c>, <c>FURIMINATOR</c> or <c>PARTICLE_OBLITERATOR</c>; throws <see cref="System.ArgumentOutOfRangeException"/> for any other kind.</summary>
         public SuctionCannonRig(ToolModelKind kind)
@@ -103,6 +114,9 @@ namespace Golden.Presentation.Equipment
 
         /// <inheritdoc/>
         public override bool IsMoving => _recoiling;
+
+        /// <inheritdoc/>
+        public override float TriggerPull => _trigger;
 
         /// <inheritdoc/>
         public override int StreamParticleCount => _stream?.ParticleCount ?? 0;
@@ -120,9 +134,107 @@ namespace Golden.Presentation.Equipment
         public override void Build(Transform model, ToolRigMaterials materials, List<Renderer> renderers)
         {
             Root = Node(model, RootName(_kind), Vector3.zero, materials);
-            _pivot = Node(Root, "Pivot", Vector3.zero, materials);
             _ring = CannonMeshes.Torus(0.2f, 24, 8);
             _meshes.Add(_ring);
+            if (SpawnModel(_kind, Root, materials, renderers))
+            {
+                BindModel(materials, renderers);
+            }
+            else
+            {
+                BuildPrimitives(materials, renderers);
+            }
+
+            _stream = new SuctionStream(Root, materials.Hair, materials.Layer, _profile.EmissionPerSecond, _profile.Gravity, _profile.Vortex, _profile.ShrinkOnArrival);
+            _fx = SuctionFx.Create(_kind, Root, materials);
+            ResetMotion();
+        }
+
+        /// <summary>Finds the Blender cannon's moving and glowing parts (docs/specs/27-tool-art.md section 4) and adds the rig's sparks and funnel.</summary>
+        private void BindModel(ToolRigMaterials materials, List<Renderer> renderers)
+        {
+            var root = Root!;
+            HoldPose(root, new Vector3(-0.01f, 0.055f, 0.02f), new Vector3(3f, -10f, 0f));
+            _pivot = Require(root, "Pivot");
+            Tip = Require(root, "Pivot/ModelTip");
+            GripRight = Node(_pivot, "GripRight", _kind switch
+            {
+                ToolModelKind.EXPERIMENT_G1 => new Vector3(0f, -0.038f, -0.014f),
+                ToolModelKind.FURIMINATOR => new Vector3(0f, -0.038f, -0.006f),
+                _ => new Vector3(0f, -0.044f, -0.024f),
+            }, materials);
+            if (_kind == ToolModelKind.PARTICLE_OBLITERATOR)
+            {
+                GripLeft = Node(_pivot, "GripLeft", new Vector3(0f, -0.022f, 0.1f), materials);
+            }
+            switch (_kind)
+            {
+                case ToolModelKind.EXPERIMENT_G1:
+                    _glowColor = new Color(1f, 0.45f, 0.12f);
+                    _glowMaterial = OwnMaterial(Require(root, "Pivot/Core").GetComponent<Renderer>());
+                    Require(root, "Pivot/Coils").GetComponent<Renderer>().sharedMaterial = _glowMaterial;
+                    MakeGlass(Require(root, "Pivot/Chamber").GetComponent<Renderer>(), new Color(0.82f, 0.92f, 0.96f, 0.3f));
+                    _needle = Require(root, "Pivot/Gauge/Needle");
+                    _panel = Require(root, "Pivot/Panel");
+                    BuildSparks(_pivot, new Vector3(0f, 0.065f, 0.2f), materials, renderers);
+                    break;
+                case ToolModelKind.FURIMINATOR:
+                    _glowColor = new Color(0.2f, 0.85f, 1f);
+                    _glowMaterial = OwnMaterial(Require(root, "Pivot/Ring").GetComponent<Renderer>());
+                    for (var i = 0; i < 3; i++)
+                    {
+                        var light = OwnMaterial(Require(root, $"Pivot/Light{i}").GetComponent<Renderer>());
+                        light.EnableKeyword("_EMISSION");
+                        _lights.Add(light);
+                        _lightOn.Add(false);
+                    }
+
+                    _finRing = Require(root, "Pivot/FinRing");
+                    BuildFunnel(_pivot, Tip.localPosition, CannonMeshes.Funnel(0.03f, 0.22f, 0.45f, 6, 1.6f), new Color(0.4f, 0.9f, 1f, 0.22f), new Color(0.1f, 0.4f, 0.5f), FuriminatorSpinDegrees, materials, renderers);
+                    break;
+                default:
+                    _glowColor = new Color(1f, 0.35f, 0.1f);
+                    _glowMaterial = OwnMaterial(Require(root, "Pivot/CoreRim").GetComponent<Renderer>());
+                    _band = Require(root, "Pivot/PulseBand");
+                    _bandMaterial = OwnMaterial(_band.GetComponent<Renderer>());
+                    _bandMaterial.EnableKeyword("_EMISSION");
+                    _core = Require(root, "Pivot/Core");
+                    _ventMaterial = OwnMaterial(Require(root, "Pivot/VentsLeft").GetComponent<Renderer>());
+                    _ventMaterial.EnableKeyword("_EMISSION");
+                    Require(root, "Pivot/VentsRight").GetComponent<Renderer>().sharedMaterial = _ventMaterial;
+                    MakeGlass(Require(root, "Pivot/Window").GetComponent<Renderer>(), new Color(0.75f, 0.85f, 0.92f, 0.25f));
+                    BuildFunnel(_pivot, Tip.localPosition, CannonMeshes.Funnel(0.05f, 0.35f, 0.6f, 8, 2.2f), new Color(1f, 0.55f, 0.25f, 0.2f), new Color(0.5f, 0.18f, 0.05f), ObliteratorSpinDegrees, materials, renderers);
+                    break;
+            }
+
+            _glowMaterial.EnableKeyword("_EMISSION");
+        }
+
+        private Material OwnMaterial(Renderer renderer)
+        {
+            var copy = OwnCopy(renderer);
+            _materials.Add(copy);
+            return copy;
+        }
+
+        /// <summary>A see-through copy of the renderer's material, for the chamber and the core window.</summary>
+        private void MakeGlass(Renderer renderer, Color tint)
+        {
+            var glass = OwnMaterial(renderer);
+            glass.SetColor("_BaseColor", tint);
+            glass.SetFloat("_Smoothness", 0.95f);
+            glass.SetFloat("_Surface", 1f);
+            glass.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            glass.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glass.SetFloat("_ZWrite", 0f);
+            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glass.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            glass.SetOverrideTag("RenderType", "Transparent");
+        }
+
+        private void BuildPrimitives(ToolRigMaterials materials, List<Renderer> renderers)
+        {
+            _pivot = Node(Root!, "Pivot", Vector3.zero, materials);
             switch (_kind)
             {
                 case ToolModelKind.EXPERIMENT_G1:
@@ -135,9 +247,6 @@ namespace Golden.Presentation.Equipment
                     BuildObliterator(_pivot, materials, renderers);
                     break;
             }
-
-            _stream = new SuctionStream(Root, materials.Hair, materials.Layer, _profile.EmissionPerSecond, _profile.Gravity, _profile.Vortex, _profile.ShrinkOnArrival);
-            ResetMotion();
         }
 
         /// <inheritdoc/>
@@ -155,6 +264,7 @@ namespace Golden.Presentation.Equipment
             var collecting = frame.Collecting;
             _clock += step;
             _stream?.Tick(deltaSeconds, collecting, frame.Sources, Tip);
+            _fx?.Tick(deltaSeconds, collecting, frame.Sources, Tip);
             _glow = Mathf.MoveTowards(_glow, collecting ? 1f : 0f, GlowRate * step);
             if (_profile.Sparks && collecting)
             {
@@ -173,8 +283,47 @@ namespace Golden.Presentation.Equipment
             }
 
             TickLights(collecting);
+            _trigger = Mathf.MoveTowards(_trigger, collecting ? 1f : 0f, step * (collecting ? 16f : 8f));
+            TickModelParts(step, collecting);
             ApplyGlow();
             StepSpring(step);
+        }
+
+        /// <summary>The Blender cannons' extra motion: G1's gauge needle and loose panel, the Furiminator's fin ring, the obliterator's core and heating vents.</summary>
+        private void TickModelParts(float step, bool collecting)
+        {
+            if (_needle != null)
+            {
+                // The needle swings up into the red while collecting and jitters there; at rest it sags back to zero.
+                var target = collecting ? 105f + (Mathf.PerlinNoise(_clock * 7f, 1f) * 35f) : 0f;
+                _needleAngle = Mathf.Lerp(_needleAngle, target, 1f - Mathf.Exp(-(collecting ? 10f : 4f) * step));
+                _needle.localRotation = Quaternion.Euler(0f, 0f, 60f - _needleAngle);
+            }
+
+            if (_panel != null)
+            {
+                var rattle = collecting ? 5f * (Mathf.PerlinNoise(_clock * 31f, 3f) - 0.5f) : 0f;
+                _panel.localRotation = Quaternion.Euler(0f, 0f, rattle);
+            }
+
+            _spin = Mathf.MoveTowards(_spin, collecting ? 1f : 0f, step * (collecting ? 4f : 1.6f));
+            _spinAngle = Mathf.Repeat(_spinAngle + (_spin * _spin * 1440f * step), 360f);
+            if (_finRing != null)
+            {
+                _finRing.localRotation = Quaternion.Euler(0f, 0f, -_spinAngle);
+            }
+
+            if (_core != null)
+            {
+                _core.localRotation = Quaternion.Euler(_spinAngle * 0.5f, _spinAngle, 0f);
+            }
+
+            if (_ventMaterial != null)
+            {
+                // The vents heat over 1.5 s of firing and cool over 3 s.
+                _heat = Mathf.MoveTowards(_heat, collecting ? 1f : 0f, step / (collecting ? 1.5f : 3f));
+                _ventMaterial.SetColor("_EmissionColor", new Color(1f, 0.32f, 0.08f) * (_heat * _heat * 3f));
+            }
         }
 
         /// <inheritdoc/>
@@ -205,6 +354,9 @@ namespace Golden.Presentation.Equipment
             }
 
             _jerkTimer = 0f;
+            _needleAngle = 0f;
+            _spin = 0f;
+            _heat = 0f;
             _sparkTimer = Random.Range(SparkIntervalMin, SparkIntervalMax);
             if (_sparks != null)
             {
@@ -212,6 +364,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream?.Clear();
+            _fx?.Clear();
         }
 
         /// <inheritdoc/>
@@ -219,6 +372,8 @@ namespace Golden.Presentation.Equipment
         {
             _stream?.Dispose();
             _stream = null;
+            _fx?.Dispose();
+            _fx = null;
             foreach (var material in _materials)
             {
                 Release(material);

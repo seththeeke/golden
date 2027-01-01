@@ -11,7 +11,7 @@ namespace Golden.Presentation.Equipment
         private const float SegmentMeters = 0.15f;
         private const float HoseWidth = 0.035f;
         private const float StepSeconds = 1f / 90f;
-        private const int MaxStepsPerTick = 6;
+        private const int MaxStepsPerTick = 24;
         private const int ConstraintIterations = 8;
         private const float Gravity = 9.81f;
         private const float Damping = 0.98f;
@@ -20,9 +20,9 @@ namespace Golden.Presentation.Equipment
         private const float AnchorBelowMeters = 1.2f;
         private const float ShudderMeters = 0.0035f;
         private const float WandShudderMeters = 0.0015f;
-        private const float StreamPerSecond = 140f;
+        private const float StreamPerSecond = 200f;
         private const float StreamGravity = 9f;
-        private const float StreamVortex = 0f;
+        private const float StreamVortex = 6f;
 
         private readonly List<Material> _materials = new List<Material>();
         private readonly Vector3[] _points = new Vector3[Segments + 1];
@@ -30,7 +30,12 @@ namespace Golden.Presentation.Equipment
         private Transform? _wand;
         private Transform? _mount;
         private LineRenderer? _hose;
+        private HoseTube? _tube;
+        private Transform? _brush;
+        private float _clock;
+        private float _pull;
         private SuctionStream? _stream;
+        private SuctionFx? _fx;
         private bool _laid;
         private float _stepDebt;
 
@@ -39,6 +44,9 @@ namespace Golden.Presentation.Equipment
 
         /// <inheritdoc/>
         public override int StreamParticleCount => _stream?.ParticleCount ?? 0;
+
+        /// <inheritdoc/>
+        public override float TriggerPull => _pull;
 
         /// <summary>The hose's free end, in world space.</summary>
         public Vector3 HoseEnd => _points[Segments];
@@ -61,13 +69,48 @@ namespace Golden.Presentation.Equipment
         /// <inheritdoc/>
         public override void Build(Transform model, ToolRigMaterials materials, List<Renderer> renderers)
         {
+            Root = Node(model, "ShopVacuum", Vector3.zero, materials);
+            var hose = Own(materials.Tinted(new Color(0.2f, 0.2f, 0.22f), 0f, 0.3f));
+            if (SpawnModel(Kind, Root, materials, renderers))
+            {
+                // The Blender wand (docs/specs/27-tool-art.md section 4); its hose is a corrugated tube drawn along the chain.
+                HoldPose(Root, Vector3.zero, new Vector3(6f, -10f, 0f));
+                _wand = Require(Root, "Wand");
+                var head = Require(Root, "Wand/NozzleHead");
+                head.localRotation = Quaternion.Euler(10f, 0f, 0f);
+                _brush = Require(Root, "Wand/NozzleHead/Brush");
+                Tip = Require(Root, "Wand/NozzleHead/ModelTip");
+                _mount = Require(Root, "Wand/HoseMount");
+                GripRight = Node(_wand, "GripRight", new Vector3(0f, -0.005f, 0.0f), materials);
+                GripLeft = Node(_wand, "GripLeft", new Vector3(0f, -0.005f, 0.2f), materials);
+                var tubeObject = new GameObject("Hose") { layer = materials.Layer };
+                tubeObject.transform.SetParent(Root, false);
+                var filter = tubeObject.AddComponent<MeshFilter>();
+                var tubeRenderer = tubeObject.AddComponent<MeshRenderer>();
+                hose.SetColor("_BaseColor", new Color(0.16f, 0.17f, 0.19f));
+                hose.SetFloat("_Smoothness", 0.42f);
+                tubeRenderer.sharedMaterial = hose;
+                tubeRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                tubeRenderer.receiveShadows = false;
+                renderers.Add(tubeRenderer);
+                _tube = new HoseTube(Root, filter);
+            }
+            else
+            {
+                BuildPrimitives(hose, materials, renderers);
+            }
+
+            _stream = new SuctionStream(Root, materials.Hair, materials.Layer, StreamPerSecond, StreamGravity, StreamVortex, false);
+            _fx = SuctionFx.Create(Kind, Root, materials);
+        }
+
+        private void BuildPrimitives(Material hose, ToolRigMaterials materials, List<Renderer> renderers)
+        {
             var housing = Own(materials.Tinted(new Color(0.85f, 0.62f, 0.12f), 0.05f, 0.45f));
             var rubber = Own(materials.Tinted(new Color(0.13f, 0.13f, 0.14f), 0f, 0.25f));
             var steel = Own(materials.Tinted(new Color(0.72f, 0.74f, 0.77f), 0.85f, 0.6f));
-            var hose = Own(materials.Tinted(new Color(0.2f, 0.2f, 0.22f), 0f, 0.3f));
 
-            Root = Node(model, "ShopVacuum", Vector3.zero, materials);
-            _wand = Node(Root, "Wand", Vector3.zero, materials);
+            _wand = Node(Root!, "Wand", Vector3.zero, materials);
             Part(_wand, "Grip", PrimitiveType.Cylinder, new Vector3(0f, -0.005f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.034f, 0.07f, 0.034f), housing, materials, renderers);
             Part(_wand, "GripPad", PrimitiveType.Cube, new Vector3(0f, -0.022f, 0f), Vector3.zero, new Vector3(0.026f, 0.012f, 0.09f), rubber, materials, renderers);
             Part(_wand, "Cuff", PrimitiveType.Cylinder, new Vector3(0f, -0.005f, -0.075f), new Vector3(90f, 0f, 0f), new Vector3(0.042f, 0.012f, 0.042f), rubber, materials, renderers);
@@ -95,8 +138,6 @@ namespace Golden.Presentation.Equipment
             _hose.receiveShadows = false;
             _hose.generateLightingData = true;
             renderers.Add(_hose);
-
-            _stream = new SuctionStream(Root, materials.Hair, materials.Layer, StreamPerSecond, StreamGravity, StreamVortex, false);
         }
 
         /// <inheritdoc/>
@@ -136,10 +177,20 @@ namespace Golden.Presentation.Equipment
                 _hose.SetPositions(_points);
             }
 
+            _tube?.Draw(_points);
+            _pull = Mathf.MoveTowards(_pull, collecting ? 1f : 0f, deltaSeconds * 10f);
+            _clock += deltaSeconds;
+            if (_brush != null)
+            {
+                // The brush strip flutters in the airflow while sucking.
+                _brush.localRotation = Quaternion.Euler(collecting ? 7f * Mathf.Sin(_clock * 47f) * (0.6f + (0.4f * Mathf.Sin(_clock * 5f))) : 0f, 0f, 0f);
+            }
+
             var tip = Tip;
             if (_stream != null && tip != null)
             {
                 _stream.Tick(deltaSeconds, collecting, frame.Sources, tip);
+                _fx?.Tick(deltaSeconds, collecting, frame.Sources, tip);
             }
         }
 
@@ -154,6 +205,7 @@ namespace Golden.Presentation.Equipment
             }
 
             _stream?.Clear();
+            _fx?.Clear();
         }
 
         /// <inheritdoc/>
@@ -161,6 +213,10 @@ namespace Golden.Presentation.Equipment
         {
             _stream?.Dispose();
             _stream = null;
+            _fx?.Dispose();
+            _fx = null;
+            _tube?.Dispose();
+            _tube = null;
             foreach (var material in _materials)
             {
                 if (material != null)

@@ -53,6 +53,7 @@ namespace Golden.Presentation.Equipment
 
         [SerializeField] private Material? toolMaterial;
         [SerializeField] private Material? hairMaterial;
+        [SerializeField] private ToolModelSet? effects;
 
         private readonly Dictionary<int, Visual> _visuals = new Dictionary<int, Visual>();
         private readonly HashSet<int> _present = new HashSet<int>();
@@ -86,6 +87,12 @@ namespace Golden.Presentation.Equipment
             hairMaterial = hair;
         }
 
+        /// <summary>Sets the effect materials (docs/specs/27-tool-art.md section 4.2); for Editor tooling and tests.</summary>
+        internal void ConfigureFx(ToolModelSet? set)
+        {
+            effects = set;
+        }
+
         private void Update()
         {
             if (_session == null)
@@ -108,7 +115,7 @@ namespace Golden.Presentation.Equipment
                 }
 
                 Sources(level, body);
-                visual.Sync(body.State == BlackHoleState.ACTIVE, ToUnity(body.Position), _sources, deltaSeconds);
+                visual.Sync(body.State == BlackHoleState.ACTIVE, ToUnity(body.Position), _sources, deltaSeconds, (float)body.LifeRemainingSeconds);
             }
 
             _gone.Clear();
@@ -129,6 +136,7 @@ namespace Golden.Presentation.Equipment
 
             foreach (var id in _gone)
             {
+                _visuals[id].Dispose();
                 Destroy(_visuals[id].Root);
                 _visuals.Remove(id);
             }
@@ -161,7 +169,7 @@ namespace Golden.Presentation.Equipment
             rim.localScale = Vector3.one * RimScale;
             var ring = Ring(sphere);
             var stream = Stream(root.transform);
-            return new Visual(root, sphere, rim, ring, stream);
+            return new Visual(root, sphere, rim, ring, stream, BlackHoleFx.Create(root.transform, root.layer, effects));
         }
 
         /// <summary>The accretion ring: particles orbiting a tilted circle, scaled with the sphere.</summary>
@@ -270,6 +278,7 @@ namespace Golden.Presentation.Equipment
         {
             foreach (var visual in _visuals.Values)
             {
+                visual.Dispose();
                 Destroy(visual.Root);
             }
 
@@ -308,9 +317,13 @@ namespace Golden.Presentation.Equipment
             private float _hairDebt;
             private Vector3 _landFrom;
             private Vector3 _target;
+            private readonly BlackHoleFx? _fx;
+            private float _life = -1f;
+            private bool _detonated;
 
-            internal Visual(GameObject root, Transform sphere, Transform rim, ParticleSystem ring, ParticleSystem stream)
+            internal Visual(GameObject root, Transform sphere, Transform rim, ParticleSystem ring, ParticleSystem stream, BlackHoleFx? fx)
             {
+                _fx = fx;
                 Root = root;
                 _sphere = sphere;
                 _rim = rim;
@@ -330,9 +343,10 @@ namespace Golden.Presentation.Equipment
             internal bool Finished => _collapsing && _shrinkElapsed >= ShrinkSeconds;
 
             /// <summary>Follows the body: its position in flight, a grow and glide to its hover point on landing, and hair from <paramref name="sources"/> while active.</summary>
-            internal void Sync(bool active, Vector3 position, List<Vector3> sources, float deltaSeconds)
+            internal void Sync(bool active, Vector3 position, List<Vector3> sources, float deltaSeconds, float life)
             {
                 _target = position;
+                _life = active ? life : -1f;
                 if (active && !_landed)
                 {
                     _landed = true;
@@ -367,6 +381,9 @@ namespace Golden.Presentation.Equipment
                 }
             }
 
+            /// <summary>Releases the effect's meshes and materials.</summary>
+            internal void Dispose() => _fx?.Dispose();
+
             /// <summary>Starts or continues the shrink to nothing.</summary>
             internal void Collapse(float deltaSeconds)
             {
@@ -398,8 +415,26 @@ namespace Golden.Presentation.Equipment
                     Root.transform.position = Vector3.Lerp(_landFrom, _target, t);
                 }
 
+                if (_fx != null)
+                {
+                    _fx.Tick(deltaSeconds, _landed, _collapsing, Mathf.Max(Diameter, 0.05f), _life);
+                    _sphere.localPosition = _fx.Shake;
+                    if (_collapsing && !_detonated && _shrinkElapsed >= ShrinkSeconds * 0.9f)
+                    {
+                        _detonated = true;
+                        _fx.Detonate();
+                    }
+                }
+
+                // In flight the body tumbles; as it destabilizes the rim flickers harder.
+                if (!_landed)
+                {
+                    _sphere.localRotation *= Quaternion.Euler(720f * deltaSeconds, 540f * deltaSeconds, 0f);
+                }
+
                 _sphere.localScale = Vector3.one * Diameter;
-                _rim.localScale = Vector3.one * (RimScale + (RimPulse * Mathf.Sin(_age * RimPulsePerSecond)));
+                var flicker = _life >= 0f && _life < 1.5f ? (1.5f - _life) * 0.06f * Mathf.Sin(_age * 60f) : 0f;
+                _rim.localScale = Vector3.one * (RimScale + (RimPulse * Mathf.Sin(_age * RimPulsePerSecond)) + flicker);
                 Spiral(deltaSeconds, ref buffer);
             }
 

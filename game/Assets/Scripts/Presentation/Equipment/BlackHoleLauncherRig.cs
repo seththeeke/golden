@@ -36,6 +36,8 @@ namespace Golden.Presentation.Equipment
         private Transform? _outerRing;
         private Transform? _orb;
         private Material? _nodeMaterial;
+        private Material? _conduitMaterial;
+        private Vector3 _rest;
         private Color _nodeGlow;
         private bool _firing;
         private float _fireElapsed;
@@ -53,36 +55,84 @@ namespace Golden.Presentation.Equipment
         /// <inheritdoc/>
         public override void Build(Transform model, ToolRigMaterials materials, List<Renderer> renderers)
         {
+            Root = Node(model, "PocketBlackHoles", Vector3.zero, materials);
+            _nodeGlow = new Color(2.2f, 1.3f, 0.45f);
+            if (SpawnModel(Kind, Root, materials, renderers))
+            {
+                // The Blender gauntlet (docs/specs/27-tool-art.md section 4): one node material lights all four, the conduits glow with the throw.
+                _nodeMaterial = Keep(OwnCopy(Require(Root, "Node0").GetComponent<Renderer>()));
+                for (var i = 1; i < 4; i++)
+                {
+                    Require(Root, $"Node{i}").GetComponent<Renderer>().sharedMaterial = _nodeMaterial;
+                }
+
+                _nodeMaterial.EnableKeyword("_EMISSION");
+                var bracer = Require(Root, "Bracer").GetComponent<Renderer>();
+                var bracerMaterials = bracer.sharedMaterials;
+                for (var i = 0; i < bracerMaterials.Length; i++)
+                {
+                    if (bracerMaterials[i] != null && bracerMaterials[i].name.StartsWith("ConduitGlow", System.StringComparison.Ordinal))
+                    {
+                        _conduitMaterial = Keep(new Material(bracerMaterials[i]));
+                        _conduitMaterial.EnableKeyword("_EMISSION");
+                        bracerMaterials[i] = _conduitMaterial;
+                    }
+                }
+
+                bracer.sharedMaterials = bracerMaterials;
+                // The bracer lies along the forearm, rising 25 degrees to the open palm and its emitter.
+                HoldPose(Root, new Vector3(0f, 0.04f, 0f), new Vector3(-25f, -8f, 0f));
+                _rest = Root.localPosition;
+                _innerRing = Require(Root, "InnerRing");
+                _outerRing = Require(Root, "OuterRing");
+                _orb = Require(Root, "Orb");
+                _orb.localScale = Vector3.one * OrbDiameter;
+                var core = Keep(OwnCopy(Require(Root, "Orb/Core").GetComponent<Renderer>()));
+                core.SetColor("_BaseColor", Color.black);
+                core.SetFloat("_Smoothness", 0f);
+                var rim = Keep(OwnCopy(Require(Root, "Orb/Rim").GetComponent<Renderer>()));
+                rim.SetColor("_BaseColor", Color.black);
+                SetGlow(rim, new Color(3f, 1.7f, 0.6f), 1f);
+                rim.SetFloat("_Cull", (float)CullMode.Front);
+                Tip = Require(Root, "ModelTip");
+                GripRight = Node(Root, "GripRight", new Vector3(0f, -0.004f, 0.074f), materials);
+            }
+            else
+            {
+                BuildPrimitives(materials, renderers);
+            }
+        }
+
+        private void BuildPrimitives(ToolRigMaterials materials, List<Renderer> renderers)
+        {
             var dark = Keep(materials.Tinted(new Color(0.16f, 0.16f, 0.2f), 0.9f, 0.7f));
             var steel = Keep(materials.Tinted(new Color(0.55f, 0.56f, 0.6f), 0.85f, 0.55f));
             var band = Keep(materials.Tinted(new Color(0.35f, 0.25f, 0.12f), 0.9f, 0.6f, new Color(1.2f, 0.6f, 0.15f)));
-            _nodeGlow = new Color(2.2f, 1.3f, 0.45f);
             _nodeMaterial = Keep(materials.Tinted(Color.black, 0f, 0.4f, _nodeGlow));
             var core = Keep(materials.Tinted(Color.black, 0f, 0f));
             var rim = Keep(materials.Tinted(Color.black, 0f, 0f, new Color(3f, 1.7f, 0.6f)));
             rim.SetFloat("_Cull", (float)CullMode.Front);
 
-            Root = Node(model, "PocketBlackHoles", Vector3.zero, materials);
-            Part(Root, "Bracer", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.02f), new Vector3(90f, 0f, 0f), new Vector3(0.062f, 0.055f, 0.062f), dark, materials, renderers);
-            Part(Root, "BracerBandBack", PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.025f), new Vector3(90f, 0f, 0f), new Vector3(0.068f, 0.006f, 0.068f), steel, materials, renderers);
-            Part(Root, "BracerBandFront", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.06f), new Vector3(90f, 0f, 0f), new Vector3(0.068f, 0.006f, 0.068f), steel, materials, renderers);
-            Part(Root, "Conduit", PrimitiveType.Cube, new Vector3(0f, 0.033f, 0.03f), Vector3.zero, new Vector3(0.012f, 0.008f, 0.08f), band, materials, renderers);
-            Part(Root, "PalmPlate", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.085f), new Vector3(90f, 0f, 0f), new Vector3(0.07f, 0.005f, 0.07f), steel, materials, renderers);
-            Part(Root, "PalmLens", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.09f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.002f, 0.03f), band, materials, renderers);
+            Part(Root!, "Bracer", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.02f), new Vector3(90f, 0f, 0f), new Vector3(0.062f, 0.055f, 0.062f), dark, materials, renderers);
+            Part(Root!, "BracerBandBack", PrimitiveType.Cylinder, new Vector3(0f, 0f, -0.025f), new Vector3(90f, 0f, 0f), new Vector3(0.068f, 0.006f, 0.068f), steel, materials, renderers);
+            Part(Root!, "BracerBandFront", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.06f), new Vector3(90f, 0f, 0f), new Vector3(0.068f, 0.006f, 0.068f), steel, materials, renderers);
+            Part(Root!, "Conduit", PrimitiveType.Cube, new Vector3(0f, 0.033f, 0.03f), Vector3.zero, new Vector3(0.012f, 0.008f, 0.08f), band, materials, renderers);
+            Part(Root!, "PalmPlate", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.085f), new Vector3(90f, 0f, 0f), new Vector3(0.07f, 0.005f, 0.07f), steel, materials, renderers);
+            Part(Root!, "PalmLens", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.09f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.002f, 0.03f), band, materials, renderers);
             for (var i = 0; i < 4; i++)
             {
                 var angle = (45f + (90f * i)) * Mathf.Deg2Rad;
                 var position = new Vector3(Mathf.Cos(angle) * NodeRadius, Mathf.Sin(angle) * NodeRadius, 0.09f);
-                Part(Root, $"Node{i}", PrimitiveType.Sphere, position, Vector3.zero, Vector3.one * NodeSize, _nodeMaterial, materials, renderers);
+                Part(Root!, $"Node{i}", PrimitiveType.Sphere, position, Vector3.zero, Vector3.one * NodeSize, _nodeMaterial, materials, renderers);
             }
 
-            _innerRing = Ring(Root, "InnerRing", InnerRingRadius, 0.095f, band, materials, renderers);
-            _outerRing = Ring(Root, "OuterRing", OuterRingRadius, 0.088f, dark, materials, renderers);
-            _orb = Node(Root, "Orb", new Vector3(0f, 0f, OrbZ), materials);
+            _innerRing = Ring(Root!, "InnerRing", InnerRingRadius, 0.095f, band, materials, renderers);
+            _outerRing = Ring(Root!, "OuterRing", OuterRingRadius, 0.088f, dark, materials, renderers);
+            _orb = Node(Root!, "Orb", new Vector3(0f, 0f, OrbZ), materials);
             _orb.localScale = Vector3.one * OrbDiameter;
             Part(_orb, "Core", PrimitiveType.Sphere, Vector3.zero, Vector3.zero, Vector3.one, core, materials, renderers);
             Part(_orb, "Rim", PrimitiveType.Sphere, Vector3.zero, Vector3.zero, Vector3.one * OrbRimScale, rim, materials, renderers);
-            Tip = Node(Root, "ModelTip", new Vector3(0f, 0f, OrbZ), materials);
+            Tip = Node(Root!, "ModelTip", new Vector3(0f, 0f, OrbZ), materials);
         }
 
         /// <inheritdoc/>
@@ -131,7 +181,7 @@ namespace Golden.Presentation.Equipment
 
             _orb.localPosition = new Vector3(0f, 0f, orbZ);
             _orb.localScale = Vector3.one * (OrbDiameter * orbScale);
-            Root.localPosition = new Vector3(0f, 0f, -recoil);
+            Root.localPosition = _rest + (Root.localRotation * new Vector3(0f, 0f, -recoil));
             if (_innerRing != null && _outerRing != null)
             {
                 _innerRing.localRotation *= Quaternion.Euler(0f, 0f, InnerSpinDegreesPerSecond * boost * deltaSeconds);
@@ -143,6 +193,13 @@ namespace Golden.Presentation.Equipment
                 var pulse = 0.6f + (0.4f * Mathf.Sin(_age * NodePulsePerSecond)) + (_firing ? 1f : 0f);
                 _nodeMaterial.SetColor("_EmissionColor", _nodeGlow * pulse);
             }
+
+            if (_conduitMaterial != null)
+            {
+                // The conduits breathe at rest and flare along the bracer as a throw leaves the palm.
+                var flare = _firing ? Mathf.Clamp01(1f - (_fireElapsed / (ShootSeconds + RegrowSeconds))) : 0f;
+                _conduitMaterial.SetColor("_EmissionColor", new Color(1f, 0.55f, 0.15f) * (0.6f + (0.3f * Mathf.Sin(_age * 2f)) + (4f * flare)));
+            }
         }
 
         /// <inheritdoc/>
@@ -152,7 +209,7 @@ namespace Golden.Presentation.Equipment
             _fireElapsed = 0f;
             if (Root != null)
             {
-                Root.localPosition = Vector3.zero;
+                Root.localPosition = _rest;
             }
 
             if (_orb != null)
