@@ -37,14 +37,14 @@ namespace Golden.Runtime.Boss
         {
             _inSeconds = inSeconds;
             _covered = covered;
-            Start(color, 1f, outSeconds, OnCovered);
+            Fade(color, 1f, outSeconds, OnCovered);
         }
 
         /// <summary>Fades to <paramref name="color"/> at full opacity over <paramref name="seconds"/> and stays, then runs <paramref name="done"/> when given.</summary>
-        public void FadeTo(Color color, float seconds, Action? done = null) => Start(color, 1f, seconds, done);
+        public void FadeTo(Color color, float seconds, Action? done = null) => Fade(color, 1f, seconds, done);
 
         /// <summary>Fades back to clear over <paramref name="seconds"/>, keeping the color, then runs <paramref name="done"/> when given.</summary>
-        public void FadeIn(float seconds, Action? done = null) => Start(_color, 0f, seconds, done);
+        public void FadeIn(float seconds, Action? done = null) => Fade(_color, 0f, seconds, done);
 
         /// <summary>Shows <paramref name="color"/> at <paramref name="alpha"/> at once, ending any fade without running its action.</summary>
         public void Set(Color color, float alpha)
@@ -60,7 +60,7 @@ namespace Golden.Runtime.Boss
         /// <summary>Sets the document; for tests and the builders.</summary>
         internal void Configure(UIDocument? overlayDocument) => document = overlayDocument;
 
-        private void Start(Color color, float target, float seconds, Action? done)
+        private void Fade(Color color, float target, float seconds, Action? done)
         {
             _color = color;
             _from = _alpha;
@@ -83,7 +83,7 @@ namespace Golden.Runtime.Boss
             var covered = _covered;
             _covered = null;
             covered?.Invoke();
-            Start(_color, 0f, _inSeconds, null);
+            Fade(_color, 0f, _inSeconds, null);
         }
 
         private void Update()
