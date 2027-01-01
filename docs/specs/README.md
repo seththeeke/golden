@@ -45,7 +45,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1e. Tools and save | `HUD-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
 | Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7`, `HFX-1`, `HFX-2` |
-| House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14` |
+| House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14`; `HOUSE-20` after `HFX-2` |
 | Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5`, `TOOL-6`, `SHOP-1`, `SHOP-2`, `SHOP-3`; `SHOP-4` on the art track |
 | Boss track | `BOSS-1`, `BOSS-2`, `BOSS-3`, `BOSS-4`, `BOSS-5`, `BOSS-6` |
 

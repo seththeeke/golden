@@ -1,8 +1,8 @@
 # House Graybox
 
-Status: Approved, 2026-12-30.
+Status: Approved, 2026-12-30. Amended 2027-01-01 for `HOUSE-20`.
 
-Builds the production house, room by room, as primitive geometry that functions in play before any Blender model is layered on. The house is its own scene, `House.unity`, with its own level and balance assets, the same player, HUD, pause menu and audio as the playground, and no new gameplay code. The floor plan is `docs/level-design.excalidraw`, with the top of the drawing north. The house is built like a real house: the shell first, then each component. A tall entry opens north, with no wall between, into the Great Room, an 88 by 60 ft room. Both have 20 ft ceilings. Three wide windows fill the upper half of the Great Room's north wall, and recessed lights fill both ceilings. The entry's front is a pair of grand closed double doors under a window. The entry holds a bench with shoes under it and a coat rack on the wall above it, low-fidelity pieces that Blender models replace. Baseboards and crown molding run around every wall. A stone fireplace with a chimney to the ceiling fills the north wall's center, between tall windows above and lower windows below on each side. A living room on a carpet faces the fireplace: three couches in a U with lamp end tables at its corners, a square coffee table and a long table with stools behind. Four placeholder doors lead off the Great Room, the pantry and the deposit bin stand in its south-west corner, and a placeholder dog greets the player past the entry. Pictures, a painting, a mirror and chandeliers dress the walls and ceilings. West of the Great Room, through a working door, is an open kitchen with an island, appliances and a round table; east of it, through a working door, is the master suite: a bedroom with a king bed, a luxury bathroom and a walk-in closet. The Great Room starts buried in hair, piled to the upper windows on its east side and thinning toward the kitchen door, so the first path leads west.
+Builds the production house, room by room, as primitive geometry that functions in play before any Blender model is layered on. The house is its own scene, `House.unity`, with its own level and balance assets, the same player, HUD, pause menu and audio as the playground, and no new gameplay code. The floor plan is `docs/level-design.excalidraw`, with the top of the drawing north. The house is built like a real house: the shell first, then each component. A tall entry opens north, with no wall between, into the Great Room, an 88 by 60 ft room. Both have 20 ft ceilings. Three wide windows fill the upper half of the Great Room's north wall, and recessed lights fill both ceilings. The entry's front is a pair of grand closed double doors under a window. The entry holds a bench with shoes under it and a coat rack on the wall above it, low-fidelity pieces that Blender models replace. Baseboards and crown molding run around every wall. A stone fireplace with a chimney to the ceiling fills the north wall's center, between tall windows above and lower windows below on each side. A living room on a carpet faces the fireplace: three couches in a U with lamp end tables at its corners, a square coffee table and a long table with stools behind. Four placeholder doors lead off the Great Room, the pantry and the deposit bin stand in its south-west corner, and a placeholder dog greets the player past the entry. Pictures, a painting, a mirror and chandeliers dress the walls and ceilings. West of the Great Room, through a working door, is an open kitchen with an island, appliances and a round table; east of it, through a working door, is the master suite: a bedroom with a king bed, a luxury bathroom and a walk-in closet. The Great Room starts half buried in hair: an ocean of hair fills its east side and holds the master bedroom and east hall doors, extra-large heaps hold the west hall door, and the hair thins toward the kitchen door, so the first path leads west to the pantry and then the kitchen.
 
 ## 1. Dependencies
 
@@ -37,7 +37,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 13. `HOUSE-15` to `HOUSE-17`: a grander kitchen and master bedroom, and trim in every room (rules 3.18, 3.19 and 3.22).
 14. `HOUSE-18`: the rest of the house but the dog's bedroom (rules 3.23 to 3.30).
 15. `HOUSE-19`: the owner's revisions of 2026-12-31: a wider pool room, a shorter garage and a larger garden, a full-size Jack and Jill bath, an expansive art studio, a smooth slide, the kitchen's wine cellar, the dog moved clear of the entry wall, and the C key for the primary use (`docs/specs/02-player-controller.md`).
-16. Out of scope: hair outside the Great Room, room unlocks, the dog's bedroom, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
+16. `HOUSE-20`: the Great Room's hair as a layout (rule 3.21), the blueprint for every room's hair, by the owner's request of 2027-01-01.
+17. Out of scope: hair outside the Great Room, room unlocks, the dog's bedroom, window and door casings, the house's own balance values (`22-balance-simulator.md`), the release build's scene list, and Blender models (`24-house-dressing.md`).
 
 ## 3. Rules
 
@@ -237,7 +238,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 | Door | Name | From | To | Center | Blocked by |
 |---|---|---|---|---|---|
 | `house-door-kitchen` | Kitchen Door | `house-great-room` | `house-kitchen` | (-10.768, 0, -5.5) | `house-gr-kitchen-door` |
-| `house-door-master` | Master Bedroom Door | `house-great-room` | `house-master-bedroom` | (10.768, 0, -3.91) | none |
+| `house-door-master` | Master Bedroom Door | `house-great-room` | `house-master-bedroom` | (10.768, 0, -3.91) | `house-gr-ocean-master` |
 | `house-door-master-bath` | Bathroom Door | `house-master-bedroom` | `house-master-bath` | (23.1, 0, -2.6) | none |
 | `house-door-master-closet` | Closet Door | `house-master-bedroom` | `house-master-closet` | (23.1, 0, -7.0) | none |
 
@@ -245,29 +246,34 @@ Builds the production house, room by room, as primitive geometry that functions 
 
 ### 3.21 The Great Room's Starting Hair
 
-1. The Great Room starts buried. Every zone is in room `house-great-room` under the root `HairZones`, built by `HouseHair`. Piles hold `round(72 x pi x radius²)` hair, three times the playground's density, by the owner's request of 2027-01-01 for three times the room's hair; `22-balance-simulator.md` retunes the amounts.
-2. The east side holds the most hair, rising toward the north-east corner; the west side, over the dining table and the seating, holds twice what its first three piles held (their radii grew by the square root of 2, on 2026-12-31), so the hall to the dog's bedroom is the least inviting way; the kitchen door is held shut by one small pile, so the first open path leads west:
+1. The Great Room starts half buried. Every zone is in room `house-great-room` under the root `HairZones`, built by `HouseHair`. A heap of depth 1 holds 72 hair per square meter of its footprint, three times the playground's density, by the owner's request of 2027-01-01; a heap of depth d holds `round(72 x d x pi x radius²)`. `22-balance-simulator.md` retunes the amounts.
+2. The piles are a layout, by the owner's request of 2027-01-01, and the layout is the blueprint for every room's hair: a `HairLayoutPlan` that `HairLayout.Piles` turns into the same piles every time. The plan names the gates, heaps always placed as given, and fills the rest of the floor with generated heaps:
+    1. Sites stand on a grid of the plan's spacing, each odd row shifted half a step east, each site jittered within 0.6 of the spacing; every site draws its jitter, its chance and its size from the plan's seed, kept or not.
+    2. The fill at a point is the plan's base fill, raised toward full across the shore, a band along the ocean's direction whose line waves across it, then scaled down near each taper.
+    3. A site holds a heap when its fill is at least 0.12 and its chance is below 1.5 times its fill. The heap's radius is the spacing times 0.3 plus 0.75 times the fill, times its size of 0.85 to 1.15; its depth is 0.9 less 0.35 times the fill, so the wide heaps of full fill stand no taller than their neighbors and merge into one rolling sea.
+    4. A heap reaches at most 0.2 m past the nearest wall, never into a lane, and its center stays out of 0.7 of every gate's radius; a heap under 0.6 m is dropped. Generated heaps are numbered in site order after the plan's prefix, two digits.
+3. The Great Room's plan: prefix `house-gr-heap-`, the interior of rule 3.2, spacing 2.0 m, seed 2027, base fill 0.42:
 
-| Zone | Shape | Center (x, z) | Radius | Purpose |
+| Part | Values | Purpose |
+|---|---|---|
+| Shore | Direction +x, from x 1.0 to 4.2, waving 0.7 m every 6.0 m | The ocean east of the living room |
+| Taper | At the kitchen door (-10.668, -5.5), scale 0.3 within 2.0 m, none past 12.0 m | The hair thins toward the kitchen door |
+| Lane | (0, -10.0) to (0, -6.6), 1.5 m each side | The way in from the entry |
+| Lane | (1.2, -7.9) to (-9.6, -7.9), 1.15 m each side | Along the south wall to the pantry and the bin |
+| Lane | (-8.0, -8.0) to (-8.6, -5.5), 0.9 m each side | From the bin to the kitchen door's pile |
+
+| Gate | Center (x, z) | Radius | Depth | Purpose |
 |---|---|---|---|---|
-| `house-gr-drift-northeast` | `PILE` | (5.7, 0.55) | 4.9 | The drift reaching the upper windows, over the east hall door and the east couch |
-| `house-gr-pile-master` | `PILE` | (8.3, -4.6) | 2.3 | Blocks the master bedroom door |
-| `house-gr-pile-southeast` | `PILE` | (7.6, -7.4) | 1.7 | The south-east corner |
-| `house-gr-pile-west-hall` | `PILE` | (-8.7, 2.6) | 2.25 | Blocks the west hall door |
-| `house-gr-pile-dining-north` | `PILE` | (-6.5, 2.9) | 3.55 | North of the dining table, over its north half and end chairs |
-| `house-gr-pile-hearth` | `PILE` | (-2.0, 3.6) | 2.4 | On the hearth's west half |
-| `house-gr-pile-dining-west` | `PILE` | (-9.4, -1.2) | 1.3 | Between the dining table and the west wall |
-| `house-gr-pile-seating` | `PILE` | (-4.6, -1.4) | 1.4 | Between the dining table and the west couch |
-| `house-gr-kitchen-door` | `PILE` | (-9.9, -5.5) | 0.7 | The small pile holding the kitchen door |
-| `house-gr-pile-long-table-east` | `PILE` | (4.4, -6.2) | 1.5 | South-east of the long table |
-| `house-gr-pile-entry-east` | `PILE` | (3.2, -8.3) | 1.0 | Beside the entry opening, east of it |
-| `house-gr-pile-seating-south` | `PILE` | (-4.0, -4.9) | 1.4 | West of the stools, north of the path to the bin |
-| `house-gr-pile-dining-south` | `PILE` | (-7.8, -3.6) | 1.0 | South of the dining table |
-| `house-gr-pile-hearth-east` | `PILE` | (1.8, 4.4) | 1.3 | On the hearth's east half |
-| `house-gr-pile-couch-nook` | `PILE` | (0.0, 2.6) | 0.9 | Between the couches, north of the coffee table |
+| `house-gr-kitchen-door` | (-9.9, -5.5) | 0.8 | 1.0 | The small pile holding the kitchen door |
+| `house-gr-pile-west-hall` | (-8.9, 2.6) | 3.0 | 1.7 | Holds the west hall door: the tallest heap in the room |
+| `house-gr-pile-west-hall-north` | (-6.6, 4.2) | 2.3 | 1.5 | Beside the west hall door, north |
+| `house-gr-pile-west-hall-south` | (-9.2, -0.1) | 2.0 | 1.4 | Beside the west hall door, south |
+| `house-gr-ocean-master` | (9.2, -3.9) | 2.4 | 0.8 | The ocean at the master bedroom door, holding it |
+| `house-gr-ocean-east-hall` | (9.2, 3.05) | 2.4 | 0.8 | The ocean at the east hall door, holding it |
 
-3. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(180 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
-4. From the spawn, the path west along the south wall to the pantry, the bin and the kitchen door's pile stays clear of every blocker.
+4. The layout covers at least 85% of the floor east of x 4, 35% to 65% of the rest, and under 30% within 4 m of the kitchen door.
+5. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(180 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
+6. From the spawn, the path west along the south wall to the pantry, the bin and the kitchen door's pile stays clear of every blocker.
 
 ### 3.22 Trim in Every Room
 
@@ -304,7 +310,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 | Door | From | To | Wall | Center |
 |---|---|---|---|---|
 | `house-door-west-hall` | `house-great-room` | `house-hall-west` | x -10.768 | z 2.57, blocked by `house-gr-pile-west-hall` |
-| `house-door-east-hall` | `house-great-room` | `house-hall-east` | x 10.768 | z 3.05, blocked by `house-gr-drift-northeast` |
+| `house-door-east-hall` | `house-great-room` | `house-hall-east` | x 10.768 | z 3.05, blocked by `house-gr-ocean-east-hall` |
 | `house-door-garage` | `house-kitchen` | `house-garage` | x -30.58 | z -6.0 |
 | `house-door-garden` | `house-garage` | `house-garden` | z 2.6 | x -39.0 |
 | `house-door-pool` | `house-hall-pool` | `house-pool` | z 13.7 | x -22.2 |
@@ -483,7 +489,8 @@ None. The playground does not change; the house is a second consumer of the same
 | Functional (PlayMode) | `HouseFurnitureTests` | `EntryBench`, the four shoes and `EntryCoatRack` exist at the positions of rule 3.8, each with `FurnitureAuthoring` of its kind and label, one `BoxCollider` on layer `Environment` of its size, and no collider on its parts; each is an instance of its own prefab; the player walking west into the bench stops at its front |
 | Functional (PlayMode) | `HouseFireplaceTests` | The fireplace's parts hold rule 3.4.5's bounds with colliders on `Environment`; a ray north into the firebox opening reaches the firebox; the hearth lies on the floor with no collider; the chimney reaches the ceiling; sunlight passes the two high north windows and stops at the center wall; the two low ones face the game room |
 | Functional (PlayMode) | `HouseDoorTests` | The two door placeholders stand in their walls at rule 3.11's positions, each leaf blocks the focus ray and the player, and the casings and pulls hold no collider; with hair off, each working door of rule 3.20 opens on E and lets the player through |
-| Functional (PlayMode) | `HouseKitchenTests`, `HouseMasterSuiteTests`, `HouseHairTests` | Legs `HOUSE-11`, `HOUSE-12` and `HOUSE-14` |
+| Functional (PlayMode) | `HouseKitchenTests`, `HouseMasterSuiteTests`, `HouseHairTests` | Legs `HOUSE-11`, `HOUSE-12`, `HOUSE-14` and `HOUSE-20` |
+| Unit (EditMode) | `HairLayoutTests` | Rule 3.21.2: the fill, the lanes, the same piles from the same plan, gates first, heaps clear of lanes, gates and walls, and full fill wider and shallower than low fill |
 | Functional (PlayMode) | `HouseStationTests` | The garbage bin and the pantry stand at rule 3.12's positions facing north with their station components, the pantry's panel exists, and focusing the bin shows its prompt |
 | Functional (PlayMode) | `HouseLivingTests` | Every piece of rule 3.13 exists at its position and facing with `FurnitureAuthoring` of its kind and its root name as label, one `BoxCollider` of its size on layer `Environment`, and collider-less parts; each lamp's collider rests on its end table's top; the player walking north from the entry stops at the stools |
 | Functional (PlayMode) | `HouseSouthWallTests` | The south wall's three windows exist at rule 3.16's bounds, with glass and frames without colliders; a ray south through each window's center reaches the outside; the west half has no low window |
@@ -646,6 +653,14 @@ None. The playground does not change; the house is a second consumer of the same
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: With hair off, walk the pool deck round the pool, the shorter garage and the larger garden; slide's chute reads as one curve; the girl's studio wraps her north-west corner; press C to pinch.
 
+### HOUSE-20: The Great Room's hair as a layout
+
+1. Requires: HOUSE-14, HFX-2.
+2. Build: rule 3.21 as amended on 2027-01-01: `HairShore`, `HairTaper`, `HairLane`, `HairGate`, `HairLayoutPlan`, `HairLayoutPile` and `HairLayout` in `Golden.Core.Hair`; `HouseHair.Plan`; the master bedroom and east hall doors held by the ocean's gates (rules 3.20.1 and 3.23.5). The layout replaces rule 3.21.2's table of fifteen piles and the north-east drift.
+3. Tests: `HairLayoutTests`; `HouseHairTests`: the gates, the generated heaps and the drapes load with the hair of rules 3.21.1 and 3.21.5; the cover of rule 3.21.4; the ocean holds the master bedroom and east hall doors, and the west hall heap stands at least 4.5 m tall; `HouseDoorTests` names the four doors held by hair.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: In the house, look north from the spawn: a rolling sea of hair fills the right side to the east wall, tall heaps bar the back-left hall door, and the floor opens toward the pantry and the kitchen door.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-30, HOUSE-1: `HouseBuilder` builds `House.unity` with `House/GreatRoom` and `House/Entry`, the arched window with its two spandrels and half-disc glass (`Assets/Art/Generated/House/Spandrel.asset`, `ArchGlass.asset`), the closed front doors, the spawn, `HouseLevel.asset` and `HouseBalance.asset`, and adds the scene to the Editor's scene list. The house loads `Grid`, `Wall`, `Door`, `Glass` and `Frame` from `Assets/Art/Placeholder` as they are and wires only the scene's player instance (`PlaygroundBuilder.WirePlayerInstance`), so building the house changes no playground asset. `LevelConfig`'s setters are internal to `Golden.Config`, so `HouseBuilder` writes the level through `SerializedObject`. `PlayerTestSupport.Load(string scene)` loads any scene by name. `HouseShellTests` (7) pass; batch verify: EditMode 381 of 381, coverage lowest 100%, PlayMode 202 of 202, build passes.
@@ -722,3 +737,8 @@ House PlayMode tests 67 of 67 pass in the Editor; batch verify: EditMode 381 of 
 5. The house holds 222 lights. House PlayMode tests 186 of 186 pass in the Editor.
 6. Batch verify: EditMode 406 of 406, coverage lowest 100%, PlayMode 400 of 400, build passes.
 7. The shortened bath holds 8 downlights, so the house holds 218 lights; the girl's room builds her east wall north of the bath with a 2.4 m window, and her closet stands on her south wall. House PlayMode tests 186 of 186 pass in the Editor.
+
+2027-01-01, HOUSE-20:
+1. `HairLayout` places 6 gates and 31 generated heaps, 30,744 hair in piles; with the drapes the house starts with 25,012 hair in play, up from 18,368 (the layout reads 33,626 before the ocean's heaps were made wide and shallow). The cover is 91% east of x 4 and about half elsewhere: 48% west of x -3 and 53% between.
+2. The first layout gave the ocean's heaps a depth that rose with the fill; its heaps then stood 2.5 to 3.7 m and its gates at the 5.6 m cap, a range of peaks, not a sea. A heap's height follows its hair, so full fill now makes heaps wider and shallower. The north-east drift is gone; the ocean's east hall gate holds that door.
+3. Batch verify: EditMode 1,018 of 1,018, coverage lowest 96.43%, PlayMode 503 of 503, build and smoke pass.

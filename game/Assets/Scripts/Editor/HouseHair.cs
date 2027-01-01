@@ -10,11 +10,11 @@ using UnityEngine.SceneManagement;
 
 namespace Golden.Editor
 {
-    /// <summary>The Great Room's starting hair (docs/specs/23-house-graybox.md rule 3.21): the piles of rule 3.21.2 and the drapes of rule 3.21.3 under the root <c>HairZones</c>, and the root <c>HairZoneRegistry</c>, wired as in the playground.</summary>
+    /// <summary>The Great Room's starting hair (docs/specs/23-house-graybox.md rule 3.21): the layout of rule 3.21.2 and the drapes of rule 3.21.3 under the root <c>HairZones</c>, and the root <c>HairZoneRegistry</c>, wired as in the playground.</summary>
     /// <remarks>Runs after the furniture, the player and the <c>GameRoot</c> exist, and before <c>PlaygroundBuilder.WireConsumers</c>.</remarks>
     internal static class HouseHair
     {
-        /// <summary>The Great Room's pile density, hair per square meter of footprint: three times the playground's, by the owner's request of 2027-01-01 (rule 3.21.1).</summary>
+        /// <summary>The Great Room's pile density at depth 1, hair per square meter of footprint: three times the playground's, by the owner's request of 2027-01-01 (rule 3.21.1).</summary>
         private const double PileHairPerSquareMeter = 72.0;
 
         /// <summary>A drape's hair per square meter of top (rule 3.21.3).</summary>
@@ -23,26 +23,39 @@ namespace Golden.Editor
         /// <summary>The prefix of every drape zone id; the piece's name follows in lower case.</summary>
         private const string DrapePrefix = "house-gr-drape-";
 
-        /// <summary>Rule 3.21.2's piles: id, center (x, z) and radius.</summary>
+        /// <summary>
+        /// Rule 3.21.2's plan: half the floor in heaps, an ocean east of the living room that holds the master bedroom and east hall doors,
+        /// thinning toward the kitchen door, with the way from the entry to the pantry, the bin and the kitchen door kept clear,
+        /// and extra-large heaps at the west hall door. The blueprint for every room's hair.
+        /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly (string Id, float X, float Z, float Radius)[] Piles =
-        {
-            ("house-gr-drift-northeast", 5.7f, 0.55f, 4.9f),
-            ("house-gr-pile-master", 8.3f, -4.6f, 2.3f),
-            ("house-gr-pile-southeast", 7.6f, -7.4f, 1.7f),
-            ("house-gr-pile-west-hall", -8.7f, 2.6f, 2.25f),
-            ("house-gr-pile-dining-north", -6.5f, 2.9f, 3.55f),
-            ("house-gr-pile-hearth", -2.0f, 3.6f, 2.4f),
-            ("house-gr-pile-dining-west", -9.4f, -1.2f, 1.3f),
-            ("house-gr-pile-seating", -4.6f, -1.4f, 1.4f),
-            ("house-gr-kitchen-door", -9.9f, -5.5f, 0.7f),
-            ("house-gr-pile-long-table-east", 4.4f, -6.2f, 1.5f),
-            ("house-gr-pile-entry-east", 3.2f, -8.3f, 1.0f),
-            ("house-gr-pile-seating-south", -4.0f, -4.9f, 1.4f),
-            ("house-gr-pile-dining-south", -7.8f, -3.6f, 1.0f),
-            ("house-gr-pile-hearth-east", 1.8f, 4.4f, 1.3f),
-            ("house-gr-pile-couch-nook", 0.0f, 2.6f, 0.9f),
-        };
+        internal static readonly HairLayoutPlan Plan = new HairLayoutPlan(
+            "house-gr-heap-",
+            -10.668,
+            10.668,
+            -9.144,
+            5.4864,
+            2.0,
+            2027,
+            PileHairPerSquareMeter,
+            0.42,
+            new HairShore(1.0, 0.0, 1.0, 4.2, 0.7, 6.0),
+            new[] { new HairTaper(-10.668, -5.5, 2.0, 12.0, 0.3) },
+            new[]
+            {
+                new HairLane(0.0, -10.0, 0.0, -6.6, 1.5),
+                new HairLane(1.2, -7.9, -9.6, -7.9, 1.15),
+                new HairLane(-8.0, -8.0, -8.6, -5.5, 0.9),
+            },
+            new[]
+            {
+                new HairGate("house-gr-kitchen-door", -9.9, -5.5, 0.8, 1.0),
+                new HairGate("house-gr-pile-west-hall", -8.9, 2.6, 3.0, 1.7),
+                new HairGate("house-gr-pile-west-hall-north", -6.6, 4.2, 2.3, 1.5),
+                new HairGate("house-gr-pile-west-hall-south", -9.2, -0.1, 2.0, 1.4),
+                new HairGate("house-gr-ocean-master", 9.2, -3.9, 2.4, 0.8),
+                new HairGate("house-gr-ocean-east-hall", 9.2, 3.05, 2.4, 0.8),
+            });
 
         /// <summary>Rule 3.21.3's pieces under the root <c>Furniture</c> that carry a drape.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -65,13 +78,13 @@ namespace Golden.Editor
             var root = new GameObject(PlaygroundBuilder.HairZonesName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var authored = new List<HairZoneAuthoring>();
-            foreach (var pile in Piles)
+            foreach (var pile in HairLayout.Piles(Plan))
             {
                 var zone = new GameObject(pile.Id);
                 zone.transform.SetParent(root.transform, false);
-                zone.transform.position = new Vector3(pile.X, 0f, pile.Z);
+                zone.transform.position = new Vector3((float)pile.X, 0f, (float)pile.Z);
                 var authoring = zone.AddComponent<HairZoneAuthoring>();
-                authoring.Configure(pile.Id, HouseBuilder.GreatRoom, pile.Radius, Round(PileHairPerSquareMeter * System.Math.PI * pile.Radius * pile.Radius), HairZoneShape.PILE);
+                authoring.Configure(pile.Id, HouseBuilder.GreatRoom, (float)pile.Radius, (float)pile.Hair, HairZoneShape.PILE);
                 PlaygroundBuilder.AddPileVisual(zone);
                 authored.Add(authoring);
             }

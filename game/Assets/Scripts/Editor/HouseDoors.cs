@@ -54,11 +54,11 @@ namespace Golden.Editor
         private static readonly (string Id, string Name, string From, string To, Vector3 Center, string? BlockedBy, float Yaw, float Slide)[] DoorTable =
         {
             ("house-door-kitchen", "Kitchen Door", "house-great-room", "house-kitchen", new Vector3(-10.768f, 0f, -5.5f), "house-gr-kitchen-door", AlongZYaw, SlideNorth),
-            ("house-door-master", "Master Bedroom Door", "house-great-room", "house-master-bedroom", new Vector3(10.768f, 0f, -3.91f), null, AlongZYaw, SlideSouth),
+            ("house-door-master", "Master Bedroom Door", "house-great-room", "house-master-bedroom", new Vector3(10.768f, 0f, -3.91f), "house-gr-ocean-master", AlongZYaw, SlideSouth),
             ("house-door-master-bath", "Bathroom Door", "house-master-bedroom", "house-master-bath", new Vector3(23.1f, 0f, -2.6f), null, AlongZYaw, SlideSouth),
             ("house-door-master-closet", "Closet Door", "house-master-bedroom", "house-master-closet", new Vector3(23.1f, 0f, -7.0f), null, AlongZYaw, SlideNorth),
             ("house-door-west-hall", "West Hall Door", "house-great-room", "house-hall-west", new Vector3(-10.768f, 0f, 2.57f), "house-gr-pile-west-hall", AlongZYaw, SlideSouth),
-            ("house-door-east-hall", "East Hall Door", "house-great-room", "house-hall-east", new Vector3(10.768f, 0f, 3.05f), "house-gr-drift-northeast", AlongZYaw, SlideSouth),
+            ("house-door-east-hall", "East Hall Door", "house-great-room", "house-hall-east", new Vector3(10.768f, 0f, 3.05f), "house-gr-ocean-east-hall", AlongZYaw, SlideSouth),
             ("house-door-garage", "Garage Door", "house-kitchen", "house-garage", new Vector3(-30.58f, 0f, -6.0f), null, AlongZYaw, SlideNorth),
             ("house-door-garden", "Garden Door", "house-garage", "house-garden", new Vector3(-39.0f, 0f, 2.6f), null, AlongXYaw, SlideEast),
             ("house-door-pool", "Pool Door", "house-hall-pool", "house-pool", new Vector3(-22.2f, 0f, 13.7f), null, AlongXYaw, SlideEast),
