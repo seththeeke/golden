@@ -121,6 +121,28 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
+        public IEnumerator TheGreatRoomsDrapesGrowStrandsAndHideTheirCards()
+        {
+            yield return _player.Load(Scene);
+            yield return null;
+            yield return null;
+            var field = Object.FindAnyObjectByType<HairField>();
+            if (!field.SimulatesStrands)
+            {
+                Assert.Ignore("this GPU runs no compute shaders");
+            }
+
+            var drapes = Object.FindObjectsByType<HairDrapeVisual>(FindObjectsInactive.Exclude);
+            Assert.IsNotEmpty(drapes, "the house has no drapes");
+            Assert.IsTrue(System.Array.Exists(drapes, d => field.HoldsStrands(d)), "no Great Room drape holds strands");
+            foreach (var drape in drapes)
+            {
+                var cards = drape.GetComponentInChildren<MeshRenderer>();
+                Assert.IsTrue(cards == null || cards.forceRenderingOff, $"{drape.name} still draws its cards");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TheKitchenDoorIsBlockedByHairUntilItsPileIsCleared()
         {
             yield return _player.Load(Scene);

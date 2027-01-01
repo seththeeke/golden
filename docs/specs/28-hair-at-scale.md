@@ -40,7 +40,7 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 
 ### 3.3 Strands
 
-1. One GPU pool of 98,304 strands of 8 points each, in slabs of 256, goes to the shown piles of revealed rooms within 14 m of the camera, nearest first: 3,200 strands per square meter of footprint, 512 to 16,384 a pile. A pile that leaves keeps its strands 3 s after it goes, so its last strands fly off. Where the GPU runs no compute shaders, piles show their shell fur alone.
+1. One GPU pool of 98,304 strands of 8 points each, in slabs of 256, goes to the shown piles and drapes of revealed rooms within 14 m of the camera, nearest first: 3,200 strands per square meter of a pile's footprint, 512 to 16,384 a pile; 16 strands per drape tuft, 512 to 16,384 a drape. A pile that leaves keeps its strands 3 s after it goes, so its last strands fly off. Where the GPU runs no compute shaders, piles show their shell fur alone.
 2. A strand lies on its heap: rooted in its clump's patch (12 strands to a clump), along the surface in the clump's direction, lifting off, curling (some clumps tightly) and kinking, 0.3 m long on average. A spring holds it to that rest shape, stiff at the root and loose at the tip, so it sags, sways and follows the heap as it changes.
 3. A strand is plucked free where a bite has eaten the heap under it past its grip (`pluckGrip` 0.25, each clump holding a little harder, so clumps let go together), or when its pile goes. Free, it falls under gravity and drag, slides on the floor, and flies and swirls into the nearest pull of strength above 0.2, which swallows it within 0.16 m; unswallowed it fades after 2.4 s (4 s while a tool pulls).
 4. Length is kept by follow-the-leader constraints; a point moves at most 0.4 m a step; a strand whose points turn invalid is dropped. A refill grows every strand back in place.
@@ -61,7 +61,9 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 
 ### 3.6 Drapes
 
-1. When a drape's shown tufts drop, it takes those nearest the nearest pull (remembered for 2 s, because the count eases behind the hair taken): each victim swaps to the end of the drawn index range, leaves a bite in the shell fur, and tears off as a chunk.
+1. When a drape's shown tufts drop, it takes those nearest the nearest pull (remembered for 2 s, because the count eases behind the hair taken): each victim swaps to the end of the drawn index range, leaves a bite in the shell fur, and tears off as a chunk when the drape holds no strands.
+2. A drape's strands grow from its tufts: each from a tuft's root, spread up to 0.11 m over the cloth about it and lying close along the cloth (0.3 of a pile strand's lift), 0.6 of a pile strand's length, following the cloth's normal at the nearest sheet vertex. A strand is plucked free when its tuft is taken. The drape sends its tufts' roots and which still show to the pool whenever they change.
+3. Where the GPU simulates strands, a drape's cards do not draw (`forceRenderingOff`): its strands and its cloth's shell fur are its hair.
 
 ## 4. Types
 
@@ -73,13 +75,13 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 | `HairRevealer` | `Golden.Presentation` | `CurrentRoom`, `Revealed`, `WallGapMeters`, `SharedWallMeters` |
 | `HairRoomVolume` | `Golden.Presentation` | `RoomId`, `InteriorMin`, `InteriorMax` |
 | `HairPileVisual` | `Golden.Presentation` | No renderers; `ShownPrefab`, `Visible`, `FootprintFloor`, `HeapFlattening`, `HeapHeight`, `TopMeters`, `Room`, `Generation`, `BiteDepth`, `DeepestBite` |
-| `HairDrapeVisual` | `Golden.Presentation` | `SheetMesh`, `Room`, `DeepestBite`, internal `ConfigureSheet` |
+| `HairDrapeVisual` | `Golden.Presentation` | `SheetMesh`, `Room`, `DeepestBite`, internal `ConfigureSheet`, `StrandRoots`, `ShownVersion`, `Generation` |
 | `HairVisualConfig` | `Golden.Presentation` | `ShellMaterial`, `ChunkMaterial`, `StrandCompute`, `StrandMaterial`, `StrandLength`, `PluckGrip` |
 | `DrapeFur` | `Golden.Presentation` | `BuildSheet`; `Density` 60, `ClumpSize` 0.13 |
 
 ## 5. Configuration
 
-`HairVisuals.asset` names `HairShell.mat` (`Golden/HairShell`: root `#7A4C1E`, tip `#F4C67C`, height 0.07, 240 strands to the unit, droop 0.045, curl 0.6), `HairChunk.mat` (the heap's fur, instancing off), `HairStrands.compute` and `HairStrand.mat` (`Golden/HairStrand`: root `#7A4C1E`, tip `#F4C67C`, shade `#9A5A26`, sheen `#FFE7B8`, width 2.2 mm), a strand length of 0.3 m and a pluck grip of 0.25.
+`HairVisuals.asset` names `HairShell.mat` (`Golden/HairShell`: root `#7A4C1E`, tip `#F4C67C`, height 0.07, 240 strands to the unit, droop 0.045, curl 0.6), `HairChunk.mat` (the heap's fur, instancing off), `HairStrands.compute` and `HairStrand.mat` (`Golden/HairStrand`: root `#7E4D1D`, tip `#E2A653`, shade `#9A5A26`, sheen `#FFE7B8`, width 2.2 mm), a strand length of 0.3 m and a pluck grip of 0.25.
 
 ## 6. Tests
 
@@ -87,7 +89,7 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 |---|---|---|
 | Functional (PlayMode) | `HairVisualTests` | A full pile shows its model, covers its zone, holds no renderer and draws through the field with `Golden/HairShell` and `Golden/HairStrand`; half its hair shrinks its footprint by rule 3.4.4 and swaps its model; the heap falls as hair goes, never rising and never dropping more than 0.08 in a step; hair taken toward a pull bites the pile and sheds strands or chunks; strands in a bite are plucked while the rest hold; the north room's hair shows once a door into it opens; 209 piles draw in no more than 4 draws over 9; a cleared pile is not drawn |
 | Functional (PlayMode) | `DrapeTests` | Tufts leave from the side the tool pulls |
-| Functional (PlayMode) | `HouseHairTests` | The drift's heap stands at least 3 m tall |
+| Functional (PlayMode) | `HouseHairTests` | The drift's heap stands at least 3 m tall; the Great Room's drapes grow strands and draw no cards |
 
 ## 7. Legs
 
@@ -102,7 +104,7 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 ### HFX-2: Strand hair, heaps and room reveal
 
 1. Requires: `HFX-1`.
-2. Build: rules 3.1.3, 3.1.4, 3.2, 3.3 and 3.4.5; the pile models' cards are no longer drawn.
+2. Build: rules 3.1.3, 3.1.4, 3.2, 3.3, 3.4.5, 3.6.2 and 3.6.3; the pile models' cards are no longer drawn.
 3. Tests: section 6.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: from the south room the north room's piles are not drawn until a north door opens; near piles are heaps of strands with a hairy outline; the shop vacuum plucks strands out of the bite in clumps that swirl into its mouth, with no flash on the tool.
@@ -111,3 +113,4 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 
 1. 2027-01-01, HFX-1: measured in the Editor, 909 piles with 534 in view draw in 15 indirect draws at 384 fps, against 428 fps for the 9 playground piles; 595 piles behind a wall draw nothing after the sight checks. The first shells stood straight out and read as sea urchins, so strands are combed by gravity with a swirl; the first envelope followed each ball and read as yarn balls, so the balls are inflated before fusing. Draws queued in `LateUpdate` never reach a manual `Camera.Render`, so the field draws from each camera's begin callback. A drape's tufts eased after the pull had ended, so it remembers the last pull; pulls added after a reader's `Update` count for one more frame.
 2. 2027-01-01, HFX-2: the owner found the fur still ball shaped, the vacuum flashing and hair appearing from nothing. The flash was the suction light 8 cm from the tool and hands; the pile also jumped shape at each model swap. The pop-in was the line-of-sight culling, whose rays hit furniture and the piles' own surroundings. Piles are now continuous heaps with simulated strands near the player, and hair draws by room. Measured in the Editor with 909 piles: 888 fps seen from above (384 before), 365 fps at ground level with 85,000 strands simulated. The strand ribbons first came out meters wide in captures: rendering to a texture flips the projection's Y, so its scale must be taken as a magnitude.
+3. 2027-01-01, HFX-2: on the owner's request the Great Room's drapes took strands too; their leafy cards had been the room's most visible fur. Eight strands from one root read as spiders, so each tuft's strands spread over its share of the cloth and lie along it.

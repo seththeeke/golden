@@ -99,6 +99,79 @@ namespace Golden.Presentation.Hair
 
         internal HairVisualConfig? Config => config;
 
+        /// <summary>Changes whenever the tufts shown change, so the strands' roots are sent again.</summary>
+        internal int ShownVersion { get; private set; }
+
+        /// <summary>Counts the drape's refills: its strands grow back in place when it changes.</summary>
+        internal uint Generation { get; private set; } = 1u;
+
+        private Vector3[]? _rootNormals;
+
+        /// <summary>Each tuft's root and the cloth's normal there, the normal's w 1 while the tuft shows, for the strands (docs/specs/28-hair-at-scale.md rule 3.6.2): two float4 per tuft in tuft order.</summary>
+        internal Vector4[] StrandRoots(int count)
+        {
+            var data = new Vector4[count * 2];
+            if (_roots == null || _slots == null)
+            {
+                return data;
+            }
+
+            _rootNormals ??= RootNormals();
+            var shown = new bool[tuftCount];
+            for (var i = 0; i < _shown && i < _slots.Length; i++)
+            {
+                shown[_slots[i]] = true;
+            }
+
+            for (var t = 0; t < count && t < _roots.Length; t++)
+            {
+                var n = _rootNormals[t];
+                data[t * 2] = _roots[t];
+                data[(t * 2) + 1] = new Vector4(n.x, n.y, n.z, shown[t] ? 1f : 0f);
+            }
+
+            return data;
+        }
+
+        /// <summary>The cloth's normal under each tuft's root: that of the nearest sheet vertex.</summary>
+        private Vector3[] RootNormals()
+        {
+            var normals = new Vector3[_roots!.Length];
+            var sheet = sheetMesh;
+            if (sheet == null || !sheet.isReadable)
+            {
+                for (var t = 0; t < normals.Length; t++)
+                {
+                    normals[t] = Vector3.up;
+                }
+
+                return normals;
+            }
+
+            var vertices = sheet.vertices;
+            var sheetNormals = sheet.normals;
+            // A sample of the sheet's vertices is close enough, and keeps this to a few million steps.
+            var stride = Mathf.Max(1, vertices.Length / 1500);
+            for (var t = 0; t < normals.Length; t++)
+            {
+                var best = float.MaxValue;
+                var normal = Vector3.up;
+                for (var v = 0; v < vertices.Length; v += stride)
+                {
+                    var d = (vertices[v] - _roots[t]).sqrMagnitude;
+                    if (d < best)
+                    {
+                        best = d;
+                        normal = sheetNormals[v];
+                    }
+                }
+
+                normals[t] = normal;
+            }
+
+            return normals;
+        }
+
         /// <summary>The id of the room the drape lies in.</summary>
         public string Room { get; private set; } = "";
 
@@ -207,6 +280,8 @@ namespace Golden.Presentation.Hair
 
             var visible = enabled && _displayed >= HairEase.HiddenBelow;
             _renderer.enabled = visible;
+            // Where the GPU simulates strands, they and the cloth's shell fur are the drape's hair; the cards draw only without them.
+            _renderer.forceRenderingOff = HairField.TryFor(gameObject, out var owner) && owner.SimulatesStrands;
             var shown = visible ? Mathf.Min(tuftCount, Mathf.CeilToInt(tuftCount * _displayed)) : 0;
             if (shown == _shown)
             {
@@ -215,6 +290,7 @@ namespace Golden.Presentation.Hair
 
             if (shown > _shown && _shown >= 0)
             {
+                Generation++;
                 for (var i = 0; i < _bites.Length; i++)
                 {
                     _bites[i] = Vector4.zero;
@@ -228,6 +304,7 @@ namespace Golden.Presentation.Hair
             }
 
             _shown = shown;
+            ShownVersion++;
             var bounds = _mesh.bounds;
             _mesh.SetSubMesh(0, new SubMeshDescriptor(0, shown * DrapeFur.IndicesPerTuft), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
             _mesh.bounds = bounds;
@@ -288,7 +365,7 @@ namespace Golden.Presentation.Hair
                 }
 
                 Bite(roots[slots[last]]);
-                if (n < 6 && config != null)
+                if (n < 6 && config != null && !field.HoldsStrands(this))
                 {
                     field.EmitAt(roots[slots[last]], 0.06f, 1, config, pulled ? pull : (HairField.Pull?)null);
                 }

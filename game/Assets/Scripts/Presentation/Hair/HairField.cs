@@ -66,6 +66,9 @@ namespace Golden.Presentation.Hair
         /// <summary>True when the GPU simulates strands here.</summary>
         public bool SimulatesStrands => _strands != null;
 
+        /// <summary>True while <paramref name="owner"/>, a pile or a drape, holds simulated strands.</summary>
+        internal bool HoldsStrands(Component owner) => _strands != null && _strands.Holds(owner);
+
         /// <summary>Reads the strands back and counts them: held, flying free, gone. Slow; for tests.</summary>
         public (int Attached, int Free, int Gone) StrandCounts() => _strands?.Count() ?? (0, 0, 0);
 
@@ -193,20 +196,20 @@ namespace Golden.Presentation.Hair
 
         private void StepStrands()
         {
-            if (!_strandsTried && _piles.Count > 0 && _piles[0].Config != null)
+            var config = _piles.Count > 0 ? _piles[0].Config : _sheets.Count > 0 ? _sheets[0].Config : null;
+            if (!_strandsTried && config != null)
             {
                 _strandsTried = true;
-                _strands = HairStrandPool.Create(_piles[0].Config);
+                _strands = HairStrandPool.Create(config);
             }
 
             var camera = Camera.main;
-            if (_strands == null || camera == null)
+            if (_strands == null || camera == null || config == null)
             {
                 return;
             }
 
-            var config = _piles[0].Config!;
-            _strands.Step(_piles, camera.transform.position, pile => IsRevealed(pile.Room), Pulls.Count > 0 ? Pulls : LastPulls, Time.deltaTime, config.StrandLength, config.PluckGrip);
+            _strands.Step(_piles, _sheets, camera.transform.position, IsRevealed, Pulls.Count > 0 ? Pulls : LastPulls, Time.deltaTime, config.StrandLength, config.PluckGrip);
         }
 
         private void OnEnable() => RenderPipelineManager.beginCameraRendering += OnBeginCamera;

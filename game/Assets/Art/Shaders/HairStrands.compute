@@ -30,7 +30,11 @@ struct PileSim
     float4 bites[4];
     float4 depths;
     float4 info;   // x: floor height in meters, y: footprint radius in meters, z: generation, w: 1 while the pile shows
+    float4 roots;  // x: 1 for a drape rooted in _Roots, y: its first root, z: its root count, w: strand length scale
 };
+
+// A drape's tufts: their roots in world space, then the cloth's normal with w 1 while the tuft shows.
+StructuredBuffer<float4> _Roots;
 
 RWStructuredBuffer<Strand> _Strands;
 RWStructuredBuffer<float4> _Positions;
@@ -68,25 +72,50 @@ void RestShape(uint index, PileSim pile, out float3 rest[STRAND_POINTS], out flo
     float cr = sqrt(Rand(clump, 1u)) * 0.9;
     float sa = Rand(own, 0u) * 6.2832;
     float sr = sqrt(Rand(own, 1u)) * 0.09;
-    float2 uv = float2(cos(ca), sin(ca)) * cr + float2(cos(sa), sin(sa)) * sr;
-    float h = HeapHeight(uv, pile.heap, pile.bites, pile.depths);
-    eatenAtRoot = HeapEaten(uv, pile.bites, pile.depths);
-    onHeap = h > 0.02;
-    // Clumps let go together, a little apart from each other.
-    grip = _PluckGrip + (1.0 - _PluckGrip) * (Rand(clump, 2u) * 0.8 + Rand(own, 2u) * 0.2);
+    float3 root;
+    float3 n;
+    float3 b1;
+    float3 b2;
+    if (pile.roots.x > 0.5)
+    {
+        // A drape: the strand grows from one of its tufts, and is plucked once that tuft is taken.
+        uint count = max((uint)pile.roots.z, 1u);
+        uint tuft = own % count;
+        clump = HeapHash(tuft + pileSeed * 31u + 977u);
+        float4 at = _Roots[((uint)pile.roots.y + tuft) * 2u];
+        float4 normalShown = _Roots[((uint)pile.roots.y + tuft) * 2u + 1u];
+        n = StrandNormalize(normalShown.xyz, float3(0, 1, 0));
+        b1 = StrandNormalize(cross(n, abs(n.y) < 0.95 ? float3(0, 1, 0) : float3(1, 0, 0)), float3(1, 0, 0));
+        b2 = cross(n, b1);
+        // Spread over the tuft's share of the cloth, so a drape is a coat rather than a scatter of bunches.
+        root = at.xyz + (b1 * cos(sa) + b2 * sin(sa)) * (sqrt(Rand(own, 1u)) * 0.11) + n * 0.004;
+        eatenAtRoot = 1.0 - normalShown.w;
+        grip = 0.5;
+        onHeap = (uint)pile.roots.z > 0u;
+    }
+    else
+    {
+        float2 uv = float2(cos(ca), sin(ca)) * cr + float2(cos(sa), sin(sa)) * sr;
+        float h = HeapHeight(uv, pile.heap, pile.bites, pile.depths);
+        eatenAtRoot = HeapEaten(uv, pile.bites, pile.depths);
+        onHeap = h > 0.02;
+        // Clumps let go together, a little apart from each other.
+        grip = _PluckGrip + (1.0 - _PluckGrip) * (Rand(clump, 2u) * 0.8 + Rand(own, 2u) * 0.2);
+        float3 normalOS = HeapNormal(uv, pile.heap, pile.bites, pile.depths);
+        float3 rootOS = float3(uv.x, h - Rand(own, 3u) * 0.03, uv.y);
+        root = mul(pile.modelToWorld, float4(rootOS, 1)).xyz;
+        n = StrandNormalize(mul((float3x3)pile.modelToWorld, normalOS), float3(0, 1, 0));
+        b1 = StrandNormalize(cross(n, abs(n.y) < 0.95 ? float3(0, 1, 0) : float3(1, 0, 0)), float3(1, 0, 0));
+        b2 = cross(n, b1);
+    }
 
-    float3 normalOS = HeapNormal(uv, pile.heap, pile.bites, pile.depths);
-    float3 rootOS = float3(uv.x, h - Rand(own, 3u) * 0.03, uv.y);
-    float3 root = mul(pile.modelToWorld, float4(rootOS, 1)).xyz;
-    float3 n = StrandNormalize(mul((float3x3)pile.modelToWorld, normalOS), float3(0, 1, 0));
-    float3 b1 = StrandNormalize(cross(n, abs(n.y) < 0.95 ? float3(0, 1, 0) : float3(1, 0, 0)), float3(1, 0, 0));
-    float3 b2 = cross(n, b1);
     float angle = Rand(clump, 3u) * 6.2832 + (Rand(own, 4u) - 0.5) * 0.9;
     float3 along = b1 * cos(angle) + b2 * sin(angle);
-    float lift = 0.15 + 0.45 * Rand(own, 5u);
+    // Drape strands lie along the cloth; pile strands stand off the heap.
+    float lift = (0.15 + 0.45 * Rand(own, 5u)) * (pile.roots.x > 0.5 ? 0.3 : 1.0);
     float3 dir = normalize(along + n * lift);
     float curl = (Rand(own, 6u) - 0.5) * (Rand(clump, 4u) < 0.3 ? 1.8 : 0.9);
-    float seg = _StrandLength * (0.55 + 0.9 * Rand(own, 7u)) / (STRAND_POINTS - 1);
+    float seg = _StrandLength * pile.roots.w * (0.55 + 0.9 * Rand(own, 7u)) / (STRAND_POINTS - 1);
 
     rest[0] = root;
     [unroll] for (int k = 1; k < STRAND_POINTS; k++)

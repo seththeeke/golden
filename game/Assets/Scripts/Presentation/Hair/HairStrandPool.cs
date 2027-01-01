@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>The simulated strands of the piles near the player (docs/specs/28-hair-at-scale.md rule 3.3): one GPU pool of <see cref="MaxStrands"/> strands, handed out in slabs to the nearest shown piles, simulated by HairStrands.compute and drawn in one procedural draw. Its cost is fixed however many piles the world holds.</summary>
+    /// <summary>The simulated strands of the piles and drapes near the player (docs/specs/28-hair-at-scale.md rule 3.3): one GPU pool of <see cref="MaxStrands"/> strands, handed out in slabs to the nearest shown piles, simulated by HairStrands.compute and drawn in one procedural draw. Its cost is fixed however many piles the world holds.</summary>
     internal sealed class HairStrandPool
     {
         public const int StrandPoints = 8;
@@ -18,6 +18,10 @@ namespace Golden.Presentation.Hair
         private const float LingerSeconds = 3f;
         private const uint NoPile = 0xffffffffu;
         private const int MaxPulls = 4;
+        public const int MaxRoots = 32768;
+        public const int StrandsPerTuft = 16;
+        public const int MaxStrandsPerDrape = 16384;
+        private const float DrapeStrandLength = 0.6f;
 
         private static readonly int StrandsId = Shader.PropertyToID("_Strands");
         private static readonly int PositionsId = Shader.PropertyToID("_Positions");
@@ -32,6 +36,7 @@ namespace Golden.Presentation.Hair
         private static readonly int StrandLengthId = Shader.PropertyToID("_StrandLength");
         private static readonly int PluckGripId = Shader.PropertyToID("_PluckGrip");
         private static readonly int StrandOffsetId = Shader.PropertyToID("_StrandOffset");
+        private static readonly int RootsId = Shader.PropertyToID("_Roots");
 
         private readonly ComputeShader _compute;
         private readonly Material _material;
@@ -40,13 +45,16 @@ namespace Golden.Presentation.Hair
         private readonly GraphicsBuffer _positions;
         private readonly GraphicsBuffer _previous;
         private readonly GraphicsBuffer _piles;
+        private readonly GraphicsBuffer _roots;
+        private readonly Dictionary<HairDrapeVisual, (int Offset, int Count, int Version)> _rootRanges = new Dictionary<HairDrapeVisual, (int, int, int)>();
+        private int _rootCursor;
         private readonly bool[] _slabUsed = new bool[MaxStrands / SlabStrands];
         private readonly bool[] _slotUsed = new bool[MaxPiles];
         private readonly PileSim[] _pileData = new PileSim[MaxPiles];
         private readonly Strand[] _header = new Strand[SlabStrands];
-        private readonly Dictionary<HairPileVisual, Allocation> _allocations = new Dictionary<HairPileVisual, Allocation>();
-        private readonly List<HairPileVisual> _candidates = new List<HairPileVisual>();
-        private readonly List<HairPileVisual> _release = new List<HairPileVisual>();
+        private readonly Dictionary<Component, Allocation> _allocations = new Dictionary<Component, Allocation>();
+        private readonly List<Component> _candidates = new List<Component>();
+        private readonly List<Component> _release = new List<Component>();
         private readonly Vector4[] _pulls = new Vector4[MaxPulls];
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private int _drawStrands;
@@ -60,6 +68,8 @@ namespace Golden.Presentation.Hair
             _positions = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxStrands * StrandPoints, 16);
             _previous = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxStrands * StrandPoints, 16);
             _piles = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxPiles, Marshal.SizeOf<PileSim>());
+            _roots = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxRoots, 32);
+            _roots.SetData(new Vector4[MaxRoots * 2]);
             var empty = new Strand[MaxStrands];
             for (var i = 0; i < empty.Length; i++)
             {
@@ -90,60 +100,69 @@ namespace Golden.Presentation.Hair
         }
 
         /// <summary>True while <paramref name="pile"/> holds strands.</summary>
-        public bool Holds(HairPileVisual pile) => _allocations.ContainsKey(pile);
+        public bool Holds(Component owner) => _allocations.ContainsKey(owner);
 
-        /// <summary>Hands strands to the nearest shown piles within <see cref="StrandMeters"/> that <paramref name="revealed"/> passes, takes them back from the rest, then simulates one step.</summary>
-        public void Step(IReadOnlyList<HairPileVisual> piles, Vector3 eye, System.Func<HairPileVisual, bool> revealed, IReadOnlyList<HairField.Pull> pulls, float deltaTime, float strandLength, float pluckGrip)
+        /// <summary>Hands strands to the nearest shown piles and drapes within <see cref="StrandMeters"/> that <paramref name="revealed"/> passes, takes them back from the rest, then simulates one step.</summary>
+        public void Step(IReadOnlyList<HairPileVisual> piles, IReadOnlyList<HairDrapeVisual> drapes, Vector3 eye, System.Func<string, bool> revealed, IReadOnlyList<HairField.Pull> pulls, float deltaTime, float strandLength, float pluckGrip)
         {
             _candidates.Clear();
             foreach (var pile in piles)
             {
-                if (pile.Visible && revealed(pile) && Vector3.Distance(eye, pile.transform.position) - pile.FootprintRadius < StrandMeters)
+                if (pile.Visible && revealed(pile.Room) && Vector3.Distance(eye, pile.transform.position) - pile.FootprintRadius < StrandMeters)
                 {
                     _candidates.Add(pile);
                 }
             }
 
-            _candidates.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
+            foreach (var drape in drapes)
+            {
+                if (drape.IsShown && drape.SheetMesh != null && drape.TuftCount > 0 && revealed(drape.Room) && Mathf.Sqrt(drape.SheetMesh.bounds.SqrDistance(eye)) < StrandMeters)
+                {
+                    _candidates.Add(drape);
+                }
+            }
+
+            _candidates.Sort((a, b) => (Center(a) - eye).sqrMagnitude.CompareTo((Center(b) - eye).sqrMagnitude));
             _release.Clear();
             foreach (var pair in _allocations)
             {
-                var pile = pair.Key;
+                var owner = pair.Key;
                 var allocation = pair.Value;
-                if (pile == null)
+                if (owner == null)
                 {
-                    _release.Add(pile!);
+                    _release.Add(owner!);
                     continue;
                 }
 
-                if (_candidates.Contains(pile))
+                if (_candidates.Contains(owner))
                 {
                     allocation.LingerUntil = -1f;
                     continue;
                 }
 
-                // A pile that just went keeps its strands a moment, so the last of them fly off.
-                if (!pile.Visible && allocation.LingerUntil < 0f)
+                // An owner whose hair just went keeps its strands a moment, so the last of them fly off.
+                var shown = Shown(owner);
+                if (!shown && allocation.LingerUntil < 0f)
                 {
                     allocation.LingerUntil = Time.time + LingerSeconds;
                 }
 
-                if (pile.Visible || Time.time > allocation.LingerUntil)
+                if (shown || Time.time > allocation.LingerUntil)
                 {
-                    _release.Add(pile);
+                    _release.Add(owner);
                 }
             }
 
-            foreach (var pile in _release)
+            foreach (var owner in _release)
             {
-                Release(pile);
+                Release(owner);
             }
 
-            foreach (var pile in _candidates)
+            foreach (var owner in _candidates)
             {
-                if (!_allocations.ContainsKey(pile))
+                if (!_allocations.ContainsKey(owner))
                 {
-                    TryAllocate(pile);
+                    TryAllocate(owner);
                 }
             }
 
@@ -161,7 +180,7 @@ namespace Golden.Presentation.Hair
             foreach (var pair in _allocations)
             {
                 AllocatedStrands += pair.Value.Slabs.Count * SlabStrands;
-                _pileData[pair.Value.Slot] = PileSim.From(pair.Key);
+                _pileData[pair.Value.Slot] = pair.Key is HairPileVisual pile ? PileSim.From(pile) : DrapeSim((HairDrapeVisual)pair.Key);
             }
 
             if (_drawStrands == 0)
@@ -188,6 +207,7 @@ namespace Golden.Presentation.Hair
             _compute.SetBuffer(_kernel, PositionsId, _positions);
             _compute.SetBuffer(_kernel, PreviousId, _previous);
             _compute.SetBuffer(_kernel, PilesId, _piles);
+            _compute.SetBuffer(_kernel, RootsId, _roots);
             _compute.SetVectorArray(PullsId, _pulls);
             _compute.SetVector(PullReachId, reach);
             _compute.SetInt(PullCountId, count);
@@ -264,16 +284,54 @@ namespace Golden.Presentation.Hair
             _positions.Release();
             _previous.Release();
             _piles.Release();
+            _roots.Release();
         }
 
-        private static int StrandsFor(HairPileVisual pile)
+        private static Vector3 Center(Component owner) => owner is HairDrapeVisual drape && drape.SheetMesh != null ? drape.SheetMesh.bounds.center : owner.transform.position;
+
+        private static bool Shown(Component owner) => owner is HairPileVisual pile ? pile.Visible : ((HairDrapeVisual)owner).IsShown;
+
+        /// <summary>A drape as the simulation reads it: its tufts' roots, world space, and which still show.</summary>
+        private PileSim DrapeSim(HairDrapeVisual drape)
         {
+            if (!_rootRanges.TryGetValue(drape, out var range))
+            {
+                var count = Mathf.Min(drape.TuftCount, MaxRoots - _rootCursor);
+                range = (_rootCursor, count, -1);
+                _rootCursor += count;
+            }
+
+            if (range.Version != drape.ShownVersion && range.Count > 0)
+            {
+                _roots.SetData(drape.StrandRoots(range.Count), 0, range.Offset * 2, range.Count * 2);
+                range.Version = drape.ShownVersion;
+            }
+
+            _rootRanges[drape] = range;
+            var bounds = drape.SheetMesh!.bounds;
+            return new PileSim
+            {
+                ModelToWorld = Matrix4x4.identity,
+                Info = new Vector4(bounds.min.y - 0.1f, bounds.extents.magnitude, drape.Generation, drape.IsShown ? 1f : 0f),
+                Roots = new Vector4(1f, range.Offset, range.Count, DrapeStrandLength),
+            };
+        }
+
+        private static int StrandsFor(Component owner)
+        {
+            if (owner is HairDrapeVisual drape)
+            {
+                var strands = Mathf.Clamp(drape.TuftCount * StrandsPerTuft, SlabStrands * 2, MaxStrandsPerDrape);
+                return (strands + SlabStrands - 1) / SlabStrands;
+            }
+
+            var pile = (HairPileVisual)owner;
             var radius = pile.FootprintRadius;
             var wanted = Mathf.Clamp(Mathf.RoundToInt(Mathf.PI * radius * radius * StrandsPerSquareMeter), SlabStrands * 2, MaxStrandsPerPile);
             return (wanted + SlabStrands - 1) / SlabStrands;
         }
 
-        private void TryAllocate(HairPileVisual pile)
+        private void TryAllocate(Component pile)
         {
             var slot = System.Array.IndexOf(_slotUsed, false);
             if (slot < 0)
@@ -306,7 +364,7 @@ namespace Golden.Presentation.Hair
             _allocations[pile] = new Allocation(slot, slabs);
         }
 
-        private void Release(HairPileVisual pile)
+        private void Release(Component pile)
         {
             if (!_allocations.TryGetValue(pile, out var allocation))
             {
@@ -372,6 +430,7 @@ namespace Golden.Presentation.Hair
             public Vector4 Bite3;
             public Vector4 Depths;
             public Vector4 Info;
+            public Vector4 Roots;
 
             public static PileSim From(HairPileVisual pile)
             {
@@ -386,6 +445,7 @@ namespace Golden.Presentation.Hair
                     Bite3 = instance.Bite3,
                     Depths = instance.Depths,
                     Info = new Vector4(pile.transform.position.y, pile.FootprintRadius, pile.Generation, pile.Visible ? 1f : 0f),
+                    Roots = new Vector4(0f, 0f, 0f, 1f),
                 };
             }
         }

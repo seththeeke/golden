@@ -981,8 +981,8 @@ namespace Golden.Editor
             }
 
             material.shader = Shader.Find("Golden/HairStrand");
-            material.SetColor("_RootColor", Hex(0x7A4C1E));
-            material.SetColor("_TipColor", Hex(0xF4C67C));
+            material.SetColor("_RootColor", Hex(0x7E4D1D));
+            material.SetColor("_TipColor", Hex(0xE2A653));
             material.SetColor("_SheenColor", Hex(0xFFE7B8));
             material.SetColor("_ShadeColor", Hex(0x9A5A26));
             material.SetFloat("_Width", 0.0022f);
