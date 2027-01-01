@@ -15,6 +15,7 @@ art-source/
   housesurfaces/build.py      the house's tiling surface textures (docs/specs/26-house-art.md)
   housetrim/build.py          the white baseboard and crown molding profiles
   <model>/build.py            one folder per house model: furniture, fixtures, doors, pantry, wall art, garden
+  roomkits/build.py           one model per graybox piece type of a room kit (kits/<Kit>.json), with kitstyle.py and details.py
   goldenretriever/            every golden retriever model, kept apart (its own README)
   hands/build.py              writes hands/Hands.blend and game/Assets/Art/Models/Hands/Hands.fbx
   tweezers/build.py           writes tweezers/Tweezers.blend and game/Assets/Art/Models/Tweezers/Tweezers.fbx
@@ -35,7 +36,7 @@ Then, with the Unity Editor open, run Golden > Art > Configure Model Imports onc
 
 ## 3. Rules
 
-1. One folder per model. A model's script imports only `common/golden_blender.py`, so a change to one model never changes another.
+1. One folder per model. A model's script imports only `common/golden_blender.py`, so a change to one model never changes another. The room kits are the exception: `roomkits/` builds every model of a kit from its exported graybox (`docs/specs/26-house-art.md` section 4.12), `blender -b --factory-startup --python art-source/roomkits/build.py -- --kit <Kit>`.
 2. Geometry is written in Unity coordinates (meters, +Y up, +Z forward) and converted with `golden_blender.to_blender`.
 3. Object names and pivots are a contract with `Golden.Presentation` code and its PlayMode tests (`docs/specs/25-art-pipeline.md` section 4).
 4. The `.blend` files are generated and committed through Git LFS. Edit the script, not the `.blend`, so the model rebuilds the same way every time.

@@ -349,6 +349,181 @@ def concrete():
     save("Concrete_Normal", normal_from_height(0.5 * brush + 0.3 * mottle - 0.8 * joint, 3.0))
 
 
+# ----------------------------------------------------- whole-house surfaces
+
+def square_tiles(size, px, tile, grout_m):
+    """Per-pixel tile ids, the face mask (1 inside a tile) and the rounded-edge ramp of a square grid of `tile` pixels."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    fx, fy = xx % tile, yy % tile
+    edge = np.minimum(np.minimum(fx, tile - fx), np.minimum(fy, tile - fy))
+    grout = grout_m * px
+    face = np.clip((edge - grout) / 1.5, 0, 1)
+    ids = np.floor(xx / tile) * 7.0 + np.floor(yy / tile) * 13.0
+    tone = (np.sin(ids * 78.233) * 43758.5453) % 1.0
+    return face, tone, np.clip((edge - grout) / (0.004 * px), 0, 1)
+
+
+def floor_tile():
+    """Kitchen floor: warm greige porcelain 0.6 m tiles, faint stone clouding, light grout; 1.2 m square."""
+    size, meters = 1024, 1.2
+    px = size / meters
+    rng = np.random.default_rng(41)
+    face, tone, ramp = square_tiles(size, px, 0.6 * px, 0.0025)
+    cloud = fractal(size, size, 6, 6, 5, rng)
+    albedo = hex_rgb(0xCFC6B8)[None, None, :] * (0.95 + 0.06 * tone[..., None] + 0.08 * (cloud[..., None] - 0.5))
+    albedo = albedo * face[..., None] + hex_rgb(0xA79F94) * (1 - face[..., None])
+    save("FloorTile_Albedo", albedo)
+    save("FloorTile_Normal", normal_from_height(0.25 * (1 - face) + face * (0.8 + 0.2 * np.sqrt(ramp)) + 0.02 * cloud, 5.0))
+
+
+def bath_tile():
+    """Bath floors: white marble-look 0.3 m tiles with soft grey veins, grey grout; 1.2 m square."""
+    size, meters = 1024, 1.2
+    px = size / meters
+    rng = np.random.default_rng(43)
+    face, tone, ramp = square_tiles(size, px, 0.3 * px, 0.002)
+    warp = fractal(size, size, 4, 4, 4, rng)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    vein = np.abs(np.sin((xx + yy * 0.6) / size * 2 * math.pi * 3 + warp * 9.0 + tone * 6.0))
+    vein = np.clip(1 - vein / 0.05, 0, 1) * 0.5 + np.clip(1 - vein / 0.015, 0, 1) * 0.5
+    albedo = hex_rgb(0xF1EFEB)[None, None, :] * (0.97 + 0.03 * tone[..., None]) * (1 - 0.22 * vein[..., None])
+    albedo = albedo * face[..., None] + hex_rgb(0xB8B6B2) * (1 - face[..., None])
+    save("BathTile_Albedo", albedo)
+    save("BathTile_Normal", normal_from_height(0.25 * (1 - face) + face * (0.8 + 0.2 * np.sqrt(ramp)), 5.0))
+
+
+def bedroom_carpet():
+    """Bedroom wall-to-wall carpet: soft oatmeal plush with a fine loop texture; 1 m square."""
+    size = 1024
+    rng = np.random.default_rng(47)
+    loops = fractal(size, size, 384, 384, 1, rng)
+    tufts = fractal(size, size, 96, 96, 2, rng)
+    shade = fractal(size, size, 6, 6, 3, rng)
+    height = 0.6 * loops + 0.4 * tufts
+    albedo = hex_rgb(0xCDBFAA)[None, None, :] * (0.86 + 0.2 * height[..., None] + 0.05 * (shade[..., None] - 0.5))
+    save("BedroomCarpet_Albedo", albedo)
+    save("BedroomCarpet_Normal", normal_from_height(height, 2.5))
+
+
+def pool_deck():
+    """Pool room floor: smooth pale cement, trowel swirls, saw-cut joints every 1.5 m; 3 m square."""
+    size, meters = 1024, 3.0
+    px = size / meters
+    rng = np.random.default_rng(53)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    mottle = fractal(size, size, 6, 6, 5, rng)
+    swirl = fractal(size, size, 24, 24, 3, rng)
+    joint = np.maximum(soft_lines(yy, 1.5 * px, 1.6), soft_lines(xx, 1.5 * px, 1.6))
+    albedo = hex_rgb(0xC9C5BC)[None, None, :] * (0.93 + 0.1 * (mottle[..., None] - 0.5) + 0.05 * (swirl[..., None] - 0.5))
+    albedo *= (1 - 0.4 * joint[..., None])
+    save("PoolDeck_Albedo", albedo)
+    save("PoolDeck_Normal", normal_from_height(0.3 * swirl + 0.2 * mottle - 0.9 * joint, 2.0))
+
+
+def gravel():
+    """Garden paths: pea gravel of mixed warm greys and tans, stones 8 to 18 mm; 1 m square."""
+    size = 1024
+    px = size / 1.0
+    rng = np.random.default_rng(59)
+    height = np.zeros((size, size), dtype=np.float32)
+    albedo = np.broadcast_to(hex_rgb(0x6E655A), (size, size, 3)).copy()
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    palette = [0xBDB3A4, 0xA89C8B, 0xD2CABD, 0x8F8578, 0xC4AE8E, 0x9A9690]
+    for _ in range(9000):
+        cx, cy = rng.uniform(0, size), rng.uniform(0, size)
+        r = rng.uniform(0.004, 0.009) * px
+        sx, sy = rng.uniform(0.75, 1.25), rng.uniform(0.75, 1.25)
+        x0, x1 = int(cx - r * 1.4), int(cx + r * 1.4) + 1
+        y0, y1 = int(cy - r * 1.4), int(cy + r * 1.4) + 1
+        ys = np.arange(y0, y1) % size
+        xs = np.arange(x0, x1) % size
+        dy = (np.arange(y0, y1)[:, None] - cy) / (r * sy)
+        dx = (np.arange(x0, x1)[None, :] - cx) / (r * sx)
+        dome = np.clip(1 - dx * dx - dy * dy, 0, 1)
+        h = np.sqrt(dome) * r / px * 60
+        block = height[np.ix_(ys, xs)]
+        top = h > block
+        block[top] = h[top]
+        height[np.ix_(ys, xs)] = block
+        color = hex_rgb(palette[rng.integers(len(palette))]) * rng.uniform(0.88, 1.08)
+        a = albedo[np.ix_(ys, xs)]
+        lit = (0.75 + 0.25 * np.sqrt(dome))[..., None]
+        a[top] = (color[None, :] * lit)[top]
+        albedo[np.ix_(ys, xs)] = a
+    save("Gravel_Albedo", albedo)
+    save("Gravel_Normal", normal_from_height(height, 4.0))
+
+
+# -------------------------------------------- furniture detail (tinted in Unity)
+
+def wood_grain():
+    """Furniture wood: long flowing grain along v, light enough to take the material color as a tint; 1 m square."""
+    size = 1024
+    rng = np.random.default_rng(61)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    warp = fractal(size, size, 3, 24, 4, rng)
+    rings = np.sin((xx * 38.0 + warp * 4.0) * 2 * math.pi)
+    fine = fractal(size, size, 2, 300, 2, rng)
+    boards = (np.sin(np.floor(xx * 7.0) * 12.9898) * 43758.5453) % 1.0
+    tone = 0.84 + 0.07 * rings + 0.07 * (fine - 0.5) + 0.06 * (boards - 0.5)
+    albedo = np.stack([tone, tone * 0.97, tone * 0.93], axis=-1)
+    save("WoodGrain_Albedo", albedo)
+    save("WoodGrain_Normal", normal_from_height(0.5 * fine + 0.2 * rings, 1.5))
+
+
+def fabric_weave():
+    """Upholstery: a soft basket weave with slub threads, near white for tinting; 0.25 m square."""
+    size = 512
+    rng = np.random.default_rng(67)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    period = size / 64.0
+    wu = 0.5 + 0.5 * np.sin(xx / period * 2 * math.pi)
+    wv = 0.5 + 0.5 * np.sin(yy / period * 2 * math.pi)
+    over = ((np.floor(xx / period) + np.floor(yy / period)) % 2).astype(np.float32)
+    weave = over * wu + (1 - over) * wv
+    slub = fractal(size, size, 4, 64, 2, rng)
+    tone = 0.86 + 0.1 * weave + 0.06 * (slub - 0.5)
+    save("FabricWeave_Albedo", np.stack([tone] * 3, axis=-1))
+    save("FabricWeave_Normal", normal_from_height(weave, 1.8))
+
+
+def leather():
+    """Leather: fine pebbled grain with soft creases; 0.5 m square."""
+    size = 512
+    rng = np.random.default_rng(71)
+    pebble = fractal(size, size, 96, 96, 2, rng)
+    crease = fractal(size, size, 6, 6, 3, rng)
+    height = 0.7 * pebble + 0.3 * crease
+    tone = 0.88 + 0.12 * (height - 0.5) + 0.06 * (crease - 0.5)
+    save("Leather_Albedo", np.stack([tone] * 3, axis=-1))
+    save("Leather_Normal", normal_from_height(height, 2.0))
+
+
+def marble():
+    """Counters and vanity tops: white quartz-marble with soft grey veining; 1.5 m square."""
+    size = 1024
+    rng = np.random.default_rng(73)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    warp = fractal(size, size, 3, 3, 5, rng)
+    speck = fractal(size, size, 200, 200, 1, rng)
+    vein = np.abs(np.sin((xx * 1.0 + yy * 0.7) * 2 * math.pi * 2 + warp * 10.0))
+    vein = np.clip(1 - vein / 0.06, 0, 1) * 0.6 + np.clip(1 - vein / 0.012, 0, 1) * 0.4
+    tone = (0.95 + 0.03 * (speck - 0.5)) * (1 - 0.25 * vein)
+    albedo = np.stack([tone, tone * 0.995, tone * 0.985], axis=-1)
+    save("Marble_Albedo", albedo)
+    save("Marble_Normal", normal_from_height(0.1 * speck, 1.0))
+
+
+def brushed_metal():
+    """Steel and appliances: fine brushing along u, almost no color change; 0.5 m square."""
+    size = 512
+    rng = np.random.default_rng(79)
+    brush = fractal(size, size, 256, 2, 2, rng)
+    tone = 0.92 + 0.08 * (brush - 0.5)
+    save("BrushedMetal_Albedo", np.stack([tone] * 3, axis=-1))
+    save("BrushedMetal_Normal", normal_from_height(brush, 0.8))
+
+
 TEXTURES = {
     "Concrete": concrete,
     "OakFloor": oak_floor,
@@ -361,6 +536,16 @@ TEXTURES = {
     "Lawn": lawn,
     "GrassCard": grass_card,
     "LeafCard": leaf_card,
+    "FloorTile": floor_tile,
+    "BathTile": bath_tile,
+    "BedroomCarpet": bedroom_carpet,
+    "PoolDeck": pool_deck,
+    "Gravel": gravel,
+    "WoodGrain": wood_grain,
+    "FabricWeave": fabric_weave,
+    "Leather": leather,
+    "Marble": marble,
+    "BrushedMetal": brushed_metal,
 }
 
 

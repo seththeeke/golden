@@ -104,20 +104,100 @@ namespace Golden.Runtime.Tests.House
             Assert.Greater(dog.size.y, 0.85f, "the dog's collider did not grow with it");
         }
 
+        /// <summary>The scene paths every renderer of which a skin draws over (docs/specs/26-house-art.md section 4.12); a room joins in the leg that models it.</summary>
+        private static readonly string[] Modeled = { "/Doors", "/House/GreatRoom", "/House/Entry", "/House/Kitchen", "/KitchenFurniture", "/Lighting/Kitchen", "/House/MasterBedroom", "/House/MasterBath", "/House/MasterCloset", "/MasterFurniture", "/MasterBathFurniture", "/MasterClosetFurniture", "/Lighting/MasterBedroom", "/Lighting/MasterBath", "/Lighting/MasterCloset", "/House/KidBoy", "/House/KidGirl", "/House/KidsBath", "/KidBoyFurniture", "/KidGirlFurniture", "/KidsBathFurniture", "/Lighting/KidBoy", "/Lighting/KidGirl", "/Lighting/KidsBath", "/House/HallWest", "/House/HallPool", "/House/HallEast", "/House/HallKids", "/House/HallNorth", "/HallFurniture", "/Lighting/HallWest", "/Lighting/HallPool", "/Lighting/HallEast", "/Lighting/HallKids", "/Lighting/HallNorth", "/House/GameRoom", "/GameRoomFurniture", "/Lighting/GameRoom", "/House/Gym", "/GymFurniture", "/Lighting/Gym", "/House/Garage", "/GarageFurniture", "/Lighting/Garage", "/House/Pool", "/PoolFurniture", "/Lighting/Pool", "/Garden" };
+
+        [UnityTest]
+        public IEnumerator EveryRendererOfAModeledRoomDrawsThroughASkin()
+        {
+            yield return Load();
+            var replaced = Skins().SelectMany(s => s.Replaced).ToList();
+            foreach (var path in Modeled)
+            {
+                foreach (var renderer in GameObject.Find(path).GetComponentsInChildren<Renderer>(true))
+                {
+                    if (path == "/House/Pool" && renderer.sharedMaterial.name == "PoolWater")
+                    {
+                        // The pool's simulated water draws itself (section 4.12.6).
+                        Assert.IsFalse(renderer.forceRenderingOff, "the pool water is hidden");
+                        continue;
+                    }
+
+                    Assert.That(replaced.Contains(renderer), $"{path}: {renderer.transform.parent.name}/{renderer.name} has no skin");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EachRoomFloorDrawsItsSurface()
+        {
+            yield return Load();
+            var expected = new (string Room, string Surface)[]
+            {
+                ("GreatRoom", "OakFloor"), ("Kitchen", "FloorTile"), ("MasterBath", "BathTile"), ("KidsBath", "BathTile"), ("MasterBedroom", "BedroomCarpet"),
+                ("KidBoy", "BedroomCarpet"), ("KidGirl", "BedroomCarpet"), ("Pool", "PoolDeck"), ("Garage", "Concrete"), ("MasterCloset", "OakFloor"),
+                ("GameRoom", "OakFloor"), ("Gym", "OakFloor"), ("HallWest", "OakFloor"), ("HallNorth", "OakFloor"),
+            };
+            var skins = Skins();
+            foreach (var (room, surface) in expected)
+            {
+                var floor = GameObject.Find($"/House/{room}/Floor").GetComponent<Renderer>();
+                var skin = skins.FirstOrDefault(s => s.Replaced.Contains(floor));
+                Assert.IsNotNull(skin, $"the {room} floor has no skin");
+                Assert.AreEqual(surface, skin!.GetComponent<Renderer>().sharedMaterial.name, room);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheFountainsWaterFlowsAndTheGardenWalksAreGravel()
+        {
+            yield return Load();
+            var fountain = GameObject.Find("/Garden/Fountain");
+            var skin = Skins().First(s => s.Replaced.Length > 0 && s.Replaced.All(r => r.transform.IsChildOf(fountain.transform)));
+            var water = skin.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).FirstOrDefault(m => m.name == "FountainWater");
+            Assert.IsNotNull(water, "the fountain has no flowing water");
+            Assert.AreEqual("Golden/FlowingWater", water!.shader.name);
+            Assert.Greater(water.GetFloat("_FlowSpeed"), 0f, "the fountain's water stands still");
+
+            var ground = GameObject.Find("/Garden/Lawn").GetComponent<Renderer>();
+            var walk = Skins().FirstOrDefault(s => s.Replaced.Contains(ground));
+            Assert.IsNotNull(walk, "the garden ground has no skin");
+            Assert.AreEqual("Gravel", walk!.GetComponent<Renderer>().sharedMaterial.name);
+        }
+
+        [UnityTest]
+        public IEnumerator ADoorSkinRidesItsSlidingPanelAndLightensWithIt()
+        {
+            yield return Load();
+            var panel = GameObject.Find("/Doors/house-door-kitchen/Panel").transform;
+            var skin = Skins().First(s => s.Follow == panel);
+            panel.position += new Vector3(0f, 0f, 0.6f);
+            yield return null;
+            Assert.AreEqual(0f, Vector3.Distance(panel.position, skin.transform.position), 0.0001f, "the door skin stayed behind its panel");
+
+            var highlight = panel.GetComponentInParent<Golden.Runtime.Interaction.InteractableHighlight>();
+            highlight.SetHighlighted(true);
+            var block = new MaterialPropertyBlock();
+            var model = skin.GetComponentInChildren<Renderer>();
+            model.GetPropertyBlock(block);
+            Assert.IsFalse(block.isEmpty, "the door model does not lighten when aimed at");
+            highlight.SetHighlighted(false);
+        }
+
         [UnityTest]
         public IEnumerator EveryFloorWallAndCeilingIsSkinned()
         {
             yield return Load();
             var replaced = Skins().SelectMany(s => s.Replaced).ToList();
-            foreach (var room in new[] { "/House/GreatRoom", "/House/Entry" })
+            foreach (Transform room in GameObject.Find("/House").transform)
             {
-                foreach (Transform child in GameObject.Find(room).transform)
+                foreach (Transform child in room)
                 {
                     var renderer = child.GetComponent<Renderer>();
                     var surface = child.name == "Floor" || child.name == "Ceiling" || child.name.StartsWith("Wall") || child.name.StartsWith("FrontWall");
                     if (renderer != null && surface)
                     {
-                        Assert.That(replaced.Contains(renderer), $"{room}/{child.name} has no skin");
+                        Assert.That(replaced.Contains(renderer), $"{room.name}/{child.name} has no skin");
                     }
                 }
             }

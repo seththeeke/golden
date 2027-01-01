@@ -2,7 +2,7 @@
 
 Status: Approved, 2026-12-31.
 
-Draws the production house's Great Room, entry and front yard with Blender models and textured surfaces over the graybox of `docs/specs/23-house-graybox.md`. The graybox keeps every collider, material, bound and name its builders and tests rely on; a skin layer draws in its place. Every skin is a child of the root `Skins` with no collider, holding a `ModelSkin` that names the graybox renderers it draws in place of. `HouseBuilder.Rebuild` runs `HouseSkins.Build` last, so every rebuild draws the house the same way. The owner set the look on 2026-12-31: oak hardwood floors with visible plank seams, beige plaster walls, white trim, a white textured ceiling, modern carpets, white brick around the fireplace with a white tile surface, modeled furniture and fixtures, a golden retriever, a dry-erase board with the game's first instructions, a mirror that reads as a mirror, grand white front doors, plain shared interior doors, and grass and bushes outside.
+Draws the whole production house with Blender models and textured surfaces over the graybox of `docs/specs/23-house-graybox.md`. The graybox keeps every collider, material, bound and name its builders and tests rely on; a skin layer draws in its place. Every skin is a child of the root `Skins` with no collider, holding a `ModelSkin` that names the graybox renderers it draws in place of. `HouseBuilder.Rebuild` runs `HouseSkins.Build` last, so every rebuild draws the house the same way. The owner set the look on 2026-12-31: oak hardwood floors with visible plank seams, beige plaster walls, white trim, a white textured ceiling, modern carpets, white brick around the fireplace with a white tile surface, modeled furniture and fixtures, a golden retriever, a dry-erase board with the game's first instructions, a mirror that reads as a mirror, grand white front doors, plain shared interior doors, and grass and bushes outside. On 2026-12-31 the owner extended the look to every room: tile floors in the kitchen and bathrooms, carpet in the bedrooms, cement around the pool, oak everywhere else, grass and gravel in the garden, a fountain with flowing water, and every graybox piece drawn by a Blender model.
 
 ## 1. Dependencies
 
@@ -19,7 +19,8 @@ Draws the production house's Great Room, entry and front yard with Blender model
 1. `ModelSkin` and `HouseSkins`: the skin layer, surface copies with real-size texture tiling, and the material and texture settings.
 2. Surfaces: oak floors, plaster walls, a textured ceiling, white window frames, white brick and white tile on the fireplace.
 3. Models: white trim; the living room, dining and entry furniture; the fireplace's mantel, tile surround and tools; the pantry; the doors; the light fixtures; the mirror; the wall art and the dry-erase board; the carpets; the golden retriever; grass and bushes.
-4. Out of scope: hair, animation, other rooms, and any change to a collider, a material the graybox tests read, or a gameplay rule.
+4. Every other room through the room kits of section 4.12: the kitchen, master suite, kids' wing, halls, game room, gym, garage, pool and garden, and the 17 working doors.
+5. Out of scope: hair, animation other than the door panels and the fountain's water, and any change to a collider, a material the graybox tests read, or a gameplay rule.
 
 ## 3. Rules
 
@@ -43,6 +44,21 @@ Draws the production house's Great Room, entry and front yard with Blender model
 | `Fireplace/Hearth` | `WhiteTile` | 0.6 m | Glossy white 0.15 m square tiles, grey grout |
 
 1. Textures are written by `art-source/housesurfaces/build.py` to `Assets/Art/Textures/House/`, each `<Name>_Albedo.png` and `<Name>_Normal.png`; materials are URP Lit in `Assets/Art/Materials/House/`.
+
+### 3.3 Every Room's Surfaces
+
+1. Every room under `House` other than the Great Room and the entry draws its `Floor` in its room's surface, every `Wall*` in `Plaster` and its `Ceiling` in `Ceiling`, as surface copies under `Skins/SkinRoomSurfaces`:
+
+| Rooms | Floor surface | Texture size | Look |
+|---|---|---|---|
+| `Kitchen` | `FloorTile` | 1.2 m | Warm greige porcelain tiles 0.6 m square, faint stone clouding, light grout |
+| `MasterBath`, `KidsBath` | `BathTile` | 1.2 m | White marble-look tiles 0.3 m square with soft grey veins |
+| `MasterBedroom`, `KidBoy`, `KidGirl` | `BedroomCarpet` | 1.0 m | Oatmeal plush carpet with a fine loop texture |
+| `Pool` | `PoolDeck` | 3.0 m | Smooth pale cement with trowel swirls and saw-cut joints every 1.5 m |
+| `Garage` | `Concrete` | 2.4 m | The front walk's light grey concrete |
+| Every other room | `OakFloor` | 2.4 m | The Great Room's oak |
+
+2. The garage keeps concrete, the floor a car stands on; every other room without a listed surface is oak.
 
 ## 4. Models
 
@@ -122,6 +138,45 @@ Each model has its graybox prefab's frame (origin on the floor, its collider's s
 3. Bushes: `BushA` to `BushC`, a dark puffy body under `LeafCard` tufts, draw the 16 shrubs at each shrub's center, its height times 0.95 and 0.7 of their width so their leaves stay clear of the wall, and six more stand outside the north windows at z 7.2.
 4. Grass and bush leaves use `Golden/CartoonFur` with green shade and glow colors, so sunlight glows through them from behind.
 
+### 4.12 Room Kits
+
+1. A room kit is every graybox piece of one part of the house, written for Blender by menu Golden > Art > Export Room Kits (`HouseRoomKits`) to `art-source/roomkits/kits/<Kit>.json`. A piece is a direct child of a kit's sources; a room's floors, walls and ceilings belong to rule 3.3. Each piece lists its parts (unit cube, cylinder or sphere, graybox material, and the matrix into the piece's position and rotation); pieces with the same parts share one type, named after the first piece without its trailing digits.
+2. A merged graybox mesh (the wine cellar's bottles) is written as one cylinder per connected piece of it, so Blender turns each bottle.
+3. `art-source/roomkits/build.py -- --kit <Kit>` writes one model per type to `Assets/Art/Models/Rooms/<Kit>/<Type>.fbx` and the kit's `.blend`. Every part is rebuilt at its exact size by its material's family (`art-source/roomkits/kitstyle.py`):
+
+| Family | Graybox materials | Rebuilt as |
+|---|---|---|
+| Hard | Woods, metals, stone, tile, paint and plastics | Rounded edges up to 8 mm (4 mm on architecture), smooth round parts |
+| Soft | Fabrics, curtains, rugs, leather, towels | Pillowy edges up to 60 mm |
+| Flat | Glass, mirrors, screens, paintings, water | No bevel; a painting's canvas maps one image edge to edge |
+| Leaf | `Foliage`, `Hedge` | A cluster of lumpy leafy balls filling the part |
+| Bottle | `Bottle*` | A turned bottle with shoulder and neck |
+| Shade | `LampShade` | An open tapered drum |
+
+4. Box-projected UVs run at each texture's real size; a recessed light's glowing disc gets a white trim ring. `art-source/roomkits/details.py` replaces the parts of chosen types with a hand-built design, most of them in `art-source/roomkits/handmade.py`:
+
+| Type | Design |
+|---|---|
+| `SportsCar` | A body lofted through 96 monotone-curve sections with rounded ends, fenders rising over round wheel arches and a hood dipping between them; a tinted `CarGlass` cabin under a painted roof; headlights and a full-width tail light as flush strips of the body surface; a slim wing, mirrors, intakes and exhausts; rounded tires on open five-spoke rims |
+| `BeanBag` | A slumped fabric sack, wide at its base, its seat sagging and its back pushed up, with soft wrinkles |
+| `BoyBed`, `GirlBed` | An oak frame on tapered legs, a mattress, a draped duvet with a folded-back sheet, two plump pillows and an accent cushion against a channel-tufted headboard with a star |
+| `BoyNightstand`, `BoyDresser`, `GirlDresser`, `BoyDesk`, `GirlDesk` | Oak cases on tapered legs with shaker drawer fronts and round knobs, the top drawers in the room's color |
+| `BoyDeskChair`, `GirlDeskChair` | A cushioned seat, turned legs, round posts and a curved backrest |
+| `BoyLamp` | A turned ceramic base and a tapered linen drum shade |
+| `BoyRug`, `GirlRug` | A rounded rug: a soft border, a field in the room's color, an inner band and a star |
+| `BoyCloset` | The case with three bypass shaker doors in hero blue with white rails and steel bar pulls |
+5. Every kit model's materials keep the graybox material names and remap to the shared kit materials in `Assets/Art/Materials/House/Kit/` (`ArtModelImport`). `HouseSkins` sets each from its graybox material with the finish of `HouseSkins.KitLooks`: oak and walnut grain, woven fabric, leather, brushed metal, white marble counters, white tile, warm white painted frames and trim, and glowing screens, neon, tail lights and fixtures.
+6. `HouseSkins` draws every piece of each kit in `HouseRoomKits.Drawn` under `Skins/SkinRooms/<Kit>` with its type's model, in place of the parts it was built from. The pool's `PoolWater` stays the graybox's, because its simulation draws it. A kit whose pieces no longer match its export stops the build with the piece's path.
+7. A door panel's skin follows the panel (`ModelSkin.Follow`), so it slides with it, and joins the door's `InteractableHighlight`, so aiming at a door lightens the model.
+8. Each working door's `Panel` draws `Panel` of the `Doors` kit: a honey oak shaker pocket door, raised stiles and rails on both faces and round brass edge pulls. Oak rather than white, because the highlight blends toward white.
+
+### 4.13 Garden and Fountain
+
+1. Every `Hedge` part, the border, the maze and the topiaries, is a clipped hedge: a near-black green `HedgeBody` inset 6 cm under crossed `HedgeLeaves` cards, 90 per square meter of its faces, lying back over the surface like clipped leaves, both in `Golden/CartoonFur` with the bushes' green and sunlit glow.
+2. Each garden piece is its own type, exported with the boxes of every wall, door, bench and other solid within 0.6 m of it (`HouseRoomKits` blockers). A leaf card with any point, sampled along its length, within 3 cm of a blocker is not placed, so no leaf enters the pool, the garage or a bench.
+3. `Garden/Lawn` draws as `Gravel` (1 m texture), the walks of the whole maze; over it the fountain plaza is a lawn parterre 6.4 by 8.4 m, with a gravel square 5 m around the fountain and a gravel walk 1.8 m wide through it north to south.
+4. `Fountain` (`details.fountain`) keeps the graybox's stone tiers; its basin water, both bowls brimming, a sheet of water falling from each bowl's lip and a jet over the finial draw in `FountainWater`, `Golden/FlowingWater` (`Assets/Art/Shaders/FlowingWater.shader`): see-through aqua with two layers of procedural ripples and foam scrolling down each sheet at `HouseSkins.FountainFlowSpeed`, 1.2 UV repeats per second, so the water pours and the pools shimmer.
+
 ## 5. Configuration
 
 None. Colors, textures and smoothness are art values in the materials of `Assets/Art/Materials/House/` and of each model's `Materials` folder.
@@ -130,9 +185,10 @@ None. Colors, textures and smoothness are art values in the materials of `Assets
 
 | Component | Assembly | File | Does |
 |---|---|---|---|
-| `ModelSkin` | `Golden.Presentation` | `Scripts/Presentation/Skins/ModelSkin.cs` | Rule 3.1.1; `Replaced`, `IsShowing`, internal `Configure(Renderer[])` |
+| `ModelSkin` | `Golden.Presentation` | `Scripts/Presentation/Skins/ModelSkin.cs` | Rule 3.1.1; `Replaced`, `IsShowing`, `Follow`, internal `Configure(Renderer[])` and `ConfigureFollow(Transform)` |
 | `DogIdle` | `Golden.Presentation` | `Scripts/Presentation/Characters/DogIdle.cs` | Section 4.10.5; `TailWagDegrees`, `JawOpenDegrees`, internal `Configure(Transform, Transform)` |
 | `HouseSkins` | `Golden.Editor` | `Scripts/Editor/HouseSkins*.cs` | Builds every skin of sections 3 and 4 under `Skins`; `Build(Scene)`, `ApplyToHouse()` |
+| `HouseRoomKits` | `Golden.Editor` | `Scripts/Editor/HouseRoomKits.cs` | Section 4.12; `Kits`, `Drawn`, `ExportAll()`, `Collect(Scene, string)` |
 
 ## 7. Playground
 
@@ -143,6 +199,7 @@ None. The playground does not change.
 | Tier | Class | Cases |
 |---|---|---|
 | Functional (PlayMode) | `HouseSkinTests` | Every skin under `Skins` shows, draws with enabled renderers, holds no collider, and hides each graybox renderer it replaces; disabling a skin draws its graybox again; every floor, wall and ceiling of the entry and the Great Room is skinned; the golden retriever's model is at the dog's scale, its jaw holds the tongue, and within 1 s its tail wags more than 20 degrees and its jaw pants more than 4 degrees |
+| Functional (PlayMode) | `HouseSkinTests` (whole house) | Every renderer under each modeled path (`/Doors`, each modeled room and furniture root) draws through a skin; every room's floor, walls and ceiling are skinned and each floor draws its rule 3.3 surface; a door skin follows its sliding panel and lightens with the door's highlight; the fountain's water uses `Golden/FlowingWater` with a flow speed above 0 and the garden ground draws `Gravel` |
 | Functional (PlayMode) | Every house test of `docs/specs/23-house-graybox.md` | Unchanged; they pass with the skins drawn |
 
 ## 9. Legs
@@ -187,6 +244,87 @@ None. The playground does not change.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: past the entry a larger golden retriever pants with its mouth open and tongue out while its tail wags; the dry-erase board reads from the door.
 
+### HART-6: Room kits, every room's surfaces and the doors
+
+1. Requires: `HART-5`, `HOUSE-19`.
+2. Build: rule 3.3; section 4.12; `HouseRoomKits`; `art-source/roomkits/`; the whole-house textures of `art-source/housesurfaces/build.py`; `ModelSkin.Follow`; the `Doors` and `GreatRoom` kits (the doorway casings, window glass and firebox the earlier legs left).
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: open `House.unity` and press Play. Every room has its floor, plaster walls and white ceiling; the doors are oak shaker pocket doors that slide open and lighten when aimed at.
+
+### HART-7: The kitchen
+
+1. Requires: `HART-6`.
+2. Build: the `Kitchen` kit: cabinets, appliances, island, stools, table and chairs, wine cellar, chandelier, the counter pieces and pictures; the kit paintings.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: the kitchen has oak and walnut cabinetry, marble counters, steel appliances, turned wine bottles and framed paintings on a tile floor.
+
+### HART-8: The master suite
+
+1. Requires: `HART-7`.
+2. Build: the `MasterSuite` kit: bedroom, bath and closet.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: a carpeted bedroom with a soft king bed, a marble-tiled bath and an oak closet of folded and hanging clothes.
+
+### HART-9: The kids' wing
+
+1. Requires: `HART-8`.
+2. Build: the `KidsWing` kit: the boy's room, the girl's room and art studio, and the shared bath.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-10: The halls
+
+1. Requires: `HART-9`.
+2. Build: the `Halls` kit: runners, consoles with candles, trinkets and vases, pictures and the dog-bedroom door.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-11: The game room
+
+1. Requires: `HART-10`.
+2. Build: the `GameRoom` kit.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-12: The gym
+
+1. Requires: `HART-11`.
+2. Build: the `Gym` kit.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-13: The garage
+
+1. Requires: `HART-12`.
+2. Build: the `Garage` kit.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-14: The pool room
+
+1. Requires: `HART-13`.
+2. Build: the `Pool` kit; the pool's simulated water keeps drawing itself.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-15: The garden and its fountain
+
+1. Requires: `HART-14`.
+2. Build: the `Garden` kit and section 4.13.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+
+### HART-16: The owner's first walkthrough
+
+1. Requires: `HART-15`.
+2. Build: the hand-built designs of rule 4.12.4; rules 4.13.1 and 4.13.2.
+3. Tests: `HouseSkinTests`.
+4. Done when: `node scripts/unity.mjs verify` passes.
+5. Playground check: a smooth sports car in the garage; sack bean bags in the game room; a furnished boy's room; thick hedges that stop at the pool and garage walls and at every bench.
+
 ## Appendix: Implementation Progress
 
 1. 2026-12-31, HART-1: `ModelSkin`; `HouseSkins` with surface copies (UVs from world meters, every triangle wound to face its box face's outward normal), the trim models and the fireplace brick and tile; `HouseBuilder.Rebuild` calls `HouseSkins.Build` after the stations. Every graybox house test passes unchanged with the skins drawn.
@@ -194,3 +332,14 @@ None. The playground does not change.
 3. 2026-12-31, HART-3: doors, four fixtures, the mirror frame and probe, six pictures and the board. A baked reflection probe renders only reflection-probe static objects, so the first bake showed only sky. A UV quad's u runs along -x, because Unity mirrors Blender's x.
 4. 2026-12-31, HART-4: `Pantry` 1,884, `GoldenRetriever` 21,494, each `GrassPatch` 3,360 and each `Bush` 3,680 triangles. A bush's leaves reach about 0.95 of its width from its center, so the first bushes poked through the walls; they are now 0.7 wide and the north row stands at z 7.2.
 5. 2026-12-31, HART-5: `GoldenRetriever` 26,954 triangles. A tongue parented to the jaw exported off the jaw's frame and drew under the floor, so the tongue is fused into the jaw as a second material.
+6. 2026-12-31, HART-6: 11 room kits exported (1 to 77 types each); every room's floor, walls and ceiling drawn; the 17 pocket doors at 1,364 triangles, sliding with their panels and lightening with their highlight; the Great Room's casings, window glass and firebox. A merged mesh of 600 wine bottles wrote a 44 MB kit, so merged meshes are written as one cylinder per connected piece.
+7. 2026-12-31, HART-7: the `Kitchen` kit, 30 types and 215,268 triangles, the wine cellar 102,416 of them in about 600 turned bottles at 8 sides each; `art-source/roomkits/art.py` paints the 12 kit canvases (hills, seascape, color fields, geometric, botanical, sunset, mountains, circles, stripes, meadow, arches, harbor), and `HouseSkins` picks one per piece from its path.
+8. 2026-12-31, HART-8: the `MasterSuite` kit, 44 types and 99,492 triangles: the bedroom's king bed, bench, nightstands, lamps, dressers, sofa, armchairs, rug and curtains; the bath's tub, showers, vanities, mirrors, toilet nook and towels; the closet's island and its 18 bays of hanging, folded and shelved clothes and shoes.
+9. 2026-12-31, HART-9: the `KidsWing` kit, 77 types and 120,188 triangles: the boy's hero room, the girl's room and its art studio with easels, supply shelves, yarn baskets and posters, and the shared bath.
+10. 2026-12-31, HART-10: the `Halls` kit, 15 types and 8,824 triangles, shared by all five halls: runners, walnut consoles with candles, trinkets and vases, 43 pictures each with its own painting, and the dog-bedroom door.
+11. 2026-12-31, HART-11: the `GameRoom` kit, 32 types and about 58,000 triangles: drinks fridge, kitchenette, pool table and lamp, cue rack, pinball machines, arcade cabinets, ping-pong table, sectional, bean bags, console stand and TV; the posters' flat sheets draw kit paintings (`details.poster`).
+12. 2026-12-31, HART-12: the `Gym` kit, 17 types and 28,252 triangles: squat rack, plate tree, dumbbell rack, bench, treadmills, elliptical, bike, rower, cable machine, towel shelf, water fountain, mirror, mats and the window doors, on oak.
+13. 2026-12-31, HART-13: the `Garage` kit, 11 types and about 30,000 triangles: the garage door, shelving, cabinets, bins, workbench, pegboard and both bikes; the sports car is hand-built (`details.sports_car`), a body lofted through 49 rounded sections with wheel arches cut by its floor line, a glass canopy and five-spoke wheels, keeping the graybox's lights, wing, splitter and exhausts.
+14. 2026-12-31, HART-14: the `Pool` kit, 25 types and 31,588 triangles: the window walls, diving board, slide, loungers, chairs, side tables, bins, bar, bar shelves and stools; the basin's walls and floors in pale aqua `PoolTile` (`details.pool_basin`). The six pool deck boxes are all named `Floor`, and their surface meshes first shared one asset, so the lawn showed through; a surface copy of a box whose siblings share its name now adds the sibling index to its mesh name (lesson 34).
+15. 2026-12-31, HART-15: the `Garden` kit, 6 types and 294,628 triangles, nearly all leaf cards; the first hedges at 26 cards per square meter showed their smooth body, so they carry 55 larger cards. The kit models export vertex colors as linear data for the fur shader. With this leg every graybox renderer of the house draws through a skin, except the pool's simulated water.
+16. 2026-12-31, HART-16: the owner's walkthrough. The car took four rounds: Catmull-Rom body lines overshot their keys into ripples, so they are monotone cubics; the arches cut a body only 5 cm thick over each wheel, so the fenders rise over the wheels; boxed headlights read as stuck-on tiles, so the lights are strips of the body surface. Hedges stood flush against the 0.2 m pool and garage walls, and a 0.3 m leaf card could step across one with no vertex inside it, so the blocker test samples along each card. The garden is 578,140 triangles, nearly all hedge leaves.

@@ -277,3 +277,212 @@ def build_pile(spec):
     obj.parent = root
     print("PILE", spec.name, "triangles", g.triangle_count(obj))
     return root
+
+
+# ---------------------------------------------------------------- clumped hair balls
+
+CORE = 0xA0692C
+WISP_TEXTURE = os.path.join(g.REPO_ROOT, "game", "Assets", "Art", "Textures", "HairWispCard.png")
+
+
+class ClumpSpec:
+    """The parameters of one pile model built from stacked hair balls."""
+
+    def __init__(self, name, seed, height, balls, ball_radius, cards, flyaways, strays):
+        self.name = name
+        self.seed = seed
+        self.height = height
+        self.balls = balls
+        self.ball_radius = ball_radius
+        self.cards = cards
+        self.flyaways = flyaways
+        self.strays = strays
+
+
+def dome(spec, r):
+    """The pile's outline height at radius `r` of its unit footprint."""
+    return spec.height * max(0.0, 1.0 - r * r) ** 0.7
+
+
+def stack_balls(spec, rng):
+    """Drops balls onto the floor and each other inside the dome, lowest first.
+
+    Each ball is (center, radius, squash); squash flattens a ball under the weight above it.
+    """
+    placed = []
+    tries = 0
+    while len(placed) < spec.balls and tries < spec.balls * 60:
+        tries += 1
+        r = 0.88 * math.sqrt(rng.random())
+        theta = rng.uniform(0, 2 * math.pi)
+        x, z = r * math.cos(theta), r * math.sin(theta)
+        radius = spec.ball_radius * rng.uniform(0.7, 1.25) * (1.0 - 0.25 * r)
+        y = radius * 0.7
+        for c, cr, _ in placed:
+            reach = (cr + radius) * 0.72
+            dxz = math.hypot(c.x - x, c.z - z)
+            if dxz < reach:
+                y = max(y, c.y + math.sqrt(reach * reach - dxz * dxz))
+        if y + radius * 0.5 > dome(spec, r) + radius * 0.6 and placed:
+            continue
+        placed.append((Vector((x, y, z)), radius, 1.0))
+    top = max(c.y for c, _, _ in placed)
+    result = []
+    for c, radius, _ in placed:
+        h = c.y / max(top, 1e-6)
+        result.append((c, radius, 0.62 + 0.38 * h, h))
+    return sorted(result, key=lambda b: b[0].y)
+
+
+def random_unit(rng):
+    z = rng.uniform(-1, 1)
+    a = rng.uniform(0, 2 * math.pi)
+    s = math.sqrt(1 - z * z)
+    return Vector((s * math.cos(a), z, s * math.sin(a)))
+
+
+def wisp_card(bm, uv_layer, center, normal_axis, size, stretch, records, ball_center, h, sway_tip=None):
+    """One square card of the wisp texture through `center`, facing `normal_axis`, as a 2 by 2 grid."""
+    n = normal_axis.normalized()
+    helper = Vector((0, 1, 0)) if abs(n.y) < 0.9 else Vector((1, 0, 0))
+    a = n.cross(helper).normalized()
+    b = n.cross(a).normalized()
+    grid = []
+    for i in range(3):
+        row = []
+        for j in range(3):
+            u, v = j / 2, i / 2
+            p = center + a * ((u - 0.5) * size * stretch) + b * ((v - 0.5) * size)
+            vert = bm.verts.new(g.to_blender(p))
+            records["ball"][vert] = (ball_center, h, size)
+            if sway_tip is not None:
+                records["sway"][vert] = sway_tip * v
+            row.append((vert, (u, v)))
+        grid.append(row)
+    for i in range(2):
+        for j in range(2):
+            quad = (grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j])
+            face = bm.faces.new([q[0] for q in quad])
+            for loop, q in zip(face.loops, quad):
+                loop[uv_layer].uv = q[1]
+            records["faces"].append(face)
+    return records["faces"][-4:]
+
+
+def build_clump_pile(spec):
+    """Builds `spec` as one mesh `Pile` of stacked hair balls under an empty root named after the model.
+
+    Materials: `HairBody` (the matted cores of the lower balls), `HairFur` and `HairFurLight`
+    (wisp cards). Vertex color R is occlusion, G thinness and B wind sway, all from a vertex's
+    height in the pile and its distance from its ball's center.
+    """
+    rng = random.Random(spec.seed)
+    body_mat = fur_material("HairBody", CORE, False)
+    fur_mat = fur_material("HairFur", FUR, True)
+    light_mat = fur_material("HairFurLight", FUR_LIGHT, True)
+    for mat in (fur_mat, light_mat):
+        tex = next((n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"), None)
+        if tex is not None and os.path.exists(WISP_TEXTURE):
+            tex.image = bpy.data.images.load(WISP_TEXTURE, check_existing=True)
+    root = g.empty(spec.name)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    records = {"faces": [], "ball": {}, "sway": {}}
+    core_faces, light_faces = [], set()
+    balls = stack_balls(spec, rng)
+    top = max(c.y + r for c, r, _, _ in balls)
+
+    for center, radius, squash, h in balls:
+        # A dense matted core under the lower two thirds of the pile, so stacks read as thick.
+        if h < 0.6:
+            core = radius * 0.48
+            m = (Matrix.Translation(g.to_blender(center))
+                 @ Matrix.Diagonal((core, core, core * squash, 1.0)))
+            before = set(bm.faces)
+            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=m)
+            for f in bm.faces:
+                if f not in before:
+                    core_faces.append(f)
+                    for loop in f.loops:
+                        loop[uv_layer].uv = (0.5, 0.5)
+                    for v in f.verts:
+                        records["ball"][v] = (center, h, radius * 2)
+        # Wisp cards: many small ones packed tight low down, fewer and larger ones loose up top.
+        count = max(5, round(spec.cards * 1.4 * (1.35 - 0.6 * h)))
+        size = radius * 2.0 * (0.8 + 0.4 * h)
+        light = rng.random() < 0.15 + 0.6 * h
+        for _ in range(count):
+            offset = random_unit(rng) * radius * rng.uniform(0.15, 0.5)
+            offset.y *= squash
+            axis = random_unit(rng)
+            faces = wisp_card(bm, uv_layer, center + offset, axis, size * rng.uniform(0.85, 1.15), 1.0, records, center, h)
+            if light:
+                light_faces.update(faces)
+    # Flyaway wisps: small loose clumps lifting off the top balls, free to blow away.
+    tops = [b for b in balls if b[3] > 0.6] or balls[-3:]
+    for k in range(spec.flyaways):
+        center, radius, _, h = tops[k % len(tops)]
+        out = (random_unit(rng) + Vector((0, 1.6, 0))).normalized()
+        lift = center + out * radius * rng.uniform(0.9, 1.5)
+        size = radius * rng.uniform(0.7, 1.1)
+        for _ in range(3):
+            faces = wisp_card(bm, uv_layer, lift + random_unit(rng) * size * 0.1, random_unit(rng), size,
+                              1.0, records, lift, 1.0, sway_tip=None)
+            light_faces.update(faces)
+            for f in faces:
+                for v in f.verts:
+                    records["sway"][v] = 1.0
+    # Strays: small loose balls on the floor around the rim.
+    for _ in range(spec.strays):
+        r = rng.uniform(0.95, 1.12)
+        theta = rng.uniform(0, 2 * math.pi)
+        radius = spec.ball_radius * rng.uniform(0.3, 0.5)
+        center = Vector((r * math.cos(theta), radius * 0.8, r * math.sin(theta)))
+        for _ in range(max(3, spec.cards // 3)):
+            faces = wisp_card(bm, uv_layer, center + random_unit(rng) * radius * 0.2, random_unit(rng),
+                              radius * 2.2, 1.0, records, center, 0.8)
+            light_faces.update(faces)
+
+    for f in core_faces:
+        f.material_index = 0
+    for f in records["faces"]:
+        f.material_index = 2 if f in light_faces else 1
+
+    bm.normal_update()
+    pile_center = Vector((0, spec.height * 0.3, 0))
+    normals, colors = {}, {}
+    for v in bm.verts:
+        p = unity(v.co)
+        ball_center, h, size = records["ball"].get(v, (pile_center, 0.5, 1.0))
+        from_ball = p - ball_center
+        outer = min(1.0, from_ball.length / max(size * 0.5, 1e-6))
+        from_pile = (p - pile_center).normalized()
+        normals[v] = (from_pile * 0.6 + from_ball.normalized() * 0.4).normalized() if from_ball.length > 1e-6 else from_pile
+        height = max(0.0, min(1.0, p.y / max(top, 1e-6)))
+        occlusion = (0.6 + 0.4 * height ** 0.8) * (0.8 + 0.2 * outer)
+        thin = 0.3 + 0.6 * height * (0.5 + 0.5 * outer)
+        sway = records["sway"].get(v)
+        if sway is None:
+            sway = max(0.0, h - 0.35) / 0.65 * outer ** 1.5 * 0.55
+        colors[v] = (min(1.0, occlusion), min(1.0, thin), min(1.0, sway))
+    color_layer = bm.loops.layers.float_color.new("Fur")
+    for f in bm.faces:
+        for loop in f.loops:
+            r, gg, b = colors[loop.vert]
+            if f.material_index == 0:
+                gg, b = 0.12, 0.0
+            loop[color_layer] = (r, gg, b, 1.0)
+
+    mesh = bpy.data.meshes.new(spec.name + "Pile")
+    bm.to_mesh(mesh)
+    custom = [blender_dir(normals[v]).normalized() for v in bm.verts]
+    bm.free()
+    for mat in (body_mat, fur_mat, light_mat):
+        mesh.materials.append(mat)
+    mesh.color_attributes.active_color = mesh.color_attributes["Fur"]
+    obj = bpy.data.objects.new("Pile", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh.normals_split_custom_set_from_vertices(custom)
+    obj.parent = root
+    print("PILE", spec.name, "balls", len(balls), "triangles", g.triangle_count(obj))
+    return root

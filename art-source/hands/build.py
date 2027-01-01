@@ -7,7 +7,7 @@ Hierarchy, in Unity coordinates relative to the HeldTool transform:
   Hands
     RightHand   skin, nails and sleeve; holds the tweezers in a precision grip,
                 with the blend shape Pinch (0 open, 100 closed at -2.1 degrees)
-    LeftHand    skin, nails and sleeve; relaxed
+    LeftHand    skin, nails and sleeve; relaxed, the back of the hand up
 Each hand is a skeleton of tapered bone segments, joint spheres and palm volumes,
 fused by a voxel remesh, smoothed and decimated.
 """
@@ -28,7 +28,8 @@ NAIL = 0xE9BFA6
 SLEEVE = 0x3F5B70
 
 VOXEL = 0.0011
-FLESH = 1.16
+FLESH = 1.30
+PALM_SMOOTHING = 9
 RIGHT_TRIANGLES = 14000
 LEFT_TRIANGLES = 11000
 
@@ -269,9 +270,10 @@ def relaxed_left():
         "ring": (22, 32, 12),
         "pinky": (28, 36, 14),
     }
-    mirror_x = Matrix(((-1, 0, 0), (0, 1, 0), (0, 0, 1)))
-    rotation = mirror_x @ base_rotation(8.0, 22.0, -62.0)
-    return Pose(flex, 6.0, rotation, (-0.55, -0.025, -0.03), mirror=True)
+    # The pose mirrors hand-local x once, which makes a left hand; the rotation itself is proper,
+    # so the back of the hand faces up, tilted outward 35 degrees, with the fingers angled
+    # 15 degrees inward and drooping 18 degrees.
+    return Pose(flex, 6.0, base_rotation(15.0, 18.0, 35.0), (-0.55, -0.025, -0.03), mirror=True)
 
 
 # ---------------------------------------------------------------- geometry
@@ -346,16 +348,16 @@ def build_volume(name, pose, forearm_toward):
     chains = pose.chains()
     tw = pose.to_world
     axes = (pose.dir_to_world(L), pose.dir_to_world(F), pose.dir_to_world(D))
-    parts.ellipsoid(tw((0, 0.0, 0)), axes, (0.030, 0.021, 0.0195))
-    parts.ellipsoid(tw((0.002, 0.022, -0.002)), axes, (0.036, 0.024, 0.0195))
-    parts.ellipsoid(tw((0.002, 0.056, -0.003)), axes, (0.044, 0.042, 0.0175))
-    parts.ellipsoid(tw((-0.025, 0.046, -0.007)), axes, (0.015, 0.032, 0.0145))
+    parts.ellipsoid(tw((0, 0.0, 0)), axes, (0.031, 0.022, 0.0215))
+    parts.ellipsoid(tw((0.002, 0.022, -0.002)), axes, (0.038, 0.026, 0.0215))
+    parts.ellipsoid(tw((0.002, 0.056, -0.002)), axes, (0.046, 0.044, 0.0205))
+    parts.ellipsoid(tw((-0.025, 0.046, -0.006)), axes, (0.017, 0.034, 0.017))
     for name_, (finger, points, frames) in chains.items():
         if name_ == "thumb":
             continue
         carpal = Vector((finger.base.x * 0.55, 0.022, 0.0))
-        parts.cone(tw(carpal), tw(finger.base), 0.0135, finger.radii[0] + 0.0018)
-        parts.ball(tw(finger.base + D * 0.0012), finger.radii[0] + 0.0014)
+        parts.cone(tw(carpal), tw(finger.base), 0.011, finger.radii[0] + 0.0008)
+        parts.ball(tw(finger.base), finger.radii[0] + 0.0006)
     thumb, tpoints, tframes = chains["thumb"]
     thenar_mid = tpoints[0].lerp(tpoints[1], 0.45) - tframes[0][1] * 0.006
     parts.ellipsoid(tw(thenar_mid), (pose.dir_to_world(tframes[0][0]), pose.dir_to_world(tframes[0][1]),
@@ -386,7 +388,7 @@ def build_volume(name, pose, forearm_toward):
     remesh.voxel_size = VOXEL
     smooth = obj.modifiers.new("Smooth", "SMOOTH")
     smooth.factor = 0.5
-    smooth.iterations = 6
+    smooth.iterations = PALM_SMOOTHING
     g.apply_modifiers(obj)
     return obj, chains, (wrist, forearm, side, up)
 
