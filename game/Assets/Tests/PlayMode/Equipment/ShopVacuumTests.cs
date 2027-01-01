@@ -69,7 +69,9 @@ namespace Golden.Runtime.Tests.Equipment
             Assert.AreEqual(ToolModelKind.SHOP_VACUUM, rig.Kind);
             Assert.IsTrue(rig.Root!.gameObject.activeInHierarchy);
             Assert.AreSame(rig.Tip, _view.ModelTip);
-            Assert.IsNotNull(rig.Root!.GetComponentInChildren<LineRenderer>(), "the hose is not drawn");
+            var hose = rig.Root!.Find("Hose");
+            Assert.IsNotNull(hose, "the rig has no Hose");
+            Assert.IsNotNull(hose.GetComponent<Renderer>(), "the hose is not drawn");
         }
 
         [UnityTest]

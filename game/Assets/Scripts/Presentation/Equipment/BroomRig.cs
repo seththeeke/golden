@@ -57,10 +57,11 @@ namespace Golden.Presentation.Equipment
             if (SpawnModel(Kind, Root, materials, renderers))
             {
                 // The Blender broom and dustpan (docs/specs/27-tool-art.md section 4): each straw tuft is its own part, so each springs.
+                HoldPose(Root, new Vector3(0.02f, 0.07f, 0.02f), new Vector3(-6f, -8f, 0f), 1.45f);
                 _broom = Require(Root, "BroomPivot");
                 _bristles = Require(Root, "BroomPivot/Head/Bristles");
                 _pan = Require(Root, "Dustpan");
-                _panRest = Quaternion.Euler(8f, 18f, 0f);
+                _panRest = Quaternion.Euler(-14f, 22f, 0f);
                 _pan.localRotation = _panRest;
                 _mound = Require(Root, "Dustpan/Mound");
                 Tip = Require(Root, "Dustpan/ModelTip");

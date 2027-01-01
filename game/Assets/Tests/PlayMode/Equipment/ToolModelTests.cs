@@ -22,6 +22,12 @@ namespace Golden.Runtime.Tests.Equipment
             ("lint-roller", "LintRoller", "Handle"),
             ("mjolnir", "Mjolnir", "Head/Runes"),
             ("broom", "Broom", "BroomPivot/Head/Bristles/Tuft6"),
+            ("hand-vacuum", "HandVacuum", "Body/DustCup"),
+            ("shop-vacuum", "ShopVacuum", "Wand/NozzleHead/Brush"),
+            ("experiment-g1", "ExperimentG1", "Pivot/Gauge/Needle"),
+            ("furiminator", "Furiminator", "Pivot/FinRing"),
+            ("particle-obliterator", "ParticleObliterator", "Pivot/VentsLeft"),
+            ("pocket-black-holes", "PocketBlackHoles", "InnerRing"),
         };
 
         public override void Setup()

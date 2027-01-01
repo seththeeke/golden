@@ -111,6 +111,45 @@ namespace Golden.Presentation.Equipment
 
             instance.transform.SetParent(null, false);
             UnityEngine.Object.Destroy(instance);
+            Nest(parent);
+        }
+
+        /// <summary>Turns a Blender tool's root into its in-hand pose (docs/specs/27-tool-art.md rule 3.1.6): yawed in toward the crosshair so its side shows, as a first-person viewmodel is held.</summary>
+        protected static void HoldPose(Transform root, Vector3 position, Vector3 euler, float scale = 1f)
+        {
+            root.localPosition = position;
+            root.localRotation = Quaternion.Euler(euler);
+            root.localScale = Vector3.one * scale;
+        }
+
+        /// <summary>The separator in a flat model child's name between its path's parts (art-source/common/golden_tools.py).</summary>
+        internal const string PathSeparator = "__";
+
+        /// <summary>Rebuilds a tool model's nesting under <paramref name="root"/>: a child named <c>Drum__Roll</c> moves under <c>Drum</c> as <c>Roll</c>, keeping its pose. Blender exports every part flat, because its FBX export turns nested parts 90 degrees.</summary>
+        internal static void Nest(Transform root)
+        {
+            var flat = new List<Transform>();
+            foreach (Transform child in root)
+            {
+                if (child.name.Contains(PathSeparator))
+                {
+                    flat.Add(child);
+                }
+            }
+
+            flat.Sort((a, b) => a.name.Split(PathSeparator).Length.CompareTo(b.name.Split(PathSeparator).Length));
+            foreach (var child in flat)
+            {
+                var parts = child.name.Split(PathSeparator);
+                var parent = root.Find(string.Join("/", parts, 0, parts.Length - 1));
+                if (parent == null)
+                {
+                    throw new InvalidOperationException($"the tool model under {root.name} has {child.name} but no {string.Join("/", parts, 0, parts.Length - 1)}");
+                }
+
+                child.SetParent(parent, true);
+                child.name = parts[parts.Length - 1];
+            }
         }
 
         /// <summary>The part at <paramref name="path"/> under <paramref name="root"/>; a missing part is a configuration error naming both (rule 3.1.3).</summary>

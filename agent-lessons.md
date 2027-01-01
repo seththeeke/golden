@@ -520,3 +520,18 @@ The bug drew grass inside a room, and only a rendered view of the room showed it
 
 1. Key a generated asset by something unique: when siblings share a name, add the sibling index, as `SurfaceCopy` does now.
 2. After a rebuild, render each changed room and look at it; a test that only checks that a renderer was replaced cannot see what the replacement draws.
+
+# 35. Blender's FBX export turns nested parts 90 degrees
+
+## Problem Statement
+
+The utensil models built their moving parts as a hierarchy (`Drum` holding `Roll`, `Pivot` holding `Gauge` holding `Needle`). With `bake_space_transform`, Blender's FBX exporter wrote every grandchild of the root turned 90 degrees about X and offset, so every tool drew stood on end, and the owner saw them all pointing down. Direct children of the root, like the tweezers' arms, came through correctly, so the older models hid the problem.
+
+## Why it was bad
+
+Eight models shipped to the owner looking wrong, and tests that only checked part names and tips passed.
+
+## What to do instead
+
+1. Export every part as a direct child of the root, naming it with its path (`Drum__Roll`), and rebuild the nesting in Unity (`ToolRig.Nest`).
+2. After importing a new model, read its transforms back in Unity (`localPosition`, `localEulerAngles` of each child) and render it from the player camera before judging it.

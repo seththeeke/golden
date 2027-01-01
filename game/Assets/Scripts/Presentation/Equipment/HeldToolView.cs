@@ -65,6 +65,7 @@ namespace Golden.Presentation.Equipment
         private SkinnedMeshRenderer? _gripSkin;
         private int _pinchShape = -1;
         private GameObject? _lintRoller;
+        private bool _rollerModel;
         private Transform? _drum;
         private Material? _rollMaterial;
         private GameObject? _mjolnir;
@@ -198,7 +199,9 @@ namespace Golden.Presentation.Equipment
             {
                 // The Blender roller (docs/specs/27-tool-art.md section 4): its drum turns and its sheet takes the buildup color.
                 var roller = Spawn(rollerModel, "LintRoller", _model);
+                ToolRig.Nest(roller);
                 _lintRoller = roller.gameObject;
+                _rollerModel = true;
                 _drum = roller.Find("Drum");
                 var sheet = _drum == null ? null : _drum.Find("Roll")?.GetComponent<Renderer>();
                 if (sheet != null)
@@ -494,10 +497,20 @@ namespace Golden.Presentation.Equipment
             }
 
             var distance = StrokeMeters * fraction;
-            _lintRoller.transform.localPosition = new Vector3(0f, 0f, distance);
-            _lintRoller.transform.localRotation = Quaternion.Euler(StrokeTiltDegrees * fraction, 0f, 0f);
             _drumAngle = distance / DrumRadiusMeters * Mathf.Rad2Deg;
-            _drum.localRotation = Quaternion.Euler(_drumAngle, 0f, 0f);
+            if (_rollerModel)
+            {
+                // The Blender roller's drum stands upright: it strokes across toward the screen's center and back, leaning into the stroke (docs/specs/27-tool-art.md section 4).
+                _lintRoller.transform.localPosition = new Vector3(-distance, 0f, 0.02f * fraction);
+                _lintRoller.transform.localRotation = Quaternion.Euler(0f, 0f, StrokeTiltDegrees * fraction);
+                _drum.localRotation = Quaternion.Euler(0f, _drumAngle, 0f);
+            }
+            else
+            {
+                _lintRoller.transform.localPosition = new Vector3(0f, 0f, distance);
+                _lintRoller.transform.localRotation = Quaternion.Euler(StrokeTiltDegrees * fraction, 0f, 0f);
+                _drum.localRotation = Quaternion.Euler(_drumAngle, 0f, 0f);
+            }
         }
 
         private void SetArmYaw(float yaw)

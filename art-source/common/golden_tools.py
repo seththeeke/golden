@@ -126,19 +126,39 @@ def piece(name, objects, pivot=(0, 0, 0), parent=None, smooth=40.0):
 
 
 def node(name, position, parent=None):
-    """An empty at a Unity world position under `parent`."""
+    """An empty pivot at a Unity world position under `parent`."""
     obj = g.empty(name, position)
     attach(obj, parent)
     return obj
 
 
+SEPARATOR = "__"
+
+
 def attach(obj, parent):
-    """Parents `obj` to `parent`, keeping its world position (pieces have no rotation at rest)."""
+    """Places `obj` under `parent` in the exported hierarchy, keeping its world position.
+
+    Blender's FBX export turns every grandchild of the root 90 degrees when it bakes the axis
+    change, so every object is exported as a direct child of the root, named with its path
+    (`Drum__Roll`); ToolRig.Nest rebuilds the nesting in Unity.
+    """
     if parent is None:
         return
-    world = obj.location.copy()
-    obj.parent = parent
-    obj.location = world - parent.matrix_world.translation
+    if parent.parent is None:
+        obj["path"] = obj.name
+        root = parent
+    else:
+        obj["path"] = parent["path"] + SEPARATOR + obj.name
+        root = parent
+        while root.parent is not None:
+            root = root.parent
+        obj.name = obj["path"]
+        if obj.type == "MESH":
+            obj.data.name = obj["path"]
+    bpy.context.view_layer.update()
+    world = obj.matrix_world.copy()
+    obj.parent = root
+    obj.matrix_world = world
     bpy.context.view_layer.update()
 
 
