@@ -41,6 +41,15 @@ namespace Golden.Presentation.Audio
                 AudioCueId.UI_OPEN => Sine(Count(0.05), 1500),
                 AudioCueId.UI_CLOSE => Sine(Count(0.05), 1000),
                 AudioCueId.DOOR_OPEN => HalfSine(SweptLowPass(Noise(random, Count(0.4)), 0.05, 0.3)),
+                AudioCueId.SIGN_DROP => Concat(Decay(LowPass(Noise(random, Count(0.1)), 0.3), 0.03), Decay(LowPass(Noise(random, Count(0.2)), 0.1), 0.05)),
+                AudioCueId.BOSS_BARK => Decay(Concat(Sweep(Count(0.08), 420, 260), Decay(LowPass(Noise(random, Count(0.14)), 0.25), 0.06)), 0.12),
+                AudioCueId.BOSS_ROAR => HalfSine(Mix(Sweep(Count(1.2), 180, 90), LowPass(Noise(random, Count(1.2)), 0.08))),
+                AudioCueId.BOSS_WHIMPER => HalfSine(Sweep(Count(0.6), 900, 600)),
+                AudioCueId.HAIRBALL_LAUNCH => HalfSine(SweptLowPass(Noise(random, Count(0.25)), 0.4, 0.05)),
+                AudioCueId.HAIRBALL_LAND => Decay(LowPass(Noise(random, Count(0.2)), 0.06), 0.05),
+                AudioCueId.SPLAT => Decay(Mix(LowPass(Noise(random, Count(0.35)), 0.15), Sweep(Count(0.35), 200, 80)), 0.1),
+                AudioCueId.BOSS_PHASE_WON => Concat(Concat(Decay(Sine(Count(0.12), 659), 0.05), Decay(Sine(Count(0.12), 784), 0.05)), Decay(Sine(Count(0.24), 1047), 0.1)),
+                AudioCueId.VICTORY_RISE => HalfSine(Sweep(Count(2.0), 220, 880)),
                 _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
             };
 
@@ -67,6 +76,15 @@ namespace Golden.Presentation.Audio
             AudioCueId.PURCHASE_DENIED => 0.3,
             AudioCueId.UI_OPEN or AudioCueId.UI_CLOSE => 0.4,
             AudioCueId.DOOR_OPEN => 0.4,
+            AudioCueId.SIGN_DROP => 0.6,
+            AudioCueId.BOSS_BARK => 0.8,
+            AudioCueId.BOSS_ROAR => 0.9,
+            AudioCueId.BOSS_WHIMPER => 0.5,
+            AudioCueId.HAIRBALL_LAUNCH => 0.4,
+            AudioCueId.HAIRBALL_LAND => 0.6,
+            AudioCueId.SPLAT => 0.8,
+            AudioCueId.BOSS_PHASE_WON => 0.6,
+            AudioCueId.VICTORY_RISE => 0.5,
             _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
         };
 
@@ -203,6 +221,20 @@ namespace Golden.Presentation.Audio
             var result = new double[first.Length + second.Length];
             Array.Copy(first, result, first.Length);
             Array.Copy(second, 0, result, first.Length, second.Length);
+            return result;
+        }
+
+        /// <summary>The two inputs summed sample by sample, each scaled to a peak of 1 first; the shorter one ends early.</summary>
+        private static double[] Mix(double[] first, double[] second)
+        {
+            Normalized(first);
+            Normalized(second);
+            var result = new double[Math.Max(first.Length, second.Length)];
+            for (var i = 0; i < result.Length; i++)
+            {
+                result[i] = (i < first.Length ? first[i] : 0) + (i < second.Length ? second[i] : 0);
+            }
+
             return result;
         }
 

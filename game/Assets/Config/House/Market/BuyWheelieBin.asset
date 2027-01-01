@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5e1a1b9472a846cf8ff7b2eb4c59719, type: 3}
+  m_Name: BuyWheelieBin
+  m_EditorClassIdentifier: Golden.Config::Golden.Config.ContainerOfferConfig
+  offerId: wheelie-bin
+  displayName: Wheelie Bin
+  description: 'A bin on wheels: holds 12500 hair.'
+  category: Bags
+  displayOrder: 12
+  costs: 01000000i
+  prerequisites:
+  - offer: {fileID: 11400000, guid: c4d354bd2899141269c6f0eec1cf6dfe, type: 2}
+    minLevel: 1
+  devOnly: 0
+  container: {fileID: 11400000, guid: bc1be18121f4d43d3ab25b398db112fe, type: 2}

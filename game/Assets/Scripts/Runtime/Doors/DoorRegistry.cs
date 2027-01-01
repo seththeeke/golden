@@ -13,7 +13,7 @@ namespace Golden.Runtime.Doors
         /// <summary>The authored doors.</summary>
         public IReadOnlyList<DoorAuthoring> Doors => doors;
 
-        /// <summary>The definition of every authored door; with <paramref name="hair"/> false every <c>BlockedBy</c> is dropped (docs/specs/04-hair-world.md rule 3.9.3).</summary>
+        /// <summary>The definition of every authored door; with <paramref name="hair"/> false every <c>BlockedBy</c> is dropped (docs/specs/04-hair-world.md rule 3.9.3) and every required cleanliness kept, which a level with no zones meets at once.</summary>
         public IReadOnlyList<DoorDefinition> CollectDefinitions(bool hair)
         {
             var definitions = new List<DoorDefinition>(doors.Length);
@@ -27,7 +27,7 @@ namespace Golden.Runtime.Doors
                 var definition = door.ToDefinition();
                 definitions.Add(hair
                     ? definition
-                    : new DoorDefinition(definition.Id, definition.DisplayName, definition.FromRoom, definition.ToRoom, null));
+                    : new DoorDefinition(definition.Id, definition.DisplayName, definition.FromRoom, definition.ToRoom, null, definition.RequiredCleanliness));
             }
 
             return definitions;

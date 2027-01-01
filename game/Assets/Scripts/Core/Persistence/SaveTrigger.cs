@@ -26,5 +26,8 @@ namespace Golden.Core.Persistence
 
         /// <summary>A developer command asked for it.</summary>
         MANUAL,
+
+        /// <summary>Goldie conceded: the campaign is complete (docs/specs/27-final-boss.md rule 3.9.1).</summary>
+        VICTORY,
     }
 }

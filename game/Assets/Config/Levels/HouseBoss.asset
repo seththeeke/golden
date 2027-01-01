@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddb2c00f8e6fd446098f377b6582a284, type: 3}
+  m_Name: HouseBoss
+  m_EditorClassIdentifier: Golden.Config::Golden.Config.BossConfig
+  doorId: house-door-goldie
+  arenaRoomId: goldies-room
+  requiredCleanliness: 0.8
+  bedReachMeters: 2.5
+  arenaCenter: {x: 66, y: -200, z: 2.9}
+  bedCenter: {x: 66, y: -199.4, z: 2.9}
+  bedHalfExtents: {x: 4, y: 0.6, z: 3}
+  dogFlap: {x: 90, y: -200, z: 2.9}
+  kickOutPoint: {x: 34.2, y: 0, z: 2.9}
+  kickOutYawDegrees: 90
+  finalBedPoint: {x: 0, y: 0, z: 3.6}
+  finalShotPosition: {x: 0, y: 2.2, z: -3.5}
+  finalShotEulerDegrees: {x: 17.216074, y: 0, z: 0}
+  strollSeconds: 4
+  lookSeconds: 2
+  barkSeconds: 2
+  growSeconds: 3
+  rageSeconds: 3
+  concedeSeconds: 6
+  runTimeLimitSeconds: 90
+  runSpeedMetersPerSecond: 9
+  routeChangeSeconds: 6
+  dropSeconds: 30
+  clumpCount: 40
+  clumpHair: 6
+  clumpRadiusMeters: 0.4
+  routes:
+  - points:
+    - {x: 66, y: -200, z: 14.9}
+    - {x: 70.5922, y: -200, z: 13.986553}
+    - {x: 74.48528, y: -200, z: 11.385281}
+    - {x: 77.086555, y: -200, z: 7.4922013}
+    - {x: 78, y: -200, z: 2.8999996}
+    - {x: 77.086555, y: -200, z: -1.6922021}
+    - {x: 74.48528, y: -200, z: -5.585281}
+    - {x: 70.5922, y: -200, z: -8.186556}
+    - {x: 66, y: -200, z: -9.1}
+    - {x: 61.4078, y: -200, z: -8.186554}
+    - {x: 57.514717, y: -200, z: -5.58528}
+    - {x: 54.913445, y: -200, z: -1.6921973}
+    - {x: 54, y: -200, z: 2.9000003}
+    - {x: 54.913445, y: -200, z: 7.492203}
+    - {x: 57.51472, y: -200, z: 11.385284}
+    - {x: 61.4078, y: -200, z: 13.986555}
+  - points:
+    - {x: 66, y: -200, z: 16.9}
+    - {x: 73.65367, y: -200, z: 15.834312}
+    - {x: 80.142136, y: -200, z: 12.799496}
+    - {x: 84.47759, y: -200, z: 8.257568}
+    - {x: 86, y: -200, z: 2.8999994}
+    - {x: 84.47759, y: -200, z: -2.4575691}
+    - {x: 80.142136, y: -200, z: -6.999495}
+    - {x: 73.65366, y: -200, z: -10.034315}
+    - {x: 66, y: -200, z: -11.1}
+    - {x: 58.346333, y: -200, z: -10.034313}
+    - {x: 51.857864, y: -200, z: -6.999493}
+    - {x: 47.522408, y: -200, z: -2.4575639}
+    - {x: 46, y: -200, z: 2.9000003}
+    - {x: 47.52241, y: -200, z: 8.25757}
+    - {x: 51.85787, y: -200, z: 12.799498}
+    - {x: 58.346333, y: -200, z: 15.834314}
+  - points:
+    - {x: 67, y: -200, z: 2.9}
+    - {x: 69.34315, y: -200, z: 8.556854}
+    - {x: 75, y: -200, z: 10.9}
+    - {x: 80.65685, y: -200, z: 8.556854}
+    - {x: 83, y: -200, z: 2.8999994}
+    - {x: 80.65685, y: -200, z: -2.756855}
+    - {x: 75, y: -200, z: -5.1}
+    - {x: 69.34315, y: -200, z: -2.7568521}
+    - {x: 65, y: -200, z: 2.9}
+    - {x: 62.656853, y: -200, z: 8.556854}
+    - {x: 57, y: -200, z: 10.9}
+    - {x: 51.343147, y: -200, z: 8.556854}
+    - {x: 49, y: -200, z: 2.8999994}
+    - {x: 51.343147, y: -200, z: -2.756855}
+    - {x: 57, y: -200, z: -5.1}
+    - {x: 62.656857, y: -200, z: -2.7568521}
+  digTimeLimitSeconds: 120
+  digScale: 3
+  holeIntervalSeconds: 9
+  maxActiveHoles: 3
+  holeCount: 12
+  holeRadiusMeters: 0.8
+  digRadiusMeters: 20
+  holeStartHair: 10
+  holeGrowthHairPerSecond: 2
+  holeOverflowHair: 40
+  digMoundHair: 40
+  digMoundRadiusMeters: 1.4
+  stormTimeLimitSeconds: 150
+  stormScale: 6
+  waveCount: 5
+  waveIntervalSeconds: 20
+  launchSpreadSeconds: 2
+  flightSeconds: 0.8
+  hairballsPerWave: 15
+  aimedFraction: 0.5
+  leadSeconds: 1
+  aimJitterMeters: 2.5
+  stormRadiusMeters: 22
+  cloudRadiusMeters: 6
+  stormMoundHair: 14
+  stormMoundRadiusMeters: 0.9
+  hitRadiusMeters: 1
+  splatSeconds: 2

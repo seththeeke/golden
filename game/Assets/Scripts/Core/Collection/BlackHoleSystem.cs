@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Golden.Core.Boss;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
@@ -27,14 +28,17 @@ namespace Golden.Core.Collection
         private readonly List<BlackHole> _bodies = new List<BlackHole>();
         private readonly List<ZoneId> _candidates = new List<ZoneId>();
         private readonly List<BlackHole> _collapsed = new List<BlackHole>();
+        private readonly List<ZoneId> _bossCandidates = new List<ZoneId>();
+        private readonly BossHair? _bossHair;
         private int _nextId = 1;
         private double _lastRadius;
         private double _lastRate;
         private double _lastLifetime;
 
-        /// <summary>Creates the system with no bodies.</summary>
-        public BlackHoleSystem(GameState state, HairWorld hair, Loadout loadout, StatSheet stats, EconomySystem economy, IGameEvents events, Func<bool> isPaused)
+        /// <summary>Creates the system with no bodies; bodies also pull from <paramref name="bossHair"/>'s piles, which bank nothing (docs/specs/27-final-boss.md rules 3.3.3 and 3.3.4).</summary>
+        public BlackHoleSystem(GameState state, HairWorld hair, Loadout loadout, StatSheet stats, EconomySystem economy, IGameEvents events, Func<bool> isPaused, BossHair? bossHair = null)
         {
+            _bossHair = bossHair;
             _state = state;
             _hair = hair;
             _loadout = loadout;
@@ -169,14 +173,22 @@ namespace Golden.Core.Collection
             }
         }
 
+        /// <summary>Pulls the body's share from every level zone and boss pile in its radius; returns the level hair, the only hair that banks.</summary>
         private double Pull(BlackHole body, double deltaSeconds)
         {
             _candidates.Clear();
             _hair.ZonesIntersecting(body.Position, LastRadius, _candidates);
-            var available = 0.0;
-            foreach (var zone in _candidates)
+            var levelCount = _candidates.Count;
+            if (_bossHair != null)
             {
-                available += _hair.Remaining(zone);
+                _bossHair.PilesIntersecting(body.Position, LastRadius, _bossCandidates);
+                _candidates.AddRange(_bossCandidates);
+            }
+
+            var available = 0.0;
+            for (var i = 0; i < _candidates.Count; i++)
+            {
+                available += i < levelCount ? _hair.Remaining(_candidates[i]) : _bossHair!.Remaining(_candidates[i]);
             }
 
             if (!(available > 0))
@@ -186,12 +198,22 @@ namespace Golden.Core.Collection
 
             var actual = Math.Min(LastRate * deltaSeconds, available);
             var removed = 0.0;
-            foreach (var zone in _candidates)
+            for (var i = 0; i < _candidates.Count; i++)
             {
-                var share = actual * _hair.Remaining(zone) / available;
+                var zone = _candidates[i];
+                var level = i < levelCount;
+                var share = actual * (level ? _hair.Remaining(zone) : _bossHair!.Remaining(zone)) / available;
                 if (share > 0)
                 {
-                    removed += _hair.Remove(zone, share);
+                    if (level)
+                    {
+                        removed += _hair.Remove(zone, share);
+                    }
+                    else
+                    {
+                        _bossHair!.Remove(zone, share);
+                    }
+
                     body.Touched.Add(zone);
                 }
             }

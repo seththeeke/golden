@@ -11,5 +11,8 @@ namespace Golden.Core.Doors
 
         /// <summary>The door's blocking zone still blocks.</summary>
         BLOCKED_BY_HAIR,
+
+        /// <summary>A gated door waits for the level's overall cleanliness to reach its required fraction (docs/specs/27-final-boss.md rule 3.1.2).</summary>
+        HOUSE_NOT_CLEAN,
     }
 }

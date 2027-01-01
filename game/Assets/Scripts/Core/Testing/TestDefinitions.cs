@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Golden.Core.Boss;
 using Golden.Core.Definitions;
 using Golden.Core.Doors;
 using Golden.Core.Containers;
@@ -83,6 +84,76 @@ namespace Golden.Core.Testing
 
         /// <summary><see cref="Game"/> on <see cref="DoorLevel"/>.</summary>
         public static GameDefinition DoorGame() => Game() with { Level = DoorLevel() };
+
+        /// <summary>The room "goldies-room", the arena of <see cref="BossLevel"/>.</summary>
+        public static RoomDefinition GoldiesRoom() => new RoomDefinition(new RoomId("goldies-room"), "Goldie's Room");
+
+        /// <summary>"pg-door-goldie", "Goldie's Door", "room-a" to "goldies-room", gated at 0.80 (docs/specs/27-final-boss.md rule 3.1.4).</summary>
+        public static DoorDefinition GoldieDoor() => new DoorDefinition(new DoorId("pg-door-goldie"), "Goldie's Door", new RoomId("room-a"), new RoomId("goldies-room"), null, 0.80);
+
+        /// <summary>The center of the test arena's floor: (0, -200, 60).</summary>
+        public static Vector3 ArenaCenter => new Vector3(0, -200, 60);
+
+        /// <summary>Three closed loops of 16 floor points around the bed: a circle of radius 12 m, an ellipse of 10 by 7 m half-axes, and a figure-eight of two 4 m circles 9 m east and west of the bed.</summary>
+        public static IReadOnlyList<IReadOnlyList<Vector3>> BossRoutes()
+        {
+            const int points = 16;
+            var circle = new List<Vector3>();
+            var ellipse = new List<Vector3>();
+            var eight = new List<Vector3>();
+            var center = ArenaCenter;
+            for (var i = 0; i < points; i++)
+            {
+                var angle = 2 * Math.PI * i / points;
+                circle.Add(center + new Vector3((float)(12 * Math.Sin(angle)), 0, (float)(12 * Math.Cos(angle))));
+                ellipse.Add(center + new Vector3((float)(10 * Math.Sin(angle)), 0, (float)(7 * Math.Cos(angle))));
+            }
+
+            for (var i = 0; i < points / 2; i++)
+            {
+                var angle = 2 * Math.PI * i / (points / 2);
+                eight.Add(center + new Vector3((float)(9 - (4 * Math.Cos(angle))), 0, (float)(4 * Math.Sin(angle))));
+            }
+
+            for (var i = 0; i < points / 2; i++)
+            {
+                var angle = 2 * Math.PI * i / (points / 2);
+                eight.Add(center + new Vector3((float)(-9 + (4 * Math.Cos(angle))), 0, (float)(4 * Math.Sin(angle))));
+            }
+
+            return new IReadOnlyList<Vector3>[] { circle, ellipse, eight };
+        }
+
+        /// <summary>A short, test-friendly battle in an arena at <see cref="ArenaCenter"/>: an 8 by 1.2 by 6 m bed at its center, 2.5 m reach, the dog flap 25 m north; intro 1, 0.5 and 0.5 s, grow and rage 1 s, concede 3 s; Phase 1 of 60 s with 8 clumps of 6 hair over 4 s at 9 m/s, routes changing every 2 s; Phase 2 of 60 s with 4 holes every 3 s, at most 3, growing from 10 by 2 per second and overflowing at 40; Phase 3 of 60 s with 2 waves of 4 hairballs 5 s apart.</summary>
+        public static BossDefinition Boss() => new BossDefinition(
+            new DoorId("pg-door-goldie"), new RoomId("goldies-room"), 0.80,
+            ArenaCenter, ArenaCenter + new Vector3(0, 0.6f, 0), new Vector3(4, 0.6f, 3), 2.5,
+            ArenaCenter + new Vector3(0, 0, 25), new Vector3(0, 0, 23.5f), 0,
+            new Vector3(0, 0, 3), new Vector3(0, 1.7f, 0), new Vector3(10, 0, 0),
+            new BossIntroDefinition(StrollSeconds: 1, LookSeconds: 0.5, BarkSeconds: 0.5, GrowSeconds: 1, RageSeconds: 1),
+            new BossRunDefinition(
+                TimeLimitSeconds: 60, SpeedMetersPerSecond: 9, RouteChangeSeconds: 2, DropSeconds: 4,
+                ClumpCount: 8, ClumpHair: 6, ClumpRadiusMeters: 0.4, Routes: BossRoutes()),
+            new BossDigDefinition(
+                TimeLimitSeconds: 60, Scale: 3, IntervalSeconds: 3, MaxActiveHoles: 3, HoleCount: 4, HoleRadiusMeters: 0.8,
+                DigRadiusMeters: 20, StartHair: 10, GrowthHairPerSecond: 2, OverflowHair: 40, MoundHair: 40, MoundRadiusMeters: 1.4),
+            new BossStormDefinition(
+                TimeLimitSeconds: 60, Scale: 6, WaveCount: 2, WaveIntervalSeconds: 5, HairballsPerWave: 4, LaunchSpreadSeconds: 1,
+                FlightSeconds: 0.8, AimedFraction: 0.5, LeadSeconds: 1.0, AimJitterMeters: 2.5, StormRadiusMeters: 22,
+                MoundHair: 14, MoundRadiusMeters: 0.9, HitRadiusMeters: 1.0, SplatSeconds: 2),
+            CloudRadiusMeters: 6, ConcedeSeconds: 3);
+
+        /// <summary><see cref="Level"/> with <see cref="GoldiesRoom"/>, "zone-a" (100 hair), "zone-b" (200 hair) and "zone-c" (100 hair at x 8, z 5), <see cref="GoldieDoor"/> and <see cref="Boss"/>.</summary>
+        public static LevelDefinition BossLevel() => Level() with
+        {
+            Rooms = Rooms(Room(), GoldiesRoom()),
+            Zones = Zones(Zone("zone-a", 100, 0, 5), Zone("zone-b", 200, 4, 5), Zone("zone-c", 100, 8, 5)),
+            Doors = Doors(GoldieDoor()),
+            Boss = Boss(),
+        };
+
+        /// <summary><see cref="TierGame"/> on <see cref="BossLevel"/>: every utensil and Mjolnir, and the final battle.</summary>
+        public static GameDefinition BossGame() => TierGame() with { Level = BossLevel() };
 
         /// <summary>Blocking threshold 0.10, clean epsilon 0.01.</summary>
         public static HairWorldDefinition HairWorld() => new HairWorldDefinition(0.10, 0.01);

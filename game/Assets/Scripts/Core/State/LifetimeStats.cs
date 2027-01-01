@@ -3,8 +3,11 @@ namespace Golden.Core.State
     /// <summary>Totals over the whole campaign. Only systems in Golden.Core change them.</summary>
     public sealed class LifetimeStats
     {
-        /// <summary>Hair picked up by every tool.</summary>
+        /// <summary>Level hair picked up by every tool.</summary>
         public double HairCollected { get; internal set; }
+
+        /// <summary>Boss hair taken from the final battle's piles (docs/specs/27-final-boss.md rule 3.3.4).</summary>
+        public double BossHairCollected { get; internal set; }
 
         /// <summary>Hair emptied into the collection station.</summary>
         public double HairDeposited { get; internal set; }

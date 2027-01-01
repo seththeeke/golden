@@ -1,3 +1,4 @@
+using Golden.Core.Boss;
 using Golden.Core.Definitions;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
@@ -25,7 +26,7 @@ namespace Golden.Core.Persistence
         private double _sinceAutosaveSeconds;
         private bool _stopped;
 
-        /// <summary>Subscribes to deposits, purchases and equips.</summary>
+        /// <summary>Subscribes to deposits, purchases and equips, and saves at once on <see cref="BossVictory"/> (docs/specs/27-final-boss.md rule 3.9.1).</summary>
         public SaveSystem(GameDefinition definition, GameState state, GameServices services, IGameEvents events)
         {
             _slot = definition.Level.SaveSlot;
@@ -38,6 +39,7 @@ namespace Golden.Core.Persistence
             events.Subscribe<HairDeposited>(_ => RequestSave(SaveTrigger.DEPOSIT));
             events.Subscribe<ItemPurchased>(_ => RequestSave(SaveTrigger.PURCHASE));
             events.Subscribe<EquipmentEquipped>(_ => RequestSave(SaveTrigger.EQUIP));
+            events.Subscribe<BossVictory>(_ => SaveNow(SaveTrigger.VICTORY));
         }
 
         /// <summary>True after <see cref="StartOver"/>: the session writes nothing more.</summary>

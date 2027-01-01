@@ -22,7 +22,7 @@ namespace Golden.Runtime.Tests.House
         /// The sun, 26 downlights, the two chimney wall lights and the five ring chandeliers' point lights (rule 3.14), the kitchen's 20
         /// downlights (rule 3.18.5), the island chandelier's 3 (rule 3.18.4.7), the master suite's 20 (rule 3.19.8), and rules 3.23 to 3.30's downlights: garage 15, pool 32, game room 21, weight room 16, kids' wing 36 and halls 21.
         /// </summary>
-        private const int LightCount = 218;
+        private const int LightCount = 222;
 
         private PlayerTestSupport _player = new PlayerTestSupport();
 
@@ -174,7 +174,7 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load("House", false);
             var lights = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Light>(true)).ToArray();
-            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 207 downlights, 2 chimney wall lights, 5 ring chandelier lights and 3 island chandelier lights");
+            Assert.AreEqual(LightCount, lights.Length, "expected the sun, 207 downlights, 2 chimney wall lights, 5 ring chandelier lights, 3 island chandelier lights, and Goldie's passage lamp and three barn lights");
             var before = lights.Select(l => (l.enabled, l.intensity, l.color)).ToList();
 
             yield return PlayerTestSupport.Hold(3f, _ => { });

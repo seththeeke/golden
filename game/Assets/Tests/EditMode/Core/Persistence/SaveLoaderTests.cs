@@ -115,10 +115,10 @@ namespace Golden.Core.Tests.Persistence
         [Test]
         public void NewerSchemaIsTreatedAsCorrupt()
         {
-            Put(Played().Replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"), null);
+            Put(Played().Replace("\"schemaVersion\": 2", "\"schemaVersion\": 3"), null);
             var result = Load();
             Assert.AreEqual(LoadOutcome.NEW_AFTER_CORRUPTION, result.Outcome);
-            StringAssert.Contains("schemaVersion 2 is not supported", _log.Entries.Single().Message);
+            StringAssert.Contains("schemaVersion 3 is not supported", _log.Entries.Single().Message);
         }
 
         [Test]

@@ -145,6 +145,31 @@ namespace Golden.Core.Persistence
                 }
             }
 
+            // Schema 2's boss values are repaired, not rejected (docs/specs/27-final-boss.md rule 3.10.3).
+            var attempts = data.Boss.Attempts;
+            if (attempts is not int count)
+            {
+                log.Add("Replaced missing boss.attempts with 0");
+                attempts = 0;
+            }
+            else if (count < 0)
+            {
+                log.Add($"Replaced negative boss.attempts {count} with 0");
+                attempts = 0;
+            }
+
+            var bossHair = data.Lifetime.BossHairCollected;
+            if (bossHair is not double hair)
+            {
+                log.Add("Replaced missing lifetime.bossHairCollected with 0");
+                bossHair = 0;
+            }
+            else if (!(hair >= 0) || double.IsInfinity(hair))
+            {
+                log.Add($"Replaced {(hair < 0 ? "negative" : "invalid")} lifetime.bossHairCollected {Format(hair)} with 0");
+                bossHair = 0;
+            }
+
             owned.Sort(string.CompareOrdinal);
             openDoors.Sort(string.CompareOrdinal);
             var fixedData = new SaveData
@@ -161,6 +186,7 @@ namespace Golden.Core.Persistence
                 OfferLevels = offerLevels,
                 Zones = zones,
                 OpenDoors = openDoors,
+                Boss = new BossSave { Attempts = attempts, CampaignComplete = data.Boss.CampaignComplete },
                 Lifetime = new LifetimeSave
                 {
                     HairCollected = data.Lifetime.HairCollected,
@@ -168,6 +194,7 @@ namespace Golden.Core.Persistence
                     CoinsEarned = data.Lifetime.CoinsEarned,
                     CoinsSpent = data.Lifetime.CoinsSpent,
                     Deposits = data.Lifetime.Deposits,
+                    BossHairCollected = bossHair,
                 },
             };
             return new SaveValidation(true, Array.Empty<string>(), log, fixedData);

@@ -13,7 +13,7 @@ namespace Golden.Core.Collection
         /// <summary>What the request did.</summary>
         public CollectionOutcome Outcome { get; }
 
-        /// <summary>Hair moved into the container.</summary>
+        /// <summary>Hair the request took: level hair moved into the container or banked, plus boss hair (docs/specs/27-final-boss.md rule 3.3.4).</summary>
         public double CollectedHair { get; }
     }
 }

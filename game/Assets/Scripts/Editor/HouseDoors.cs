@@ -70,6 +70,7 @@ namespace Golden.Editor
             ("house-door-kid-girl", "Girl's Bedroom Door", "house-hall-north", "house-kid-girl", new Vector3(17.5f, 0f, 13.5f), null, AlongXYaw, SlideEast),
             ("house-door-bath-boy", "Boy's Bath Door", "house-kid-boy", "house-kids-bath", new Vector3(33.4f, 0f, 11.5f), null, AlongZYaw, SlideSouth),
             ("house-door-bath-girl", "Girl's Bath Door", "house-kid-girl", "house-kids-bath", new Vector3(33.4f, 0f, 15.3f), null, AlongZYaw, SlideNorth),
+            ("house-door-goldie", "Goldie's Door", "house-hall-east", "goldies-room", new Vector3(35.2f, 0f, 2.9f), null, AlongZYaw, SlideSouth),
         };
 
         /// <summary>

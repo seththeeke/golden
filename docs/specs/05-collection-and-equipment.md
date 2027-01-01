@@ -437,6 +437,8 @@ No new objects. The player starts with tweezers south of the piles of `docs/spec
 
 ### COL-5: Vacuums
 
+Superseded: by the owner's decision of 2026-12-31, the utensil line of `docs/specs/16-equipment-tiers.md` (`TOOL-1` to `TOOL-5`) replaces these two vacuums with its hand vacuum and shop vacuum. This leg is not built.
+
 1. Requires: COL-6, HUD-2.
 2. Build: the `HandheldVacuum` and `BackpackVacuum` assets in `PlaygroundBalance.equipment`; the models and effects of rule 3.6.8; their `ToolVisuals.asset` entries and `ToolModelKind` members.
 3. Tests: the `COL-5` cases of `CollectionDriverTests` and `CollectionEffectsTests`.

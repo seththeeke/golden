@@ -170,8 +170,10 @@ namespace Golden.Core.Tests.Persistence
                 _session.Saves.Flush();
             }
 
-            Assert.AreEqual(8, _events.Recorded.Count);
-            for (var i = 0; i < 8; i++)
+            var count = Enum.GetValues(typeof(SaveTrigger)).Length;
+            Assert.AreEqual(9, count);
+            Assert.AreEqual(count, _events.Recorded.Count);
+            for (var i = 0; i < count; i++)
             {
                 Assert.AreEqual((SaveTrigger)i, ((GameSaved)_events.Recorded[i]).Trigger);
                 Assert.AreEqual(Slot, ((GameSaved)_events.Recorded[i]).Slot);

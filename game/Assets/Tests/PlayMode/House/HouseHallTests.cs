@@ -48,8 +48,8 @@ namespace Golden.Runtime.Tests.House
         private const float CasingDepth = 0.02f;
         private const float WallThickness = 0.2f;
 
-        // Rule 3.23.6: the dog's bedroom door in the east hall's east wall.
-        private const string DogDoorPath = "/House/HallEast/DoorDogBedroom";
+        // docs/specs/27-final-boss.md leg BOSS-6: Goldie's door in the east hall's east wall.
+        private const string DogDoorPath = "/Doors/house-door-goldie";
         private const float DogWallFace = 35.1f;
         private const float DogLeafFace = 35.175f;
         private const float DogDoorZ = 2.9f;
@@ -92,7 +92,7 @@ namespace Golden.Runtime.Tests.House
             ("house-door-pool", new Vector3(-22.2f, 0f, 13.6f), Vector3.back),
             ("house-door-east-hall", new Vector3(10.868f, 0f, 3.05f), Vector3.right),
             ("house-door-kid-boy", new Vector3(26.0f, 0f, 4.2f), Vector3.back),
-            ("DoorDogBedroom", new Vector3(35.1f, 0f, 2.9f), Vector3.left),
+            ("house-door-goldie", new Vector3(35.1f, 0f, 2.9f), Vector3.left),
             ("house-door-gym", new Vector3(9.75f, 0f, 13.4f), Vector3.back),
             ("house-door-kid-girl", new Vector3(17.5f, 0f, 13.4f), Vector3.back),
         };
@@ -269,13 +269,17 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheDogsBedroomDoorIsNoStationAndStopsThePlayer()
+        public IEnumerator GoldiesDoorIsAGatedStationThatStopsThePlayerBelowEightyPercent()
         {
-            yield return _player.Load(Scene, false);
+            // With hair on: a house with no hair is all clean, so the gate stands open.
+            yield return _player.Load(Scene, true);
             var door = Find(DogDoorPath);
-            Assert.IsNull(door.GetComponentInChildren<DoorStation>(), "the dog's bedroom door is a DoorStation");
-            Assert.IsNull(GameObject.Find("/Doors/DoorDogBedroom"), "the dog's bedroom door is a working door");
-            Assert.IsFalse(Find("/Doors").GetComponentsInChildren<DoorStation>().Any(s => s.transform.position.x > DogWallFace), "a working door stands in the dog's bedroom wall");
+            var station = door.GetComponent<DoorStation>();
+            Assert.IsNotNull(station, "Goldie's door is no DoorStation");
+            Assert.IsFalse(station.CanInteract(out var reason), "Goldie's door opens below 80%");
+            StringAssert.StartsWith("Clean 80% of the house to get access to Goldie's room", reason);
+            Assert.IsNotNull(door.transform.Find("GoldieSign"), "Goldie's door has no sign");
+            Assert.Less(door.transform.Find("GoldieSign").position.x, DogWallFace, "the sign is not on the hall face");
 
             yield return _player.Settle(new Vector3(33.6f, 0f, DogDoorZ));
             _player.Look.LookAt(new Vector3(DogWallFace, 1.5f, DogDoorZ));
@@ -287,8 +291,9 @@ namespace Golden.Runtime.Tests.House
 
             var position = _player.Motor.transform.position;
             var radius = _player.Motor.GetComponent<CharacterController>().radius;
-            Assert.Less(position.x, DogLeafFace - (radius * 0.9f), $"the player went into the dog's bedroom door: {position}");
-            Assert.Greater(position.x, DogWallFace - radius - 0.15f, $"the player did not reach the dog's bedroom door: {position}");
+            Assert.Less(position.x, DogLeafFace - (radius * 0.9f), $"the player went into Goldie's door: {position}");
+            // The sign hangs 0.3 m proud of the door, at head height, so the player stops at the sign or the door.
+            Assert.Greater(position.x, DogWallFace - radius - 0.5f, $"the player did not reach Goldie's door: {position}");
         }
 
         /// <summary>The width of the clear gap at 1.2 m along the opening's wall, found by rays from its center along the wall's center plane.</summary>

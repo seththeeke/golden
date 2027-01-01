@@ -96,7 +96,7 @@ namespace Golden.Core.Tests.Doors
         public void AnUnknownDoorThrowsNamingIt()
         {
             var unknown = new DoorId("pg-door-nowhere");
-            StringAssert.Contains("pg-door-nowhere", Assert.Throws<KeyNotFoundException>(() => _session.Doors.IsOpen(unknown)).Message);
+            StringAssert.Contains("pg-door-nowhere", Assert.Throws<KeyNotFoundException>(() => _session.Doors.IsOpen(unknown))!.Message);
             Assert.Throws<KeyNotFoundException>(() => _session.Doors.Check(unknown));
             Assert.Throws<KeyNotFoundException>(() => _session.Doors.Open(unknown));
         }

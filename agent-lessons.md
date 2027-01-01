@@ -536,7 +536,23 @@ Eight models shipped to the owner looking wrong, and tests that only checked par
 1. Export every part as a direct child of the root, naming it with its path (`Drum__Roll`), and rebuild the nesting in Unity (`ToolRig.Nest`).
 2. After importing a new model, read its transforms back in Unity (`localPosition`, `localEulerAngles` of each child) and render it from the player camera before judging it.
 
-# 36. Draws queued from LateUpdate never reach a manual Camera.Render, and teardown must not create objects
+# 36. A test filter with several names matches nothing, and a polling loop waits it out
+
+## Problem Statement
+
+`unity command test run --filter-type testName --filter "A;B;C;D"` was given four namespace prefixes joined by semicolons. The filter matched no test, the command printed `No PlayMode tests matched` and started nothing, and the polling loop after it waited the full ten minutes for a run that never began. It happened twice in one run.
+
+## Why it was bad
+
+Twenty minutes went to waiting on nothing, and the second time the wait also hid a compile error that the run would have reported at once.
+
+## What to do instead
+
+1. Pass one name or prefix per `--filter`, such as `Golden.Runtime.Tests.House`, and run the groups one after another.
+2. Read the `test run` output before polling: stop when it says no tests matched or reports an error.
+3. Recompile and confirm `failed: false` before starting a test run.
+
+# 37. Draws queued from LateUpdate never reach a manual Camera.Render, and teardown must not create objects
 
 ## Problem Statement
 
@@ -551,7 +567,7 @@ The screenshots used to judge the fur were wrong, and a one-line teardown call t
 1. Issue per-camera draws from `RenderPipelineManager.beginCameraRendering` with `RenderParams.camera` set to that camera, so every render, manual ones included, draws them.
 2. In `OnDestroy` and `OnDisable`, only look objects up (`HairField.TryFor`); never call anything that can create an object or move one between scenes.
 
-# 37. A render texture flips the projection, and Runtime cannot see Presentation
+# 38. A render texture flips the projection, and Runtime cannot see Presentation
 
 ## Problem Statement
 

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Golden.Editor
 {
-    /// <summary>Writes the utensil line, the bag line and the level upgrades of docs/specs/16-equipment-tiers.md sections 3.4 and 5, lists them in the playground balance, and gives the house its own priced market.</summary>
+    /// <summary>Writes the utensil line, the five bags and the level upgrades of docs/specs/16-equipment-tiers.md sections 3.4 and 5, lists them in the playground balance, and gives the house its own priced market.</summary>
     public static class EquipmentTierAssets
     {
         /// <summary>The playground's catalog folder for tools.</summary>
@@ -30,6 +30,9 @@ namespace Golden.Editor
         private const string Utensils = "Utensils";
         private const string Bags = "Bags";
         private const string Upgrades = "Upgrades";
+        private const string PortableBinText = "A bigger bin: holds 2500 hair.";
+        private const string WheelieBinText = "A bin on wheels: holds 12500 hair.";
+        private const string PocketDimensionText = "The biggest bag, a fold in space: holds 62500 hair.";
 
         /// <summary>The seven new utensils of section 5 and the lint roller they follow, in tier order: asset name, id, name, description, tier, targeting, activation, amount, rate, range, radius, cooldown, banks, max active, lifetime, house cost.</summary>
         private static Tool[] Tools => new[]
@@ -58,6 +61,8 @@ namespace Golden.Editor
             Bag("SmallBag", "small-bag", "Phanny Pack", 1, 100);
             Bag("LaundrySack", "laundry-sack", "Backpack", 2, 500);
             var bin = Bag("PortableBin", "portable-bin", "Portable Bin", 3, 2500);
+            var wheelie = Bag("WheelieBin", "wheelie-bin", "Wheelie Bin", 4, 12500);
+            var pocket = Bag("PocketDimension", "pocket-dimension", "Pocket Dimension", 5, 62500);
 
             var playgroundOffers = new List<MarketOfferConfig>();
             MarketOfferConfig? previous = null;
@@ -76,7 +81,11 @@ namespace Golden.Editor
                 WriteCommon(sack, "laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", Bags, 2, new[] { 1 }, null);
             }
 
-            playgroundOffers.Add(BagOffer($"{MarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", "The biggest bag: holds 2500 hair.", 20, 1, bin, sack));
+            var buyBin = BagOffer($"{MarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", PortableBinText, 20, 1, bin, sack);
+            var buyWheelie = BagOffer($"{MarketFolder}/BuyWheelieBin.asset", "wheelie-bin", "Wheelie Bin", WheelieBinText, 21, 1, wheelie, buyBin);
+            playgroundOffers.Add(buyBin);
+            playgroundOffers.Add(buyWheelie);
+            playgroundOffers.Add(BagOffer($"{MarketFolder}/BuyPocketDimension.asset", "pocket-dimension", "Pocket Dimension", PocketDimensionText, 22, 1, pocket, buyWheelie));
 
             var balance = AssetDatabase.LoadAssetAtPath<BalanceProfile>(PlaygroundBalancePath);
             if (balance != null)
@@ -88,6 +97,8 @@ namespace Golden.Editor
                 }
 
                 Append(so.FindProperty("containers"), bin);
+                Append(so.FindProperty("containers"), wheelie);
+                Append(so.FindProperty("containers"), pocket);
                 foreach (var offer in playgroundOffers)
                 {
                     Append(so.FindProperty("market"), offer);
@@ -123,7 +134,11 @@ namespace Golden.Editor
 
             var backpack = BagOffer($"{HouseMarketFolder}/BuyBackpack.asset", "laundry-sack", "Backpack", "A bigger bag: holds 500 hair.", 10, Price(40), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/LaundrySack.asset"), null);
             offers.Add(backpack);
-            offers.Add(BagOffer($"{HouseMarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", "The biggest bag: holds 2500 hair.", 11, Price(300), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/PortableBin.asset"), backpack));
+            var portableBin = BagOffer($"{HouseMarketFolder}/BuyPortableBin.asset", "portable-bin", "Portable Bin", PortableBinText, 11, Price(300), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/PortableBin.asset"), backpack);
+            var wheelieBin = BagOffer($"{HouseMarketFolder}/BuyWheelieBin.asset", "wheelie-bin", "Wheelie Bin", WheelieBinText, 12, Price(1200), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/WheelieBin.asset"), portableBin);
+            offers.Add(portableBin);
+            offers.Add(wheelieBin);
+            offers.Add(BagOffer($"{HouseMarketFolder}/BuyPocketDimension.asset", "pocket-dimension", "Pocket Dimension", PocketDimensionText, 13, Price(5000), AssetDatabase.LoadAssetAtPath<ContainerConfig>($"{ContainerFolder}/PocketDimension.asset"), wheelieBin));
 
             var levels = new[] { Price(20), Price(50), Price(120), Price(300), Price(700) };
             offers.Add(LevelOffer("MovementSpeed", "movement-speed", "Movement Speed", "Walk and run faster.", 20, levels, "Move speed", StatId.MOVE_SPEED));

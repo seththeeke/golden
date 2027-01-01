@@ -26,6 +26,9 @@ namespace Golden.Runtime.Player
         /// <summary>True when the controller touched the ground on its last move.</summary>
         public bool IsGrounded => controller != null && controller.isGrounded;
 
+        /// <summary>While true the player takes no horizontal input and cannot jump; gravity still applies (docs/specs/27-final-boss.md rule 3.4.2).</summary>
+        public bool MovementLocked { get; set; }
+
         /// <summary>The current velocity in world space.</summary>
         public Vector3 Velocity => new Vector3(_horizontal.X, _vertical, _horizontal.Y);
 
@@ -75,12 +78,19 @@ namespace Golden.Runtime.Player
             var gameplay = input.Input.Gameplay;
             _coyote.Update(grounded, dt);
 
-            var move = gameplay.Move.ReadValue<Vector2>();
-            var clamped = MovementMath.ClampInput(new Numerics.Vector2(move.x, move.y));
-            var speed = (float)MovementMath.TargetSpeed(_session.Stats.MoveSpeedMetersPerSecond, gameplay.Sprint.IsPressed(), player.SprintMultiplier);
-            var world = ((transform.right * clamped.X) + (transform.forward * clamped.Y)) * speed;
-            var acceleration = player.GroundAccelerationMetersPerSecond2 * (grounded ? 1.0 : player.AirControl);
-            _horizontal = MovementMath.Accelerate(_horizontal, new Numerics.Vector2(world.x, world.z), acceleration, dt);
+            if (MovementLocked)
+            {
+                _horizontal = Numerics.Vector2.Zero;
+            }
+            else
+            {
+                var move = gameplay.Move.ReadValue<Vector2>();
+                var clamped = MovementMath.ClampInput(new Numerics.Vector2(move.x, move.y));
+                var speed = (float)MovementMath.TargetSpeed(_session.Stats.MoveSpeedMetersPerSecond, gameplay.Sprint.IsPressed(), player.SprintMultiplier);
+                var world = ((transform.right * clamped.X) + (transform.forward * clamped.Y)) * speed;
+                var acceleration = player.GroundAccelerationMetersPerSecond2 * (grounded ? 1.0 : player.AirControl);
+                _horizontal = MovementMath.Accelerate(_horizontal, new Numerics.Vector2(world.x, world.z), acceleration, dt);
+            }
 
             if (grounded && _vertical <= 0f)
             {
@@ -91,7 +101,7 @@ namespace Golden.Runtime.Player
                 _vertical -= (float)(player.GravityMetersPerSecond2 * dt);
             }
 
-            if (gameplay.Jump.WasPressedThisFrame() && _coyote.CanJump)
+            if (!MovementLocked && gameplay.Jump.WasPressedThisFrame() && _coyote.CanJump)
             {
                 _vertical = (float)MovementMath.JumpVelocity(player.JumpHeightMeters, player.GravityMetersPerSecond2);
                 _coyote.ConsumeJump();

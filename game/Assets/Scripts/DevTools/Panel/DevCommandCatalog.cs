@@ -33,6 +33,14 @@ namespace Golden.DevTools.Panel
             new ToggleServiceListCommand(),
             new ToggleFpsCommand(),
             new TogglePresentationCommand(),
+            new GoToGoldiesRoomCommand(),
+            new FightFromPhaseCommand(1),
+            new FightFromPhaseCommand(2),
+            new FightFromPhaseCommand(3),
+            new WinPhaseCommand(),
+            new LosePhaseCommand(),
+            new SetCleanlinessCommand(),
+            new CompleteCampaignCommand(),
         };
 
         /// <summary>The commands in panel order.</summary>

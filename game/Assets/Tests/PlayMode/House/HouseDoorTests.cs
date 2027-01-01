@@ -59,15 +59,6 @@ namespace Golden.Runtime.Tests.House
 
         private const string Prompt = "E  Open door";
 
-        /// <summary>
-        /// Rule 3.23.6: each closed placeholder's path, its wall's side (+1 when the room lies toward -x), its wall's center plane, its
-        /// room face, where its rays start, and its center along z. The dog's bedroom door is the house's only one.
-        /// </summary>
-        private static (string Path, float Side, float WallX, float FaceX, float ApproachX, float Z)[] Placeholders() => new[]
-        {
-            ("/House/HallEast/DoorDogBedroom", 1f, 35.2f, 35.1f, 33.8f, 2.9f),
-        };
-
         /// <summary>Rules 3.11.1, 3.20.2 and 3.23.6: each working door's leafless opening in the Great Room's side walls.</summary>
         private static (string Name, float Side, float Z)[] Openings() => new[]
         {
@@ -100,6 +91,7 @@ namespace Golden.Runtime.Tests.House
             ("house-door-kid-girl", "Girl's Bedroom Door", "house-hall-north", "house-kid-girl", new Vector3(17.5f, 0f, 13.5f), true, 1f),
             ("house-door-bath-boy", "Boy's Bath Door", "house-kid-boy", "house-kids-bath", new Vector3(33.4f, 0f, 11.5f), false, -1f),
             ("house-door-bath-girl", "Girl's Bath Door", "house-kid-girl", "house-kids-bath", new Vector3(33.4f, 0f, 15.3f), false, 1f),
+            ("house-door-goldie", "Goldie's Door", "house-hall-east", "goldies-room", new Vector3(35.2f, 0f, 2.9f), false, -1f),
         };
 
         /// <summary>Rules 3.21.2 and 3.23.5: the doors held shut by a Great Room pile, and the pile.</summary>
@@ -153,74 +145,6 @@ namespace Golden.Runtime.Tests.House
             yield return _player.Load(Scene, false);
             _hud = Object.FindAnyObjectByType<HudController>();
             Assert.IsNotNull(_hud, "the house has no Hud");
-        }
-
-        [UnityTest]
-        public IEnumerator EachPlaceholderStandsInItsWallWithItsLeafCenteredInTheOpening()
-        {
-            yield return LoadHouse();
-            foreach (var (path, _, wallX, _, _, z) in Placeholders())
-            {
-                var door = Found(path);
-                var expected = new Vector3(wallX, 0f, z);
-                Assert.AreEqual(0f, Vector3.Distance(expected, door.position), Tolerance, $"{path} at {door.position}");
-
-                var leaf = Part(door, "Leaf");
-                var bounds = leaf.GetComponent<Renderer>().bounds;
-                Assert.AreEqual(wallX, bounds.center.x, Tolerance, $"{path}'s leaf is not centered in the wall: {bounds}");
-                Assert.AreEqual(LeafThickness, bounds.size.x, Tolerance, $"{path}'s leaf thickness");
-                Assert.AreEqual(z - OpeningHalfWidth, bounds.min.z, Tolerance, $"{path}'s leaf south edge");
-                Assert.AreEqual(z + OpeningHalfWidth, bounds.max.z, Tolerance, $"{path}'s leaf north edge");
-                Assert.AreEqual(0f, bounds.min.y, Tolerance, $"{path}'s leaf bottom");
-                Assert.AreEqual(OpeningHeight, bounds.max.y, Tolerance, $"{path}'s leaf top");
-                Assert.AreEqual("Door", leaf.GetComponent<Renderer>().sharedMaterial.name, $"{path}'s leaf material");
-
-                var collider = leaf.GetComponent<Collider>();
-                Assert.IsNotNull(collider, $"{path}'s leaf has no collider");
-                Assert.IsFalse(collider.isTrigger, $"{path}'s leaf collider is a trigger");
-                Assert.AreEqual(EnvironmentLayer, leaf.gameObject.layer, $"{path}'s leaf layer");
-                Assert.IsNull(door.GetComponentInChildren<DoorStation>(), $"{path} is a DoorStation");
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator EachPlaceholderLeafBlocksARayFromTheRoomAndTheWallClosesAboveIt()
-        {
-            yield return LoadHouse();
-            foreach (var (path, side, wallX, faceX, approachX, z) in Placeholders())
-            {
-                var inward = -side;
-                var leafFace = wallX - (side * (LeafThickness / 2f));
-                var toward = new Vector3(side, 0f, 0f);
-                var hit = FirstHit(new Vector3(approachX, RayHeight, z), toward);
-                Assert.AreEqual(Part(Found(path), "Leaf").GetComponent<Collider>(), hit.collider, $"the ray toward {path} hit {hit.collider.name}");
-                Assert.AreEqual(leafFace, hit.point.x, Tolerance, $"the ray toward {path} hit at {hit.point}");
-
-                var header = FirstHit(new Vector3(approachX, OpeningHeight + 0.3f, z), toward);
-                Assert.AreEqual(faceX, header.point.x, Tolerance, $"the wall above {path} is open: hit {header.collider.name} at {header.point}");
-                Assert.Greater(inward * (header.point.x - leafFace), 0f, $"the header above {path} is not in front of the leaf");
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator ThePlaceholderCasingAndPullHaveNoCollidersAndSitOnTheRoomSide()
-        {
-            yield return LoadHouse();
-            foreach (var (path, side, wallX, faceX, _, z) in Placeholders())
-            {
-                var door = Found(path);
-                AssertCasing(door, string.Empty, faceX, -side, z);
-                Assert.IsNull(door.Find("FarCasingHead"), $"{path} has a casing on the dog's bedroom side");
-
-                var pull = Part(door, "Pull");
-                Assert.AreEqual(0, pull.GetComponentsInChildren<Collider>().Length, $"{path}'s pull has a collider");
-                Assert.AreEqual("Frame", pull.GetComponent<Renderer>().sharedMaterial.name, $"{path}'s pull material");
-                var leafFace = wallX - (side * (LeafThickness / 2f));
-                var pullBounds = pull.GetComponent<Renderer>().bounds;
-                var (near, far) = side < 0f ? (pullBounds.min.x, pullBounds.max.x) : (pullBounds.max.x, pullBounds.min.x);
-                Assert.AreEqual(leafFace, near, Tolerance, $"{path}'s pull does not touch the leaf's room face: {pullBounds}");
-                Assert.Greater(-side * (far - leafFace), 0f, $"{path}'s pull is not on the room side: {pullBounds}");
-            }
         }
 
         [UnityTest]

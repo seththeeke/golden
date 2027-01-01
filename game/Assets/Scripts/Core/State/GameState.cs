@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Golden.Core.Boss;
 using Golden.Core.Definitions;
 using Golden.Core.Containers;
 using Golden.Core.Economy;
@@ -30,6 +31,7 @@ namespace Golden.Core.State
             LevelId = levelId;
             CreatedAtUtc = createdAtUtc;
             Lifetime = new LifetimeStats();
+            Boss = new BossState();
             _offerLevels = offerLevels;
             _openDoors = openDoors;
         }
@@ -60,6 +62,9 @@ namespace Golden.Core.State
 
         /// <summary>Campaign totals.</summary>
         public LifetimeStats Lifetime { get; }
+
+        /// <summary>The final battle's attempts and the campaign's completion (docs/specs/27-final-boss.md rule 3.10).</summary>
+        public BossState Boss { get; }
 
         /// <summary>Each market offer's level, by id: the number of times it was bought.</summary>
         public IReadOnlyDictionary<CatalogItemId, int> OfferLevels => _offerLevels;

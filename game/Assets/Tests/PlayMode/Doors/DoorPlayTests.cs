@@ -88,7 +88,8 @@ namespace Golden.Runtime.Tests.Doors
             yield return _player.Load();
             var level = _player.Session.Definition.Level;
             Assert.IsTrue(level.Rooms.Items.Any(room => room.Id == new RoomId("north-room")), "PlaygroundLevel has no north-room");
-            Assert.AreEqual(2, level.Doors.Count);
+            // The two north-room doors and Goldie's door (docs/specs/27-final-boss.md rule 7.1).
+            Assert.AreEqual(3, level.Doors.Count);
             var west = level.Doors[WestId];
             var east = level.Doors[EastId];
             Assert.AreEqual("West Door", west.DisplayName);
@@ -103,7 +104,7 @@ namespace Golden.Runtime.Tests.Doors
 
             var registry = Object.FindAnyObjectByType<GameRoot>().DoorRegistry;
             Assert.IsNotNull(registry, "GameRoot.doorRegistry is not set");
-            Assert.AreEqual(2, registry!.Doors.Count);
+            Assert.AreEqual(3, registry!.Doors.Count);
             Assert.IsFalse(_player.Session.Doors.IsOpen(WestId));
             Assert.IsFalse(_player.Session.Doors.IsOpen(EastId));
             Assert.IsFalse(Station("pg-door-west").IsOpen);

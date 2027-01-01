@@ -151,6 +151,7 @@ namespace Golden.Editor
             BuildAudio(scene);
             WirePlayer(scene);
             BuildDevTools(scene);
+            BuildBoss(scene);
             EnsureCamera(scene);
             EnsurePersistence();
             WireSaveLifecycle(scene);
@@ -162,7 +163,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName, BossName };
 
         private const string PersistencePath = "Assets/Config/Playground/PlaygroundPersistence.asset";
 
@@ -363,6 +364,15 @@ namespace Golden.Editor
             (Golden.Presentation.Audio.AudioCueId.UI_OPEN, 0.5f, 1.0f, 1.0f, 0f),
             (Golden.Presentation.Audio.AudioCueId.UI_CLOSE, 0.5f, 1.0f, 1.0f, 0f),
             (Golden.Presentation.Audio.AudioCueId.DOOR_OPEN, 0.6f, 0.95f, 1.05f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.SIGN_DROP, 0.6f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.BOSS_BARK, 0.8f, 0.95f, 1.05f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.BOSS_ROAR, 0.9f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.BOSS_WHIMPER, 0.6f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.HAIRBALL_LAUNCH, 0.5f, 0.9f, 1.1f, 0.05f),
+            (Golden.Presentation.Audio.AudioCueId.HAIRBALL_LAND, 0.5f, 0.9f, 1.1f, 0.05f),
+            (Golden.Presentation.Audio.AudioCueId.SPLAT, 0.8f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.BOSS_PHASE_WON, 0.7f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.VICTORY_RISE, 0.8f, 1.0f, 1.0f, 0f),
         };
 
         /// <summary>Creates or updates <c>Assets/Audio/CueBank.asset</c> with the section 5 table, no clips, no overrides and 12 voices.</summary>
@@ -890,7 +900,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Creates or updates <c>HairVisuals.asset</c> and <c>HairCarpet.mat</c>.</summary>
-        private static HairVisualConfig HairVisuals()
+        internal static HairVisualConfig HairVisuals()
         {
             var path = $"{ArtFolder}/HairVisuals.asset";
             var config = AssetDatabase.LoadAssetAtPath<HairVisualConfig>(path);
@@ -1126,6 +1136,7 @@ namespace Golden.Editor
             SetFields(devRoot.AddComponent<Golden.DevTools.Overlays.FpsOverlay>(), ("document", document));
             devRoot.AddComponent<Golden.DevTools.Overlays.PresentationToggle>();
             SetFields(devRoot.AddComponent<Golden.DevTools.Scenarios.ScenarioBoot>(), ("library", AssetDatabase.LoadAssetAtPath<Golden.DevTools.Scenarios.ScenarioLibrary>("Assets/DevTools/Scenarios/ScenarioLibrary.asset")));
+            SetFields(devRoot.AddComponent<Golden.DevTools.Scenarios.BossBoot>(), ("panel", panel));
             var roots = scene.GetRootGameObjects();
             var player = roots.FirstOrDefault(go => go.name == "Player");
             var gameRoot = roots.Select(go => go.GetComponent<GameRoot>()).FirstOrDefault(r => r != null);
@@ -1156,12 +1167,19 @@ namespace Golden.Editor
             SetFields(pause, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
         }
 
-        /// <summary>The section 5 door table: id, name, blocking zone or null, doorway center, slide direction.</summary>
+        /// <summary>Goldie's door in the north room's north wall (docs/specs/27-final-boss.md rule 7.1).</summary>
+        public const string GoldieDoorId = "pg-door-goldie";
+
+        /// <summary>
+        /// The door table of docs/specs/13-doors.md section 5 and docs/specs/27-final-boss.md rule 7.1: id, name, the rooms it joins,
+        /// blocking zone or null, required cleanliness, doorway center, slide direction.
+        /// </summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly (string Id, string Name, string? BlockedBy, Vector3 Center, float SlideDirection)[] DoorTable =
+        private static readonly (string Id, string Name, string From, string To, string? BlockedBy, float Required, Vector3 Center, float SlideDirection)[] DoorTable =
         {
-            ("pg-door-west", "West Door", null, new Vector3(-6f, 0f, 10.25f), -1f),
-            ("pg-door-east", "East Door", "pg-pile-06", new Vector3(6f, 0f, 10.25f), 1f),
+            ("pg-door-west", "West Door", PlaygroundRoom, NorthRoom, null, 0f, new Vector3(-6f, 0f, 10.25f), -1f),
+            ("pg-door-east", "East Door", PlaygroundRoom, NorthRoom, "pg-pile-06", 0f, new Vector3(6f, 0f, 10.25f), 1f),
+            (GoldieDoorId, "Goldie's Door", NorthRoom, BossArenaBuilder.ArenaRoom, null, BossArenaBuilder.RequiredCleanliness, new Vector3(0f, 0f, 24.75f), -1f),
         };
 
         /// <summary>A root <c>Doors</c> holding <c>DoorRegistry</c> and one door per row of <see cref="DoorTable"/> (docs/specs/13-doors.md rule 7.4).</summary>
@@ -1191,13 +1209,14 @@ namespace Golden.Editor
 
                 var blocking = row.BlockedBy == null ? null : zonesRoot.transform.Find(row.BlockedBy).GetComponent<HairZoneAuthoring>();
                 var authoring = door.AddComponent<Golden.Runtime.Doors.DoorAuthoring>();
-                authoring.Configure(row.Id, row.Name, PlaygroundRoom, NorthRoom, blocking);
+                authoring.Configure(row.Id, row.Name, row.From, row.To, blocking, row.Required);
                 authored.Add(authoring);
 
                 var box = door.AddComponent<BoxCollider>();
                 box.center = new Vector3(0f, 1.2f, 0f);
                 box.size = new Vector3(1.4f, 2.4f, 0.5f);
-                door.AddComponent<Golden.Runtime.Doors.DoorStation>().Configure(authoring, box);
+                var station = door.AddComponent<Golden.Runtime.Doors.DoorStation>();
+                station.Configure(authoring, box);
 
                 var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 panel.name = "Panel";
@@ -1211,6 +1230,11 @@ namespace Golden.Editor
                 panel.AddComponent<Golden.Presentation.Doors.DoorView>().Configure(row.Id, panel.transform, row.SlideDirection);
 
                 door.AddComponent<Golden.Runtime.Interaction.InteractableHighlight>().Configure(new Renderer[] { renderer });
+                if (row.Required > 0f)
+                {
+                    // The sign hangs on the north room's side of the door, where the player reads it (rule 3.1.5).
+                    BossArenaBuilder.BuildSign(door.transform, station, row.Id, Vector3.back, 0f);
+                }
             }
 
             registry.SetDoors(authored.ToArray());
@@ -1220,6 +1244,90 @@ namespace Golden.Editor
             {
                 SetFields(gameRoot, ("doorRegistry", registry));
             }
+        }
+
+        /// <summary>The root object holding Goldie's passage, the arena and the boss components (docs/specs/27-final-boss.md section 7).</summary>
+        public const string BossName = "Boss";
+
+        /// <summary>The playground's boss configuration (docs/specs/27-final-boss.md section 5).</summary>
+        public const string BossConfigPath = "Assets/Config/Levels/PlaygroundBoss.asset";
+
+        private const string LevelPath = "Assets/Config/Playground/PlaygroundLevel.asset";
+
+        /// <summary>The playground arena's center on its floor, 200 m below the level (rule 7.2).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector3 ArenaCenter = new Vector3(0f, -200f, 60f);
+
+        /// <summary>The passage portal at the passage's far end, 3.75 m north of Goldie's door.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector3 PassagePortal = new Vector3(0f, 0f, 28.5f);
+
+        /// <summary>The kick-out point in front of Goldie's door, facing north (rule 7.4).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector3 KickOutPoint = new Vector3(0f, 0f, 23.5f);
+
+        /// <summary>The final shot's camera (rule 7.4).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector3 FinalShotPosition = new Vector3(0f, 1.7f, 0f);
+
+        /// <summary>The pantry corner the final shot looks toward: the pantry's front at (1.5, 0, -9.3) (rule 7.4).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly Vector3 PantryCorner = new Vector3(1.5f, 0f, -9.3f);
+
+        /// <summary>
+        /// A root <c>Boss</c> holding Goldie's passage (3 m wide and 4 m long, north of her door, with the portal at its end), the arena at
+        /// (0, -200, 60) with its entrance on its south wall, and the boss components; writes <c>PlaygroundBoss.asset</c> and assigns it
+        /// to the playground level, with the room <c>goldies-room</c> (docs/specs/27-final-boss.md section 7).
+        /// </summary>
+        private static void BuildBoss(Scene scene)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(go => go.name == BossName))
+            {
+                Object.DestroyImmediate(old);
+            }
+
+            var boss = new GameObject(BossName);
+            SceneManager.MoveGameObjectToScene(boss, scene);
+            BuildPassage(boss.transform);
+            var arena = BossArenaBuilder.Build(scene, boss.transform, PassagePortal, ArenaCenter);
+            BossArenaBuilder.BuildSystems(scene, boss.transform, arena);
+
+            var look = PantryCorner - FinalShotPosition;
+            look.y = 0f;
+            var finalBed = FinalShotPosition + (look.normalized * 3f);
+            finalBed.y = 0f;
+            var level = AssetDatabase.LoadAssetAtPath<Golden.Config.LevelConfig>(LevelPath);
+            if (level == null)
+            {
+                throw new FileNotFoundException($"{LevelPath} is missing", LevelPath);
+            }
+
+            BossArenaBuilder.WriteBossConfig(BossConfigPath, level, GoldieDoorId, arena, KickOutPoint, 0f, FinalShotPosition, finalBed);
+        }
+
+        /// <summary>
+        /// Goldie's passage north of her door (rule 3.2.1): inside x -1.5 to 1.5 and z 25 to 29, 4 m high, with a floor from the doorway (z 24.75), a ceiling, two side
+        /// walls, a dark end wall and a small warm light; the portal stands in its last meter.
+        /// </summary>
+        private static void BuildPassage(Transform boss)
+        {
+            var wall = LitMaterial("Wall", Hex(0xB5B5B5));
+            var dark = LitMaterial("Letter", Hex(0x303030));
+            var passage = new GameObject("Passage") { layer = EnvironmentLayer };
+            passage.transform.SetParent(boss, false);
+            Box(passage.transform, "PassageFloor", new Vector3(0f, -0.25f, 27f), new Vector3(4f, 0.5f, 4.5f), wall);
+            Box(passage.transform, "PassageCeiling", new Vector3(0f, 4.25f, 27.125f), new Vector3(4f, 0.5f, 4.25f), wall);
+            Box(passage.transform, "PassageWallWest", new Vector3(-1.75f, 2f, 27.125f), new Vector3(0.5f, 4f, 4.25f), wall);
+            Box(passage.transform, "PassageWallEast", new Vector3(1.75f, 2f, 27.125f), new Vector3(0.5f, 4f, 4.25f), wall);
+            Box(passage.transform, "PassageEnd", new Vector3(0f, 2f, 29.25f), new Vector3(4f, 4f, 0.5f), dark);
+            // The passage casts no shadow: it stands in the sun's path to the north room's north-east window, and it has its own lamp.
+            foreach (var renderer in passage.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            var lamp = Fixture(passage.transform, "PassageLight", new Vector3(0f, 3.6f, 26.5f));
+            AddLight(lamp, Vector3.zero, LightType.Point, 5f, 1.5f, LightShadows.None);
         }
 
         /// <summary><c>GridNorth.mat</c>: <c>Grid.mat</c>'s texture tiled (21, 14) for the north room's floor.</summary>
@@ -1307,7 +1415,11 @@ namespace Golden.Editor
             // Check: 4.3 + 2.4 + 7.6 + 2.4 + 4.3 = 21.
             var north = WallParent(room, "NorthWallNorth");
             Shell(Box(north, "NorthWallNorthWest", new Vector3(-8.35f, 2f, 24.75f), new Vector3(4.3f, 4f, 0.5f), wall));
-            Shell(Box(north, "NorthWallNorthMiddle", new Vector3(0f, 2f, 24.75f), new Vector3(7.6f, 4f, 0.5f), wall));
+            // Goldie's door (docs/specs/27-final-boss.md rule 7.1) splits the middle pier around a doorway 1.4 m wide and 2.4 m high at x 0:
+            // x -3.8 to -0.7 (center -2.25, length 3.1) and 0.7 to 3.8 (center 2.25, length 3.1), and a lintel from y 2.4 to 4 over it.
+            Shell(Box(north, "NorthWallNorthMiddleWest", new Vector3(-2.25f, 2f, 24.75f), new Vector3(3.1f, 4f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthMiddleEast", new Vector3(2.25f, 2f, 24.75f), new Vector3(3.1f, 4f, 0.5f), wall));
+            Shell(Box(north, "NorthWallNorthLintel", new Vector3(0f, 3.2f, 24.75f), new Vector3(1.4f, 1.6f, 0.5f), wall));
             Shell(Box(north, "NorthWallNorthEast", new Vector3(8.35f, 2f, 24.75f), new Vector3(4.3f, 4f, 0.5f), wall));
             Shell(Box(north, "NorthWallNorthSillWest", new Vector3(-5f, 0.475f, 24.75f), new Vector3(2.4f, 0.95f, 0.5f), wall));
             Shell(Box(north, "NorthWallNorthHeaderWest", new Vector3(-5f, 3.275f, 24.75f), new Vector3(2.4f, 1.45f, 0.5f), wall));
