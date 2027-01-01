@@ -1,4 +1,5 @@
 using System;
+using Golden.Core.Boss;
 using Golden.Core.Definitions;
 using Golden.Core.Collection;
 using Golden.Core.Containers;
@@ -26,12 +27,14 @@ namespace Golden.Core.Session
             Events = new GameEvents(services.Log);
             Stats = new StatSheet(definition.Player);
             Hair = new HairWorld(definition, state, Events);
+            BossHair = new BossHair(definition.HairWorld, state, Events);
+            Boss = new BossEncounter(definition, state, BossHair, services.Random, Events);
             Doors = new DoorSystem(definition, state, Hair, Events);
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
             Economy = new EconomySystem(definition, state, Container, Events);
-            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused, Economy);
-            BlackHoles = new BlackHoleSystem(state, Hair, Loadout, Stats, Economy, Events, () => Paused);
+            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused, Economy, BossHair);
+            BlackHoles = new BlackHoleSystem(state, Hair, Loadout, Stats, Economy, Events, () => Paused, BossHair);
             Market = new MarketSystem(definition, state, Economy, Loadout, Container, Stats, Events);
             Saves = new SaveSystem(definition, state, services, Events);
         }
@@ -53,6 +56,12 @@ namespace Golden.Core.Session
 
         /// <summary>Hair in zones.</summary>
         public HairWorld Hair { get; }
+
+        /// <summary>The final battle's piles of boss hair (docs/specs/27-final-boss.md rule 3.3).</summary>
+        public BossHair BossHair { get; }
+
+        /// <summary>The final battle (docs/specs/27-final-boss.md rule 3.4); it is never saved.</summary>
+        public BossEncounter Boss { get; }
 
         /// <summary>The level's doors (docs/specs/13-doors.md).</summary>
         public DoorSystem Doors { get; }
@@ -81,7 +90,7 @@ namespace Golden.Core.Session
         /// <summary>When true, <see cref="Tick"/> changes nothing.</summary>
         public bool Paused { get; set; }
 
-        /// <summary>Advances play by <paramref name="deltaSeconds"/>; throws for a negative, NaN or infinite delta.</summary>
+        /// <summary>Advances play by <paramref name="deltaSeconds"/>; throws for a negative, NaN or infinite delta. Playtime stops once the campaign is complete (docs/specs/27-final-boss.md rule 3.9.1).</summary>
         public void Tick(double deltaSeconds)
         {
             if (!(deltaSeconds >= 0) || double.IsInfinity(deltaSeconds))
@@ -94,9 +103,14 @@ namespace Golden.Core.Session
                 return;
             }
 
-            State.ActivePlaytimeSeconds += deltaSeconds;
+            if (!State.Boss.CampaignComplete)
+            {
+                State.ActivePlaytimeSeconds += deltaSeconds;
+            }
+
             Collection.Tick(deltaSeconds);
             BlackHoles.Tick(deltaSeconds);
+            Boss.Tick(deltaSeconds);
             Saves.Tick(deltaSeconds);
         }
     }

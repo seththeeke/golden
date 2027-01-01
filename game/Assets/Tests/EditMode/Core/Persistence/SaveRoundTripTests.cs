@@ -37,7 +37,7 @@ namespace Golden.Core.Tests.Persistence
         public void SerializedTextEqualsTheCommittedFixture()
         {
             var text = SaveJson.Serialize(SaveMapper.ToSave(SaveFixtures.PlayedState(), SaveFixtures.SavedAt));
-            Assert.AreEqual(SaveFixtures.ReadFixture("v1.json"), text);
+            Assert.AreEqual(SaveFixtures.ReadFixture("v2.json"), text);
         }
 
         [Test]

@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 
 namespace Golden.Core.Persistence
 {
-    /// <summary>The save document of schema version 1 (docs/specs/09-persistence.md rule 3.1).</summary>
+    /// <summary>The save document of schema version 2 (docs/specs/09-persistence.md rule 3.1 and docs/specs/27-final-boss.md rule 3.10).</summary>
     public sealed class SaveData
     {
         /// <summary>The document's schema version.</summary>
@@ -42,6 +42,9 @@ namespace Golden.Core.Persistence
 
         /// <summary>The open doors (docs/specs/13-doors.md), in ordinal order.</summary>
         [JsonProperty("openDoors")] public List<string> OpenDoors { get; set; } = new();
+
+        /// <summary>The final battle's attempts and the campaign's completion.</summary>
+        [JsonProperty("boss")] public BossSave Boss { get; set; } = new();
 
         /// <summary>Campaign totals.</summary>
         [JsonProperty("lifetime")] public LifetimeSave Lifetime { get; set; } = new();

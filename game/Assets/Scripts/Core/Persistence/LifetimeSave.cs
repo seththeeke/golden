@@ -5,7 +5,7 @@ namespace Golden.Core.Persistence
     /// <summary>The saved campaign totals.</summary>
     public sealed class LifetimeSave
     {
-        /// <summary>Hair picked up by every tool.</summary>
+        /// <summary>Level hair picked up by every tool.</summary>
         [JsonProperty("hairCollected")] public double HairCollected { get; set; }
 
         /// <summary>Hair emptied into the collection station.</summary>
@@ -19,5 +19,8 @@ namespace Golden.Core.Persistence
 
         /// <summary>Number of deposits.</summary>
         [JsonProperty("deposits")] public int Deposits { get; set; }
+
+        /// <summary>Boss hair taken from the final battle's piles; null when the document has none, which the validator repairs to 0.</summary>
+        [JsonProperty("bossHairCollected")] public double? BossHairCollected { get; set; }
     }
 }

@@ -8,21 +8,30 @@ namespace Golden.Core.Tests.Persistence
 {
     public sealed class SaveMigrationTests
     {
-        private JObject Fixture() => SaveJson.Parse(SaveFixtures.ReadFixture("v1.json"));
+        private JObject Fixture() => SaveJson.Parse(SaveFixtures.ReadFixture("v2.json"));
+
+        private JObject FixtureV1() => SaveJson.Parse(SaveFixtures.ReadFixture("v1.json"));
 
         [Test]
-        public void V1MigratesToItself()
+        public void V1MigratesToTheV2Fixture()
         {
-            var before = Fixture();
-            var after = SaveMigrations.Migrate(Fixture());
+            var after = SaveMigrations.Migrate(FixtureV1());
+            Assert.IsTrue(JToken.DeepEquals(SaveJson.Parse(SaveFixtures.ReadFixture("v2.json")), after), after.ToString());
+            Assert.AreEqual(2, SaveMigrations.CurrentSchemaVersion);
+        }
+
+        [Test]
+        public void V2MigratesToItself()
+        {
+            var before = SaveJson.Parse(SaveFixtures.ReadFixture("v2.json"));
+            var after = SaveMigrations.Migrate(SaveJson.Parse(SaveFixtures.ReadFixture("v2.json")));
             Assert.IsTrue(JToken.DeepEquals(before, after));
-            Assert.AreEqual(1, SaveMigrations.CurrentSchemaVersion);
         }
 
         [Test]
         public void V1ConvertsToThePlayedState()
         {
-            var data = SaveJson.ToSaveData(SaveMigrations.Migrate(Fixture()));
+            var data = SaveJson.ToSaveData(SaveMigrations.Migrate(FixtureV1()));
             var validation = SaveValidator.Validate(data, SaveFixtures.Definition());
             Assert.IsTrue(validation.IsValid);
             SaveFixtures.AssertEqual(SaveFixtures.PlayedState(), SaveMapper.ToState(validation.Fixed, SaveFixtures.Definition()));
@@ -50,7 +59,7 @@ namespace Golden.Core.Tests.Persistence
 
         [TestCase("0")]
         [TestCase("-1")]
-        [TestCase("2")]
+        [TestCase("3")]
         [TestCase("99999999999999999999999999")]
         public void UnsupportedVersionThrows(string version)
         {
@@ -115,7 +124,7 @@ namespace Golden.Core.Tests.Persistence
             "wallet", "wallet.balanceCoins", "wallet.carryHair",
             "loadout", "loadout.owned", "loadout.equipped",
             "container", "container.containerId", "container.contentsHair",
-            "offerLevels", "zones", "openDoors",
+            "offerLevels", "zones", "openDoors", "boss", "boss.campaignComplete",
             "lifetime", "lifetime.hairCollected", "lifetime.hairDeposited", "lifetime.coinsEarned", "lifetime.coinsSpent", "lifetime.deposits",
         };
 
@@ -151,6 +160,11 @@ namespace Golden.Core.Tests.Persistence
             new TestCaseData("openDoors", "{}", "an array"),
             new TestCaseData("lifetime.coinsSpent", "\"15\"", "a number"),
             new TestCaseData("lifetime.deposits", "6.0", "an integer"),
+            new TestCaseData("boss", "[]", "an object"),
+            new TestCaseData("boss.attempts", "\"3\"", "an integer"),
+            new TestCaseData("boss.attempts", "1.5", "an integer"),
+            new TestCaseData("boss.campaignComplete", "1", "true or false"),
+            new TestCaseData("lifetime.bossHairCollected", "\"12\"", "a number"),
         };
 
         [TestCaseSource(nameof(WrongTypes))]

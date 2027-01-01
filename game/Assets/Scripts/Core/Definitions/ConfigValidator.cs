@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Golden.Core.Boss;
 using Golden.Core.Equipment;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -28,6 +29,11 @@ namespace Golden.Core.Definitions
             ValidateEconomy(definition.Economy, problems);
             ValidateMarket(definition, problems);
             ValidateDoors(definition.Level, problems);
+            if (definition.Level.Boss is BossDefinition boss)
+            {
+                ValidateBoss(definition.Level, boss, problems);
+            }
+
             PositiveAt(problems, "Persistence.AutosaveIntervalSeconds", definition.Persistence.AutosaveIntervalSeconds);
             return problems;
         }
@@ -85,6 +91,99 @@ namespace Golden.Core.Definitions
                         problems.Add(new ConfigProblem(path, $"blocking zone {zone} is not in room {door.FromRoom}"));
                     }
                 }
+            }
+        }
+
+        /// <summary>The boss rules of docs/specs/27-final-boss.md section 4 item 6.</summary>
+        private static void ValidateBoss(LevelDefinition level, BossDefinition boss, List<ConfigProblem> problems)
+        {
+            const string path = "Level.Boss.";
+            if (!level.Doors.Contains(boss.Door))
+            {
+                problems.Add(new ConfigProblem(path + nameof(boss.Door), $"unknown door {boss.Door}"));
+            }
+
+            if (!(boss.RequiredCleanliness > 0 && boss.RequiredCleanliness <= 1))
+            {
+                problems.Add(new ConfigProblem(path + nameof(boss.RequiredCleanliness), "must be above 0 and at most 1"));
+            }
+
+            PositiveAt(problems, path + nameof(boss.BedReachMeters), boss.BedReachMeters);
+            PositiveAt(problems, path + nameof(boss.CloudRadiusMeters), boss.CloudRadiusMeters);
+            PositiveAt(problems, path + nameof(boss.ConcedeSeconds), boss.ConcedeSeconds);
+
+            var intro = boss.Intro;
+            var at = path + "Intro.";
+            PositiveAt(problems, at + nameof(intro.StrollSeconds), intro.StrollSeconds);
+            PositiveAt(problems, at + nameof(intro.LookSeconds), intro.LookSeconds);
+            PositiveAt(problems, at + nameof(intro.BarkSeconds), intro.BarkSeconds);
+            PositiveAt(problems, at + nameof(intro.GrowSeconds), intro.GrowSeconds);
+            PositiveAt(problems, at + nameof(intro.RageSeconds), intro.RageSeconds);
+
+            var run = boss.Run;
+            at = path + "Run.";
+            PositiveAt(problems, at + nameof(run.TimeLimitSeconds), run.TimeLimitSeconds);
+            PositiveAt(problems, at + nameof(run.SpeedMetersPerSecond), run.SpeedMetersPerSecond);
+            PositiveAt(problems, at + nameof(run.RouteChangeSeconds), run.RouteChangeSeconds);
+            PositiveAt(problems, at + nameof(run.DropSeconds), run.DropSeconds);
+            CountAt(problems, at + nameof(run.ClumpCount), run.ClumpCount);
+            PositiveAt(problems, at + nameof(run.ClumpHair), run.ClumpHair);
+            PositiveAt(problems, at + nameof(run.ClumpRadiusMeters), run.ClumpRadiusMeters);
+            if (run.Routes.Count == 0)
+            {
+                problems.Add(new ConfigProblem(at + nameof(run.Routes), "has no route"));
+            }
+
+            for (var i = 0; i < run.Routes.Count; i++)
+            {
+                if (run.Routes[i].Count < 3)
+                {
+                    problems.Add(new ConfigProblem($"{at}{nameof(run.Routes)}[{i}]", "needs at least three points"));
+                }
+            }
+
+            var dig = boss.Dig;
+            at = path + "Dig.";
+            PositiveAt(problems, at + nameof(dig.TimeLimitSeconds), dig.TimeLimitSeconds);
+            PositiveAt(problems, at + nameof(dig.Scale), dig.Scale);
+            PositiveAt(problems, at + nameof(dig.IntervalSeconds), dig.IntervalSeconds);
+            CountAt(problems, at + nameof(dig.MaxActiveHoles), dig.MaxActiveHoles);
+            CountAt(problems, at + nameof(dig.HoleCount), dig.HoleCount);
+            PositiveAt(problems, at + nameof(dig.HoleRadiusMeters), dig.HoleRadiusMeters);
+            PositiveAt(problems, at + nameof(dig.DigRadiusMeters), dig.DigRadiusMeters);
+            PositiveAt(problems, at + nameof(dig.StartHair), dig.StartHair);
+            PositiveAt(problems, at + nameof(dig.GrowthHairPerSecond), dig.GrowthHairPerSecond);
+            PositiveAt(problems, at + nameof(dig.OverflowHair), dig.OverflowHair);
+            PositiveAt(problems, at + nameof(dig.MoundHair), dig.MoundHair);
+            PositiveAt(problems, at + nameof(dig.MoundRadiusMeters), dig.MoundRadiusMeters);
+
+            var storm = boss.Storm;
+            at = path + "Storm.";
+            PositiveAt(problems, at + nameof(storm.TimeLimitSeconds), storm.TimeLimitSeconds);
+            PositiveAt(problems, at + nameof(storm.Scale), storm.Scale);
+            CountAt(problems, at + nameof(storm.WaveCount), storm.WaveCount);
+            PositiveAt(problems, at + nameof(storm.WaveIntervalSeconds), storm.WaveIntervalSeconds);
+            CountAt(problems, at + nameof(storm.HairballsPerWave), storm.HairballsPerWave);
+            PositiveAt(problems, at + nameof(storm.LaunchSpreadSeconds), storm.LaunchSpreadSeconds);
+            PositiveAt(problems, at + nameof(storm.FlightSeconds), storm.FlightSeconds);
+            PositiveAt(problems, at + nameof(storm.LeadSeconds), storm.LeadSeconds);
+            PositiveAt(problems, at + nameof(storm.AimJitterMeters), storm.AimJitterMeters);
+            PositiveAt(problems, at + nameof(storm.StormRadiusMeters), storm.StormRadiusMeters);
+            PositiveAt(problems, at + nameof(storm.MoundHair), storm.MoundHair);
+            PositiveAt(problems, at + nameof(storm.MoundRadiusMeters), storm.MoundRadiusMeters);
+            PositiveAt(problems, at + nameof(storm.HitRadiusMeters), storm.HitRadiusMeters);
+            PositiveAt(problems, at + nameof(storm.SplatSeconds), storm.SplatSeconds);
+            if (!(storm.AimedFraction >= 0 && storm.AimedFraction <= 1))
+            {
+                problems.Add(new ConfigProblem(at + nameof(storm.AimedFraction), "must be within 0 and 1"));
+            }
+        }
+
+        private static void CountAt(List<ConfigProblem> problems, string path, int value)
+        {
+            if (value < 1)
+            {
+                problems.Add(new ConfigProblem(path, "must be above 0"));
             }
         }
 

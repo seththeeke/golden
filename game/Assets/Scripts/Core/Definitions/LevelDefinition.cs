@@ -1,3 +1,4 @@
+using Golden.Core.Boss;
 using Golden.Core.Doors;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
@@ -13,9 +14,11 @@ namespace Golden.Core.Definitions
     /// <param name="StartingEquipmentId">The tool a new game owns and equips.</param>
     /// <param name="StartingContainerId">The container a new game carries, empty.</param>
     /// <param name="Doors">The level's doors (docs/specs/13-doors.md).</param>
+    /// <param name="Boss">The level's final battle, or null (docs/specs/27-final-boss.md).</param>
     public sealed record LevelDefinition(
         LevelId Id, string DisplayName, string SaveSlot,
         Catalog<RoomId, RoomDefinition> Rooms, Catalog<ZoneId, HairZoneDefinition> Zones,
         EquipmentId StartingEquipmentId, ContainerId StartingContainerId,
-        Catalog<DoorId, DoorDefinition> Doors);
+        Catalog<DoorId, DoorDefinition> Doors,
+        BossDefinition? Boss = null);
 }

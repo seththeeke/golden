@@ -8,10 +8,10 @@ namespace Golden.Core.Persistence
     public static class SaveMigrations
     {
         /// <summary>The schema version <see cref="SaveJson.Serialize"/> writes.</summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         /// <summary>Applies every migration from the document's version to <see cref="CurrentSchemaVersion"/>; throws <see cref="SaveFormatException"/> for a missing, non-integer or unsupported version.</summary>
-        public static JObject Migrate(JObject document) => Migrate(document, Array.Empty<Func<JObject, JObject>>());
+        public static JObject Migrate(JObject document) => Migrate(document, new Func<JObject, JObject>[] { MigrationV1ToV2 });
 
         /// <summary>Applies <paramref name="steps"/>, where step <c>i</c> migrates version <c>i + 1</c> to <c>i + 2</c>, up to version <c>steps.Count + 1</c>.</summary>
         internal static JObject Migrate(JObject document, IReadOnlyList<Func<JObject, JObject>> steps)
@@ -32,6 +32,19 @@ namespace Golden.Core.Persistence
             for (var from = (int)version; from < current; from++)
             {
                 document = steps[from - 1](document);
+            }
+
+            return document;
+        }
+
+        /// <summary>Schema 2 adds <c>boss</c> with 0 attempts and the campaign not complete, and <c>lifetime.bossHairCollected</c> 0 (docs/specs/27-final-boss.md rule 3.10.2).</summary>
+        private static JObject MigrationV1ToV2(JObject document)
+        {
+            document["schemaVersion"] = 2;
+            document["boss"] = new JObject { ["attempts"] = 0, ["campaignComplete"] = false };
+            if (document["lifetime"] is JObject lifetime)
+            {
+                lifetime["bossHairCollected"] = 0.0;
             }
 
             return document;

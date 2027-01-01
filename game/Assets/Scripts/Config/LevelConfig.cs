@@ -16,6 +16,7 @@ namespace Golden.Config
         [SerializeField] private EquipmentConfig? startingEquipment;
         [SerializeField] private ContainerConfig? startingContainer;
         [SerializeField] private float startingCoins;
+        [SerializeField] private BossConfig? boss;
 
         /// <summary>The level's id string.</summary>
         public string LevelId => levelId;
@@ -40,6 +41,15 @@ namespace Golden.Config
 
         /// <summary>The balance of a new game.</summary>
         public float StartingCoins => startingCoins;
+
+        /// <summary>The level's final battle, or null (docs/specs/27-final-boss.md section 5).</summary>
+        public BossConfig? Boss => boss;
+
+        /// <summary>Sets the final battle; for tests and asset builders.</summary>
+        internal void ConfigureBoss(BossConfig? config)
+        {
+            boss = config;
+        }
 
         /// <summary>Sets the starting coins; for tests and asset builders.</summary>
         internal void ConfigureStartingCoins(float coins)

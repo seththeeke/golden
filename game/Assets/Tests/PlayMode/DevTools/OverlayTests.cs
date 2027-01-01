@@ -80,14 +80,14 @@ namespace Golden.Runtime.Tests.DevTools
         }
 
         [UnityTest]
-        public IEnumerator TheStateInspectorShowsAVersionOneSaveThatLoads()
+        public IEnumerator TheStateInspectorShowsACurrentVersionSaveThatLoads()
         {
             yield return Load();
             _player.Session.Economy.DevAddCoins(12m);
             _panel.Execute("View", "Toggle state inspector");
             Assert.IsTrue(_panel.StateInspector.IsOn);
             var json = _panel.StateInspector.Json;
-            StringAssert.Contains("\"schemaVersion\": 1", json);
+            StringAssert.Contains("\"schemaVersion\": " + Golden.Core.Persistence.SaveMigrations.CurrentSchemaVersion, json);
 
             var storage = new InMemorySaveStorage();
             var slot = _player.Session.Definition.Level.SaveSlot;

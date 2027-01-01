@@ -79,6 +79,18 @@ namespace Golden.Core.Persistence
                 writer.WritePropertyName("openDoors");
                 WriteSortedStrings(writer, data.OpenDoors);
 
+                writer.WritePropertyName("boss");
+                writer.WriteStartObject();
+                if (data.Boss.Attempts is int attempts)
+                {
+                    writer.WritePropertyName("attempts");
+                    writer.WriteValue(attempts);
+                }
+
+                writer.WritePropertyName("campaignComplete");
+                writer.WriteValue(data.Boss.CampaignComplete);
+                writer.WriteEndObject();
+
                 writer.WritePropertyName("lifetime");
                 writer.WriteStartObject();
                 writer.WritePropertyName("hairCollected");
@@ -91,6 +103,12 @@ namespace Golden.Core.Persistence
                 writer.WriteValue(data.Lifetime.CoinsSpent);
                 writer.WritePropertyName("deposits");
                 writer.WriteValue(data.Lifetime.Deposits);
+                if (data.Lifetime.BossHairCollected is double bossHair)
+                {
+                    writer.WritePropertyName("bossHairCollected");
+                    writer.WriteValue(bossHair);
+                }
+
                 writer.WriteEndObject();
 
                 writer.WriteEndObject();
@@ -136,6 +154,7 @@ namespace Golden.Core.Persistence
             var loadout = Object(document, "loadout");
             var container = Object(document, "container");
             var lifetime = Object(document, "lifetime");
+            var boss = Object(document, "boss");
             return new SaveData
             {
                 SchemaVersion = Int(document, "schemaVersion"),
@@ -162,6 +181,11 @@ namespace Golden.Core.Persistence
                 OfferLevels = Map(document, "offerLevels", ParseInt),
                 Zones = Map(document, "zones", ParseDouble),
                 OpenDoors = Strings(document, "openDoors"),
+                Boss = new BossSave
+                {
+                    Attempts = Optional(boss, "boss.attempts", ParseInt),
+                    CampaignComplete = Bool(boss, "boss.campaignComplete"),
+                },
                 Lifetime = new LifetimeSave
                 {
                     HairCollected = Double(lifetime, "lifetime.hairCollected"),
@@ -169,6 +193,7 @@ namespace Golden.Core.Persistence
                     CoinsEarned = Decimal(lifetime, "lifetime.coinsEarned"),
                     CoinsSpent = Decimal(lifetime, "lifetime.coinsSpent"),
                     Deposits = Int(lifetime, "lifetime.deposits"),
+                    BossHairCollected = Optional(lifetime, "lifetime.bossHairCollected", ParseDouble),
                 },
             };
         }
@@ -217,6 +242,19 @@ namespace Golden.Core.Persistence
                 : throw WrongType(path, "a date and time");
 
         private static int Int(JObject parent, string path) => ParseInt(Required(parent, path), path);
+
+        private static bool Bool(JObject parent, string path)
+        {
+            var token = Required(parent, path);
+            return token.Type == JTokenType.Boolean ? (bool)token : throw WrongType(path, "true or false");
+        }
+
+        /// <summary>The value at <paramref name="path"/>, or null when the property is missing; throws for a mistyped one.</summary>
+        private static T? Optional<T>(JObject parent, string path, Func<JToken, string, T> parse) where T : struct
+        {
+            var token = parent[path.Substring(path.LastIndexOf('.') + 1)];
+            return token == null ? null : parse(token, path);
+        }
 
         private static double Double(JObject parent, string path) => ParseDouble(Required(parent, path), path);
 

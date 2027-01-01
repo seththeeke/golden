@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Golden.Core.Boss;
 using Golden.Core.Containers;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
@@ -11,7 +12,7 @@ using Golden.Core.Stats;
 
 namespace Golden.Core.Collection
 {
-    /// <summary>Moves hair from zones into the container (docs/specs/05-collection-and-equipment.md sections 3.2 to 3.4), or clears and discards it for a zone-clearing tool (rule 3.7).</summary>
+    /// <summary>Moves hair from zones into the container (docs/specs/05-collection-and-equipment.md sections 3.2 to 3.4), or clears and discards it for a zone-clearing tool (rule 3.7). Boss piles are collected by the same rules but never enter the container (docs/specs/27-final-boss.md rules 3.3.3 and 3.3.4).</summary>
     public sealed class CollectionSystem
     {
         private readonly GameState _state;
@@ -22,16 +23,19 @@ namespace Golden.Core.Collection
         private readonly IGameEvents _events;
         private readonly Func<bool> _isPaused;
         private readonly EconomySystem? _bank;
+        private readonly BossHair? _bossHair;
         private readonly List<ZoneId> _candidates = new List<ZoneId>();
         private readonly List<ZoneId> _touched = new List<ZoneId>();
+        private readonly List<ZoneId> _bossCandidates = new List<ZoneId>();
         private EquipmentId _collectingTool;
         private bool _fullDeniedSinceHold;
         private bool _holdActivated;
 
-        /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes. <paramref name="bank"/> pays for a banking tool's hair (docs/specs/16-equipment-tiers.md rule 3.2.5).</summary>
-        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused, EconomySystem? bank = null)
+        /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes. <paramref name="bank"/> pays for a banking tool's hair (docs/specs/16-equipment-tiers.md rule 3.2.5); <paramref name="bossHair"/> holds the final battle's piles.</summary>
+        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused, EconomySystem? bank = null, BossHair? bossHair = null)
         {
             _bank = bank;
+            _bossHair = bossHair;
             _state = state;
             _hair = hair;
             _container = container;
@@ -164,12 +168,23 @@ namespace Golden.Core.Collection
             else
             {
                 _hair.ZonesIntersecting(request.AreaCenter, EffectiveRadiusMeters, _candidates);
+                if (_bossHair != null)
+                {
+                    _bossHair.PilesIntersecting(request.AreaCenter, EffectiveRadiusMeters, _bossCandidates);
+                    _candidates.AddRange(_bossCandidates);
+                }
             }
 
             var available = 0.0;
+            var bossAvailable = 0.0;
             foreach (var zone in _candidates)
             {
-                available += _hair.Remaining(zone);
+                var remaining = Remaining(zone);
+                available += remaining;
+                if (IsBoss(zone))
+                {
+                    bossAvailable += remaining;
+                }
             }
 
             if (!(available > 0))
@@ -190,31 +205,62 @@ namespace Golden.Core.Collection
             }
 
             var space = tool.BanksHair ? double.PositiveInfinity : _container.SpaceHair;
-            if (!(space > 0))
+            if (!(space > 0) && !(bossAvailable > 0))
             {
                 return CollectionOutcome.CONTAINER_FULL;
             }
 
             var requested = request.Kind == RequestKind.USE ? EffectiveAmountPerUse : EffectiveRatePerSecond * request.DeltaSeconds;
-            var actual = Math.Min(requested, Math.Min(available, space));
             var removed = 0.0;
-            foreach (var zone in _candidates)
+            var bossRemoved = 0.0;
+            if (bossAvailable > 0)
             {
-                var share = actual * _hair.Remaining(zone) / available;
-                if (share > 0)
+                // Level hair takes its share of the amount up to the container's space; boss hair takes its share whatever the space.
+                var total = Math.Min(requested, available);
+                var levelAvailable = available - bossAvailable;
+                var levelShare = total * levelAvailable / available;
+                var levelScale = levelShare > 0 ? Math.Min(1, Math.Max(0, space) / levelShare) : 0;
+                foreach (var zone in _candidates)
                 {
-                    removed += _hair.Remove(zone, share);
-                    _touched.Add(zone);
+                    var boss = IsBoss(zone);
+                    var share = total * Remaining(zone) / available * (boss ? 1 : levelScale);
+                    if (share > 0)
+                    {
+                        if (boss)
+                        {
+                            bossRemoved += _bossHair!.Remove(zone, share);
+                        }
+                        else
+                        {
+                            removed += _hair.Remove(zone, share);
+                        }
+
+                        _touched.Add(zone);
+                    }
+                }
+            }
+            else
+            {
+                var actual = Math.Min(requested, Math.Min(available, space));
+                foreach (var zone in _candidates)
+                {
+                    var share = actual * _hair.Remaining(zone) / available;
+                    if (share > 0)
+                    {
+                        removed += _hair.Remove(zone, share);
+                        _touched.Add(zone);
+                    }
                 }
             }
 
-            collected = tool.BanksHair ? removed : _container.Add(removed);
-            if (tool.BanksHair)
+            var levelCollected = tool.BanksHair ? removed : _container.Add(removed);
+            if (tool.BanksHair && (removed > 0 || !(bossAvailable > 0)))
             {
                 _bank!.Bank(removed);
             }
 
-            _state.Lifetime.HairCollected += collected;
+            _state.Lifetime.HairCollected += levelCollected;
+            collected = levelCollected + bossRemoved;
             if (request.Kind == RequestKind.USE)
             {
                 CooldownRemainingSeconds = tool.CooldownSeconds;
@@ -224,18 +270,23 @@ namespace Golden.Core.Collection
             return CollectionOutcome.COLLECTED;
         }
 
-        /// <summary>Removes all remaining hair of every candidate and discards it (rule 3.7): the container, the lifetime total and the cooldown stay unchanged. Every candidate has hair here: a target without hair stopped at <c>NO_TARGET</c>, and an area lists only zones with hair.</summary>
+        /// <summary>Removes all remaining hair of every candidate and discards it (rule 3.7): the container, the level hair total and the cooldown stay unchanged; boss hair adds to the boss hair total. Every candidate has hair here: a target without hair stopped at <c>NO_TARGET</c>, and an area lists only zones with hair.</summary>
         private double ClearCandidates()
         {
             var removed = 0.0;
             foreach (var zone in _candidates)
             {
-                removed += _hair.Remove(zone, _hair.Remaining(zone));
+                removed += IsBoss(zone) ? _bossHair!.Remove(zone, _bossHair.Remaining(zone)) : _hair.Remove(zone, _hair.Remaining(zone));
                 _touched.Add(zone);
             }
 
             return removed;
         }
+
+        /// <summary>True for a boss pile, and for an id that is neither a level zone nor a standing pile: a pile already cleared.</summary>
+        private bool IsBoss(ZoneId zone) => _bossHair != null && (_bossHair.Contains(zone) || !_state.Zones.ContainsKey(zone));
+
+        private double Remaining(ZoneId zone) => IsBoss(zone) ? _bossHair!.Remaining(zone) : _hair.Remaining(zone);
 
         private void SetCollecting(EquipmentId tool, bool collecting)
         {

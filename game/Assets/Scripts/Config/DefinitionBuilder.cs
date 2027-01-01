@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Golden.Core.Boss;
 using Golden.Core.Containers;
 using Golden.Core.Definitions;
 using Golden.Core.Doors;
@@ -21,7 +22,7 @@ namespace Golden.Config
         public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones) =>
             Build(level, sceneZones, new List<DoorDefinition>());
 
-        /// <summary>Converts <paramref name="level"/>, its balance profile, <paramref name="sceneZones"/> and <paramref name="sceneDoors"/>; collects every problem, then throws one <see cref="ConfigException"/>.</summary>
+        /// <summary>Converts <paramref name="level"/>, its balance profile, its boss, <paramref name="sceneZones"/> and <paramref name="sceneDoors"/>; collects every problem, then throws one <see cref="ConfigException"/>. The boss's door takes the boss's required cleanliness (docs/specs/27-final-boss.md rule 3.1.4).</summary>
         public static GameDefinition Build(LevelConfig level, IReadOnlyList<HairZoneDefinition> sceneZones, IReadOnlyList<DoorDefinition> sceneDoors)
         {
             var problems = new List<ConfigProblem>();
@@ -80,6 +81,12 @@ namespace Golden.Config
                 {
                     problems.Add(new ConfigProblem($"{level.name}.doors", $"duplicate door id {door.Id}"));
                 }
+            }
+
+            BossDefinition? boss = null;
+            if (level.Boss != null)
+            {
+                boss = level.Boss.ToDefinition(level.Boss.name, problems);
             }
 
             if (level.StartingEquipment == null)
@@ -227,13 +234,25 @@ namespace Golden.Config
                 throw new ConfigException(problems);
             }
 
+            if (boss != null)
+            {
+                for (var i = 0; i < doors.Count; i++)
+                {
+                    if (doors[i].Id == boss.Door)
+                    {
+                        doors[i] = doors[i] with { RequiredCleanliness = boss.RequiredCleanliness };
+                    }
+                }
+            }
+
             var definition = new LevelDefinition(
                 new LevelId(level.LevelId), level.DisplayName, level.SaveSlot,
                 new Catalog<RoomId, RoomDefinition>(rooms, room => room.Id),
                 new Catalog<ZoneId, HairZoneDefinition>(zones, zone => zone.Id),
                 new EquipmentId(starting!.EquipmentId),
                 new ContainerId(startingContainer!.ContainerId),
-                new Catalog<DoorId, DoorDefinition>(doors, door => door.Id));
+                new Catalog<DoorId, DoorDefinition>(doors, door => door.Id),
+                boss);
             return new GameDefinition(
                 definition, player!.ToDefinition(), hairWorld!.ToDefinition(),
                 new Catalog<EquipmentId, EquipmentDefinition>(equipment, tool => tool.Id),

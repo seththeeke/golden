@@ -27,7 +27,7 @@ namespace Golden.Runtime.Doors
                 var definition = door.ToDefinition();
                 definitions.Add(hair
                     ? definition
-                    : new DoorDefinition(definition.Id, definition.DisplayName, definition.FromRoom, definition.ToRoom, null));
+                    : definition with { BlockedBy = null });
             }
 
             return definitions;

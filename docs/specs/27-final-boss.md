@@ -401,4 +401,5 @@ The audio cues `SIGN_DROP`, `BOSS_BARK`, `BOSS_ROAR`, `BOSS_WHIMPER`, `HAIRBALL_
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2027-01-01, BOSS-1: `BossHair`, `BossPile` and the pile events; the door gate with `HOUSE_NOT_CLEAN` and `DoorGateReached`; `CollectionSystem` and `BlackHoleSystem` take boss piles, and only level hair needs container space or banks coins; `BossHair.Remove` adds to `LifetimeStats.BossHairCollected`; `ToolUsed` and `CollectionResult` count boss hair. `DoorRegistry` keeps a door's required cleanliness with hair off. `DefinitionBuilder` gives the boss's door the boss's required cleanliness. Shares one commit with `BOSS-2`, whose types the session needs.
+2. 2027-01-01, BOSS-2: `BossEncounter` with rules 3.4 to 3.7 and the developer entry points `DevBegin`, `DevWinPhase`, `DevLosePhase` (loses at once) and `DevCompleteCampaign`; the first hole opens at 0 s; `BossGeometry` holds the placement math. Save schema 2 with `BossSave`, the `v2.json` fixture and the migration from schema 1; a missing `attempts` or `bossHairCollected` is repaired to 0. `ConfigValidator` also checks both scales and `AimedFraction`. `BossConfig` and `RouteEntry` land here for `BossConfigTests`. EditMode 1003 of 1003, coverage lowest `BossGeometry` 96.43%, PlayMode 462 of 462, build and smoke pass.

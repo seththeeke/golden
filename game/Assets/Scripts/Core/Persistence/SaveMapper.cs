@@ -29,6 +29,7 @@ namespace Golden.Core.Persistence
                 Loadout = new LoadoutSave { Owned = Sorted(state.Loadout.Owned.Select(id => id.Value)), Equipped = state.Loadout.Equipped.Value },
                 Container = new ContainerSave { ContainerId = state.Container.ContainerId.Value, ContentsHair = state.Container.ContentsHair },
                 OpenDoors = Sorted(state.OpenDoors.Select(id => id.Value)),
+                Boss = new BossSave { Attempts = state.Boss.Attempts, CampaignComplete = state.Boss.CampaignComplete },
                 Lifetime = new LifetimeSave
                 {
                     HairCollected = state.Lifetime.HairCollected,
@@ -36,6 +37,7 @@ namespace Golden.Core.Persistence
                     CoinsEarned = state.Lifetime.CoinsEarned,
                     CoinsSpent = state.Lifetime.CoinsSpent,
                     Deposits = state.Lifetime.Deposits,
+                    BossHairCollected = state.Lifetime.BossHairCollected,
                 },
             };
             foreach (var pair in state.OfferLevels)
@@ -74,6 +76,9 @@ namespace Golden.Core.Persistence
             state.Lifetime.CoinsEarned = validData.Lifetime.CoinsEarned;
             state.Lifetime.CoinsSpent = validData.Lifetime.CoinsSpent;
             state.Lifetime.Deposits = validData.Lifetime.Deposits;
+            state.Lifetime.BossHairCollected = validData.Lifetime.BossHairCollected ?? 0;
+            state.Boss.Attempts = validData.Boss.Attempts ?? 0;
+            state.Boss.CampaignComplete = validData.Boss.CampaignComplete;
             return state;
         }
 
