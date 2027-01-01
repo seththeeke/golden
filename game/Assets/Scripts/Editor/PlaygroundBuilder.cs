@@ -121,6 +121,8 @@ namespace Golden.Editor
             Shell(Box(room.transform, "NorthCeiling", new Vector3(0f, 4.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), wall));
             Shell(Box(room.transform, "NorthWallEast", new Vector3(10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
             BuildWindows(room.transform, wall);
+            RoomVolume(room.transform, PlaygroundRoom, new Vector3(-15f, 0f, -10f), new Vector3(15f, 4f, 10f));
+            RoomVolume(room.transform, NorthRoom, new Vector3(-10f, 0f, 10.5f), new Vector3(10f, 4f, 24.5f));
 
             Letter(room.transform, "N", new Vector3(0f, 0f, 10f), 0f, letter);
             Letter(room.transform, "E", new Vector3(15f, 0f, 0f), 90f, letter);
@@ -901,6 +903,7 @@ namespace Golden.Editor
             var models = PileModels();
             config.Configure(models, 8f, 0.03f);
             config.ConfigureField(HairShellMaterial(), HairChunkMaterial());
+            config.ConfigureStrands(AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Art/Shaders/HairStrands.compute"), HairStrandMaterial(), 0.3f, 0.25f);
             foreach (var model in models)
             {
                 // The piles' fur leans toward a tool pulling it (docs/specs/28-hair-at-scale.md rule 3.3).
@@ -954,6 +957,36 @@ namespace Golden.Editor
             material.SetFloat("_Curl", 0.6f);
             material.SetFloat("_WindStrength", 0.015f);
             material.SetFloat("_SuctionResponse", 1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>A room's interior as a <c>HairRoomVolume</c>, in world coordinates, for the hair's room reveal (docs/specs/28-hair-at-scale.md rule 3.1.4).</summary>
+        private static void RoomVolume(Transform parent, string roomId, Vector3 min, Vector3 max)
+        {
+            var go = new GameObject($"Volume-{roomId}");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<Golden.Presentation.Hair.HairRoomVolume>().Configure(roomId, min, max);
+        }
+
+        /// <summary>The piles' simulated strands (docs/specs/28-hair-at-scale.md rule 3.3): the shell fur's root and tip colors, 1.6 mm at the root.</summary>
+        private static Material HairStrandMaterial()
+        {
+            var path = $"{ArtFolder}/HairStrand.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Golden/HairStrand"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = Shader.Find("Golden/HairStrand");
+            material.SetColor("_RootColor", Hex(0x7A4C1E));
+            material.SetColor("_TipColor", Hex(0xF4C67C));
+            material.SetColor("_SheenColor", Hex(0xFFE7B8));
+            material.SetColor("_ShadeColor", Hex(0x9A5A26));
+            material.SetFloat("_Width", 0.0022f);
+            material.SetFloat("_Sheen", 0.3f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -1146,6 +1179,8 @@ namespace Golden.Editor
             var root = new GameObject(DoorsName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var registry = root.AddComponent<Golden.Runtime.Doors.DoorRegistry>();
+            // The hair of a room shows once a door into it opens (docs/specs/28-hair-at-scale.md rule 3.1.4).
+            root.AddComponent<Golden.Presentation.Hair.HairRevealer>();
             var authored = new List<Golden.Runtime.Doors.DoorAuthoring>();
             foreach (var row in DoorTable)
             {

@@ -80,7 +80,7 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 ### 3.8 Visuals
 
 1. Each visual keeps a displayed fraction that moves toward the zone's remaining fraction each frame: `displayed += (actual - displayed) x min(1, easeRate x Time.deltaTime)`. It starts equal to the actual fraction.
-2. `PILE`: one of the five hair pile models of `docs/specs/25-art-pipeline.md` section 4.4, chosen by the hair it shows, `displayed x initial hair`: the first model in `pileModels` whose `maxHair` holds it, or the last, turned to a yaw of `360 x u` degrees with `u` from `SeededRandom(StableHash.Fnv1a32(zoneId))`. The scene's `HairField` draws it (`docs/specs/28-hair-at-scale.md`); the zone object holds no renderer.
+2. `PILE`: one of the five hair pile models of `docs/specs/25-art-pipeline.md` section 4.4, chosen by the hair it shows, `displayed x initial hair`: the first model in `pileModels` whose `maxHair` holds it, or the last, turned to a yaw of `360 x u` degrees with `u` from `SeededRandom(StableHash.Fnv1a32(zoneId))`. The model names the pile's tier; the scene's `HairField` draws the pile as a heap whose height eases between the models' heights (`docs/specs/28-hair-at-scale.md` rule 3.2); the zone object holds no renderer.
 3. `PILE` size: the chosen model is scaled evenly to its footprint radius, `radius x (0.45 + 0.55 x sqrt(displayed))`; bites show what was taken (`docs/specs/28-hair-at-scale.md` rule 3.3).
 4. `CARPET`: a cylinder primitive without collider, material `HairCarpet.mat` (transparent), scaled to `(2 x radius, carpetHeight x displayed / 2, 2 x radius)`, its base on the zone center's y, with base color alpha `0.3 + 0.7 x displayed`.
 5. When `displayed` is below 0.001, the visual is not drawn.

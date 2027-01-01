@@ -345,6 +345,15 @@ namespace Golden.Editor
                 room = shell.gameObject.AddComponent<RoomAuthoring>();
             }
 
+            // The hair's room reveal reads the same interior (docs/specs/28-hair-at-scale.md rule 3.1.4).
+            var volume = shell.GetComponent<Golden.Presentation.Hair.HairRoomVolume>();
+            if (volume == null)
+            {
+                volume = shell.gameObject.AddComponent<Golden.Presentation.Hair.HairRoomVolume>();
+            }
+
+            volume.Configure(roomId, min, max);
+            EditorUtility.SetDirty(volume);
             var authoring = new SerializedObject(room);
             authoring.FindProperty("roomId").stringValue = roomId;
             authoring.FindProperty("interiorMin").vector3Value = min;

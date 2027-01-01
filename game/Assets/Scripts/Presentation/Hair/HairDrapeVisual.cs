@@ -66,11 +66,13 @@ namespace Golden.Presentation.Hair
                 return;
             }
 
-            if (!session.Definition.Level.Zones.TryGet(_zone, out _))
+            if (!session.Definition.Level.Zones.TryGet(_zone, out var zone))
             {
                 session.Services.Log.Error(LogCategory, $"{name}.{nameof(HairDrapeVisual)}.zoneId: no zone {zoneId}");
                 return;
             }
+
+            Room = zone.RoomId.Value;
 
             _session = session;
             if (_renderer == null)
@@ -96,6 +98,9 @@ namespace Golden.Presentation.Hair
         public float DeepestBite => Mathf.Max(Mathf.Max(_depths[0], _depths[1]), Mathf.Max(_depths[2], _depths[3]));
 
         internal HairVisualConfig? Config => config;
+
+        /// <summary>The id of the room the drape lies in.</summary>
+        public string Room { get; private set; } = "";
 
         /// <summary>Sets the sheet mesh; for tests and Editor tooling.</summary>
         internal void ConfigureSheet(Mesh? sheet)

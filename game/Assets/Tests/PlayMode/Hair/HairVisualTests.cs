@@ -80,10 +80,69 @@ namespace Golden.Runtime.Tests.Hair
             eye.targetTexture.Release();
             Object.Destroy(eye.gameObject);
             Assert.Greater(drawn, 0, "the field drew none of the piles the camera sees");
-            foreach (var material in field.MaterialsOf(visual.ShownPrefab!))
+            Assert.AreEqual("Golden/HairShell", visual.Config!.ShellMaterial!.shader.name);
+            Assert.AreEqual("Golden/HairStrand", visual.Config.StrandMaterial!.shader.name);
+        }
+
+        [UnityTest]
+        public IEnumerator TheHeapRisesAndFallsWithTheHairWithoutJumpingBetweenModels()
+        {
+            yield return Load();
+            var visual = Pile("pg-pile-05");
+            var zone = new ZoneId("pg-pile-05");
+            var last = visual.HeapHeight;
+            Assert.Greater(last, 0.5f, "a full 300-hair pile stands at least half its radius tall");
+            for (var i = 0; i < 29; i++)
             {
-                Assert.AreEqual("Golden/CartoonFur", material.shader.name, material.name);
+                _session.Hair.Remove(zone, 10);
+                yield return Wait(0.15f);
+                var height = visual.HeapHeight;
+                Assert.LessOrEqual(height, last + 1e-4f, "the heap grew as hair was taken");
+                Assert.Less(last - height, 0.08f, $"the heap dropped {last - height:F3} in one step at {visual.ShownModel}");
+                last = height;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator StrandsInABiteArePluckedAndFlyIntoThePull()
+        {
+            yield return Load();
+            var field = Field();
+            yield return null;
+            yield return null;
+            if (!field.SimulatesStrands)
+            {
+                Assert.Ignore("this GPU runs no compute shaders");
+            }
+
+            var visual = Pile("pg-pile-02");
+            Assert.Greater(field.PilesWithStrands, 0, "no pile near the player holds strands");
+            var before = field.StrandCounts();
+            Assert.Greater(before.Attached, 0, "the near piles hold no strands");
+            var tool = visual.transform.position + new Vector3(1.2f, 0.4f, 0f);
+            for (var i = 0; i < 20; i++)
+            {
+                HairField.AddPull(tool, 1f, 2.4f);
+                _session.Hair.Remove(new ZoneId("pg-pile-02"), 1.5);
+                yield return null;
+            }
+
+            var after = field.StrandCounts();
+            Assert.Greater(after.Free + after.Gone, before.Free + before.Gone, "taking hair plucked no strands");
+            Assert.Greater(after.Attached, 0, "every strand left, not only those in the bite");
+        }
+
+        [UnityTest]
+        public IEnumerator TheNorthRoomsHairShowsOnceADoorIntoItOpens()
+        {
+            yield return Load();
+            yield return null;
+            var field = Field();
+            Assert.IsTrue(field.IsRevealed("playground"), "the room the player stands in is hidden");
+            Assert.IsFalse(field.IsRevealed("north-room"), "the north room's hair shows behind closed doors");
+            _session.Doors.Open(new Golden.Core.Ids.DoorId("pg-door-west"));
+            yield return null;
+            Assert.IsTrue(field.IsRevealed("north-room"), "the north room's hair did not show when its door opened");
         }
 
         [UnityTest]
@@ -116,7 +175,9 @@ namespace Golden.Runtime.Tests.Hair
             }
 
             Assert.Greater(visual.DeepestBite, 0.3f, "taking 60 of 300 hair left no bite");
-            Assert.Greater(field.ChunkCount, chunksBefore, "no fur chunks tore off");
+            // A pile holding strands sheds them; one without tears fur chunks off.
+            var shed = field.StrandCounts();
+            Assert.IsTrue(field.ChunkCount > chunksBefore || shed.Free + shed.Gone > 0, "no fur tore off, as chunks or strands");
             var biteWorld = System.Linq.Enumerable.Range(0, HairField.MaxBites).Where(b => visual.BiteDepth(b) > 0f).ToList();
             Assert.IsNotEmpty(biteWorld);
         }

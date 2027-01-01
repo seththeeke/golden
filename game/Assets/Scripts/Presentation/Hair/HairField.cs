@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Golden.Presentation.Hair
 {
-    /// <summary>Draws every hair pile of a scene with procedural instancing (docs/specs/28-hair-at-scale.md section 3): piles hold no renderers, so a scene of any size costs the same few indirect draws. Each frame it culls the piles to the camera, sorts them near, mid or far, draws each model's cards and body once per detail level and its shell fur once per model, carves bites where hair is taken, leans the fur toward the tool pulling it and tears fur chunks off toward it.</summary>
+    /// <summary>Draws every hair pile of a scene (docs/specs/28-hair-at-scale.md section 3): piles hold no renderers, so a scene of any size costs the same few draws. Each frame it draws the piles of the rooms the player can see into, culled to the camera, as heaps of shell fur at the detail their distance gives them; hands simulated strands to the nearest piles; carves bites where hair is taken, plucking the strands there; and leans fur and strands toward the tool pulling them.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     [DefaultExecutionOrder(1000)]
     public sealed class HairField : MonoBehaviour
@@ -27,12 +27,12 @@ namespace Golden.Presentation.Hair
         private const float BoundsPadding = 1.35f;
         private const float ChunkKillMeters = 0.12f;
 
-        /// <summary>Line-of-sight checks a frame: piles behind walls are not drawn (rule 3.1.4).</summary>
-        public const int SightChecksPerFrame = 96;
-        private const float SightSeconds = 0.3f;
-        private const float AlwaysDrawnMeters = 6f;
-        private readonly Dictionary<HairPileVisual, float> _hiddenUntil = new Dictionary<HairPileVisual, float>();
-        private int _sightCursor;
+        /// <summary>A body disc's rings and segments at each detail level: the heap lifts it in the shader.</summary>
+        private static readonly (int Rings, int Segments)[] BodyDetail = { (28, 84), (14, 42), (7, 20) };
+        private HashSet<string>? _revealed;
+        private readonly Mesh?[] _bodies = new Mesh?[3];
+        private HairStrandPool? _strands;
+        private bool _strandsTried;
 
         private static readonly int InstancesId = Shader.PropertyToID("_HairInstances");
         private static readonly int SuctionId = Shader.PropertyToID("_HairSuction");
@@ -45,7 +45,6 @@ namespace Golden.Presentation.Hair
 
         private readonly List<HairPileVisual> _piles = new List<HairPileVisual>();
         private readonly List<HairDrapeVisual> _sheets = new List<HairDrapeVisual>();
-        private readonly Dictionary<GameObject, ModelParts> _parts = new Dictionary<GameObject, ModelParts>();
         private readonly List<Batch> _batches = new List<Batch>();
         private readonly Plane[] _planes = new Plane[6];
         private ParticleSystem? _chunks;
@@ -60,6 +59,32 @@ namespace Golden.Presentation.Hair
 
         /// <summary>Indirect draws issued last frame, shells included, shadows not counted.</summary>
         public int DrawCalls { get; private set; }
+
+        /// <summary>Piles holding simulated strands.</summary>
+        public int PilesWithStrands => _strands?.PilesWithStrands ?? 0;
+
+        /// <summary>True when the GPU simulates strands here.</summary>
+        public bool SimulatesStrands => _strands != null;
+
+        /// <summary>Reads the strands back and counts them: held, flying free, gone. Slow; for tests.</summary>
+        public (int Attached, int Free, int Gone) StrandCounts() => _strands?.Count() ?? (0, 0, 0);
+
+        /// <summary>Sets the rooms whose hair draws (docs/specs/28-hair-at-scale.md rule 3.1.4): the player's and those open to it. Null draws every room.</summary>
+        public void SetRevealedRooms(IEnumerable<string>? rooms)
+        {
+            if (rooms == null)
+            {
+                _revealed = null;
+                return;
+            }
+
+            _revealed ??= new HashSet<string>();
+            _revealed.Clear();
+            _revealed.UnionWith(rooms);
+        }
+
+        /// <summary>True when the room <paramref name="room"/>'s hair draws.</summary>
+        public bool IsRevealed(string room) => _revealed == null || room.Length == 0 || _revealed.Contains(room);
 
         /// <summary>Fur chunks in flight.</summary>
         public int ChunkCount => _chunks != null ? _chunks.particleCount : 0;
@@ -108,24 +133,6 @@ namespace Golden.Presentation.Hair
             return field;
         }
 
-        /// <summary>Instances of model <paramref name="model"/> drawn last frame (cards and body), for tests.</summary>
-        public int InstancesOf(GameObject model)
-        {
-            var count = 0;
-            foreach (var batch in _batches)
-            {
-                if (batch.Model == model && !batch.Shell)
-                {
-                    count += batch.LastCount;
-                }
-            }
-
-            return count;
-        }
-
-        /// <summary>The materials the field draws model <paramref name="model"/> with, for tests.</summary>
-        public IReadOnlyList<Material> MaterialsOf(GameObject model) => Parts(model).Materials;
-
         internal void Register(HairPileVisual pile)
         {
             if (!_piles.Contains(pile))
@@ -147,7 +154,6 @@ namespace Golden.Presentation.Hair
         internal void Unregister(HairPileVisual pile)
         {
             _piles.Remove(pile);
-            _hiddenUntil.Remove(pile);
         }
 
         /// <summary>The nearest pull to <paramref name="point"/> this frame, or false.</summary>
@@ -179,9 +185,28 @@ namespace Golden.Presentation.Hair
             }
 
             SteerChunks(Time.deltaTime);
+            StepStrands();
             LastPulls.Clear();
             LastPulls.AddRange(Pulls);
             Pulls.Clear();
+        }
+
+        private void StepStrands()
+        {
+            if (!_strandsTried && _piles.Count > 0 && _piles[0].Config != null)
+            {
+                _strandsTried = true;
+                _strands = HairStrandPool.Create(_piles[0].Config);
+            }
+
+            var camera = Camera.main;
+            if (_strands == null || camera == null)
+            {
+                return;
+            }
+
+            var config = _piles[0].Config!;
+            _strands.Step(_piles, camera.transform.position, pile => IsRevealed(pile.Room), Pulls.Count > 0 ? Pulls : LastPulls, Time.deltaTime, config.StrandLength, config.PluckGrip);
         }
 
         private void OnEnable() => RenderPipelineManager.beginCameraRendering += OnBeginCamera;
@@ -224,7 +249,11 @@ namespace Golden.Presentation.Hair
             flat = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector2.up;
             var bite = new Vector3(flat.x * BiteReach, 0.35f, flat.y * BiteReach);
             pile.AddBite(bite, BiteRadius, taken * BiteDepthPerFraction);
-            EmitChunks(pile, bite, taken, pulled ? pull : (Pull?)null);
+            // Near piles shed their own strands; far ones, without strands, tear off chunks.
+            if (_strands == null || !_strands.Holds(pile))
+            {
+                EmitChunks(pile, bite, taken, pulled ? pull : (Pull?)null);
+            }
         }
 
         private void EmitChunks(HairPileVisual pile, Vector3 biteModel, float taken, Pull? pull)
@@ -410,12 +439,11 @@ namespace Golden.Presentation.Hair
             }
 
             var eye = camera.transform.position;
-            CheckSight(eye);
             var drawn = 0;
             HairVisualConfig? pileConfig = null;
             foreach (var pile in _piles)
             {
-                if (!pile.Visible || pile.ShownPrefab == null)
+                if (!pile.Visible || pile.Config?.ShellMaterial == null || !IsRevealed(pile.Room))
                 {
                     continue;
                 }
@@ -428,32 +456,17 @@ namespace Golden.Presentation.Hair
                     continue;
                 }
 
-                if (distance > AlwaysDrawnMeters && _hiddenUntil.TryGetValue(pile, out var until) && until > Time.time)
-                {
-                    continue;
-                }
-
                 drawn++;
                 pileConfig ??= pile.Config;
                 var level = distance < NearMeters ? 0 : distance < MidMeters ? 1 : 2;
-                var parts = Parts(pile.ShownPrefab);
-                var matrix = pile.ModelMatrix(parts.PileLocal);
-                var instance = pile.Instance(matrix, matrix.inverse, 0f, 0);
-                if (level < 2)
+                var shells = level == 0 ? NearShells : level == 1 ? MidShells : FarShells;
+                var matrix = pile.ModelMatrix(Matrix4x4.identity);
+                var inverse = matrix.inverse;
+                var body = _bodies[level] ??= BodyMesh(BodyDetail[level].Rings, BodyDetail[level].Segments);
+                var batch = BatchFor(body, new[] { pile.Config.ShellMaterial }, true, level, false, null);
+                for (var k = 0; k < shells; k++)
                 {
-                    BatchFor(pile.ShownPrefab, false, level).Add(instance);
-                }
-
-                if (parts.Shell != null && pile.Config?.ShellMaterial != null)
-                {
-                    var shells = level == 0 ? NearShells : level == 1 ? MidShells : FarShells;
-                    var shellMatrix = pile.ModelMatrix(parts.ShellLocal);
-                    var shellInverse = shellMatrix.inverse;
-                    var shellBatch = BatchFor(pile.ShownPrefab, true, level);
-                    for (var k = 0; k < shells; k++)
-                    {
-                        shellBatch.Add(pile.Instance(shellMatrix, shellInverse, k / (float)(shells - 1), shells));
-                    }
+                    batch.Add(pile.Instance(matrix, inverse, k / (float)(shells - 1), shells));
                 }
             }
 
@@ -461,7 +474,7 @@ namespace Golden.Presentation.Hair
             pileConfig ??= _piles.Count > 0 ? _piles[0].Config : _sheets.Count > 0 ? _sheets[0].Config : null;
             foreach (var sheet in _sheets)
             {
-                if (!sheet.IsShown || sheet.SheetMesh == null || pileConfig == null || pileConfig.ShellMaterial == null)
+                if (!sheet.IsShown || sheet.SheetMesh == null || pileConfig == null || pileConfig.ShellMaterial == null || !IsRevealed(sheet.Room))
                 {
                     continue;
                 }
@@ -489,41 +502,57 @@ namespace Golden.Presentation.Hair
                 calls += batch.Draw(gameObject.layer, InstancesId, camera);
             }
 
+            calls += _strands?.Draw(camera, gameObject.layer) ?? 0;
+
             DrawCalls = calls;
         }
 
-        /// <summary>Checks a slice of the piles' lines of sight each frame: one whose top is hidden behind level geometry is skipped for <see cref="SightSeconds"/>.</summary>
-        private void CheckSight(Vector3 eye)
+        /// <summary>A pile's body: a flat disc of unit radius, rings close at the rim where the heap's edge wanders, that the shell shader lifts into the pile's heap.</summary>
+        private static Mesh BodyMesh(int rings, int segments)
         {
-            if (_piles.Count == 0)
+            var vertices = new List<Vector3> { Vector3.zero };
+            var triangles = new List<int>();
+            for (var r = 1; r <= rings; r++)
             {
-                return;
-            }
-
-            var checks = Mathf.Min(SightChecksPerFrame, _piles.Count);
-            for (var n = 0; n < checks; n++)
-            {
-                _sightCursor = (_sightCursor + 1) % _piles.Count;
-                var pile = _piles[_sightCursor];
-                if (!pile.Visible)
+                var radius = Mathf.Pow(r / (float)rings, 0.8f);
+                for (var sgm = 0; sgm < segments; sgm++)
                 {
-                    continue;
+                    var a = sgm * Mathf.PI * 2f / segments;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
                 }
-
-                var top = pile.transform.position + (Vector3.up * pile.FootprintRadius * 0.6f);
-                var to = top - eye;
-                var hidden = to.magnitude > AlwaysDrawnMeters && Physics.Raycast(eye, to.normalized, to.magnitude - (pile.FootprintRadius * 0.8f), ~(1 << 2), QueryTriggerInteraction.Ignore);
-                _hiddenUntil[pile] = hidden ? Time.time + SightSeconds : 0f;
             }
-        }
 
-        private Batch BatchFor(GameObject model, bool shell, int level)
-        {
-            var parts = Parts(model);
-            var pile = _piles.Find(p => p.ShownPrefab == model);
-            return shell
-                ? BatchFor(parts.Shell!, new[] { pile!.Config!.ShellMaterial! }, true, level, false, model)
-                : BatchFor(parts.Pile!, parts.Materials, false, level, level == 0, model);
+            for (var sgm = 0; sgm < segments; sgm++)
+            {
+                triangles.AddRange(new[] { 0, 1 + ((sgm + 1) % segments), 1 + sgm });
+            }
+
+            for (var r = 1; r < rings; r++)
+            {
+                var inner = 1 + ((r - 1) * segments);
+                var outer = 1 + (r * segments);
+                for (var sgm = 0; sgm < segments; sgm++)
+                {
+                    var next = (sgm + 1) % segments;
+                    triangles.AddRange(new[] { inner + sgm, inner + next, outer + sgm, inner + next, outer + next, outer + sgm });
+                }
+            }
+
+            var mesh = new Mesh { name = "HairHeapBody" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            var normals = new Vector3[vertices.Count];
+            var colors = new Color[vertices.Count];
+            for (var i = 0; i < normals.Length; i++)
+            {
+                normals[i] = Vector3.up;
+                colors[i] = Color.white;
+            }
+
+            mesh.normals = normals;
+            mesh.colors = colors;
+            mesh.bounds = new Bounds(Vector3.up, Vector3.one * 4f);
+            return mesh;
         }
 
         private Batch BatchFor(Mesh mesh, Material[] materials, bool shell, int level, bool shadows, GameObject? model)
@@ -541,34 +570,6 @@ namespace Golden.Presentation.Hair
             return created;
         }
 
-        private ModelParts Parts(GameObject model)
-        {
-            if (_parts.TryGetValue(model, out var parts))
-            {
-                return parts;
-            }
-
-            parts = new ModelParts();
-            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var local = model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                if (filter.name == "Shell")
-                {
-                    parts.Shell = filter.sharedMesh;
-                    parts.ShellLocal = local;
-                }
-                else if (parts.Pile == null)
-                {
-                    parts.Pile = filter.sharedMesh;
-                    parts.PileLocal = local;
-                    parts.Materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
-                }
-            }
-
-            _parts[model] = parts;
-            return parts;
-        }
-
         private void OnDestroy()
         {
             foreach (var batch in _batches)
@@ -577,6 +578,16 @@ namespace Golden.Presentation.Hair
             }
 
             _batches.Clear();
+            _strands?.Dispose();
+            _strands = null;
+            foreach (var body in _bodies)
+            {
+                if (body != null)
+                {
+                    Destroy(body);
+                }
+            }
+
             if (_chunkMesh != null)
             {
                 Destroy(_chunkMesh);
@@ -614,15 +625,7 @@ namespace Golden.Presentation.Hair
             public Vector4 Bite2;
             public Vector4 Bite3;
             public Vector4 Depths;
-        }
-
-        private sealed class ModelParts
-        {
-            public Mesh? Pile;
-            public Matrix4x4 PileLocal = Matrix4x4.identity;
-            public Mesh? Shell;
-            public Matrix4x4 ShellLocal = Matrix4x4.identity;
-            public Material[] Materials = System.Array.Empty<Material>();
+            public Vector4 Heap;
         }
 
         /// <summary>The instances of one model at one detail level, drawn as one indirect draw per submesh.</summary>

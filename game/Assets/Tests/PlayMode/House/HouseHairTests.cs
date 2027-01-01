@@ -116,19 +116,7 @@ namespace Golden.Runtime.Tests.House
             var visual = Zone(Drift).GetComponent<HairPileVisual>();
             Assert.IsNotNull(visual, "the drift has no HairPileVisual");
             Assert.AreEqual("HairDrift", visual.ShownModel, "a full drift shows the drift model");
-            // The field draws the model's pile mesh through the pile's matrix.
-            var top = 0f;
-            foreach (var filter in visual.ShownPrefab!.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var matrix = visual.ModelMatrix(visual.ShownPrefab.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix);
-                var b = filter.sharedMesh.bounds;
-                for (var i = 0; i < 8; i++)
-                {
-                    var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    top = Mathf.Max(top, matrix.MultiplyPoint3x4(corner).y);
-                }
-            }
-
+            var top = visual.TopMeters;
             Assert.GreaterOrEqual(top, DriftMinHeight, "the drift's top");
         }
 

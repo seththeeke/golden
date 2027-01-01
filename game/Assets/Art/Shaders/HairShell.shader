@@ -3,7 +3,8 @@
 // A strand grows from each cell of a 3D grid over the envelope, tapering to its own random
 // length, so the shells read as thousands of fine strands; occlusion darkens the roots, the
 // tips let light through, and the coat sags, sways, leans to suction and thins in bites.
-// Vertex color R is the envelope's baked occlusion.
+// Vertex color R is the envelope's baked occlusion. A pile's body is a flat disc lifted into its
+// heap (HairHeap.hlsl), its occlusion from the heap's height.
 Shader "Golden/HairShell"
 {
     Properties
@@ -65,14 +66,27 @@ Shader "Golden/HairShell"
 
         // The shell vertex: the envelope point pushed out along its normal by this layer's height,
         // sagging and swaying more toward the tip, thinner where a bite took the hair.
-        float3 ShellPositionWS(ShellAttributes input, out float3 rootOS, out float layer, out float eaten)
+        float3 ShellPositionWS(ShellAttributes input, out float3 rootOS, out float layer, out float eaten, out float3 normalOS, out float occlusion)
         {
             float4 data = HairInstanceData();
             layer = data.x;
-            rootOS = HairBite(input.positionOS.xyz, eaten);
-            float3 normalOS = normalize(input.normalOS);
             float thickness = data.w > 0 ? data.w : 1.0;
-            float height = _ShellHeight * (0.55 + 0.45 * input.color.r) * (1.0 - eaten) * thickness;
+            if (HairInstanceHeap().x > 0)
+            {
+                // A pile: the body is a disc the heap lifts; fur thins to nothing at its edge.
+                float heightFrac;
+                rootOS = HairHeapSurface(input.positionOS.xz, normalOS, eaten, heightFrac);
+                occlusion = 0.35 + 0.65 * sqrt(heightFrac);
+                thickness *= saturate(rootOS.y / 0.05);
+            }
+            else
+            {
+                rootOS = HairBite(input.positionOS.xyz, eaten);
+                normalOS = normalize(input.normalOS);
+                occlusion = input.color.r;
+            }
+
+            float height = _ShellHeight * (0.55 + 0.45 * occlusion) * (1.0 - eaten) * thickness;
             // Fur lies down: each strand rises off the surface, then is combed along it by gravity and sags at the tip.
             float3 down = float3(0, -1, 0);
             float3 comb = down - normalOS * dot(down, normalOS);
@@ -148,12 +162,14 @@ Shader "Golden/HairShell"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 float3 rootOS;
                 float layer, eaten;
-                float3 positionWS = ShellPositionWS(input, rootOS, layer, eaten);
+                float3 normalOS;
+                float occlusion;
+                float3 positionWS = ShellPositionWS(input, rootOS, layer, eaten, normalOS, occlusion);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionWS = positionWS;
                 output.rootOS = rootOS;
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.shade = half2(layer, input.color.r);
+                output.normalWS = TransformObjectToWorldNormal(normalOS);
+                output.shade = half2(layer, occlusion);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
@@ -172,6 +188,10 @@ Shader "Golden/HairShell"
                 // Occlusion: deep at the roots, open at the tips, with the envelope's baked creases.
                 half occlusion = lerp(0.32h, 1.0h, pow(layer, 0.6h)) * lerp(0.55h, 1.0h, input.shade.y);
                 half3 albedo = lerp(_RootColor.rgb, _TipColor.rgb, pow(layer, 0.8h));
+                // Patches: each tuft of a coat is a little lighter or darker than the next.
+                float3 patch = input.rootOS * 3.1;
+                half tone = 0.5h + 0.5h * sin(patch.x * 2.3 + sin(patch.z * 1.7) * 2.0) * sin(patch.z * 2.9 + patch.y * 1.3);
+                albedo *= lerp(0.78h, 1.14h, tone);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
@@ -218,9 +238,9 @@ Shader "Golden/HairShell"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                float3 rootOS;
-                float layer, eaten;
-                output.positionCS = TransformWorldToHClip(ShellPositionWS(input, rootOS, layer, eaten));
+                float3 rootOS, normalOS;
+                float layer, eaten, occlusion;
+                output.positionCS = TransformWorldToHClip(ShellPositionWS(input, rootOS, layer, eaten, normalOS, occlusion));
                 output.rootOS = rootOS;
                 output.layer = layer;
                 return output;
@@ -265,11 +285,11 @@ Shader "Golden/HairShell"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                float3 rootOS;
-                float layer, eaten;
-                output.positionCS = TransformWorldToHClip(ShellPositionWS(input, rootOS, layer, eaten));
+                float3 rootOS, normalOS;
+                float layer, eaten, occlusion;
+                output.positionCS = TransformWorldToHClip(ShellPositionWS(input, rootOS, layer, eaten, normalOS, occlusion));
                 output.rootOS = rootOS;
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.normalWS = TransformObjectToWorldNormal(normalOS);
                 output.layer = layer;
                 return output;
             }

@@ -550,3 +550,18 @@ The screenshots used to judge the fur were wrong, and a one-line teardown call t
 
 1. Issue per-camera draws from `RenderPipelineManager.beginCameraRendering` with `RenderParams.camera` set to that camera, so every render, manual ones included, draws them.
 2. In `OnDestroy` and `OnDisable`, only look objects up (`HairField.TryFor`); never call anything that can create an object or move one between scenes.
+
+# 37. A render texture flips the projection, and Runtime cannot see Presentation
+
+## Problem Statement
+
+The strand shader kept every ribbon at least a pixel wide with `distance * 2 / (_ScreenParams.y * UNITY_MATRIX_P._m11)`, clamped with `max(_m11, 1e-3)`. Rendering into a render texture, as every capture does, flips the projection's Y, so `_m11` was negative, the clamp made it 0.001 and every strand came out meters wide. Separately, the hair's room reveal was first written in `Golden.Runtime` to read `RoomAuthoring`, and failed to compile: `Golden.Runtime` does not reference `Golden.Presentation`, and adding the reference needs the owner's approval.
+
+## Why it was bad
+
+The first capture of the strands showed shards across the whole room and cost a debugging round; the assembly mistake cost a rewrite of the revealer.
+
+## What to do instead
+
+1. Take projection terms as magnitudes (`abs(UNITY_MATRIX_P._m11)`) wherever a shader sizes something by pixels.
+2. Before writing a component, check which assemblies its file may reference (`*.asmdef` `references`). Presentation code that needs scene data from a Runtime component gets its own Presentation component, written by the builders beside the Runtime one.

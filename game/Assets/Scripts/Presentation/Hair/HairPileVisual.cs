@@ -16,6 +16,9 @@ namespace Golden.Presentation.Hair
         /// <summary>The share of the footprint that stays however little hair is left: bites, not shrinking, show most of what was taken.</summary>
         public const float FootprintFloor = 0.45f;
 
+        /// <summary>The heap's height against its model's (docs/specs/28-hair-at-scale.md rule 3.2.1).</summary>
+        public const float HeapFlattening = 0.7f;
+
         [SerializeField] private string zoneId = "";
         [SerializeField] private HairVisualConfig? config;
 
@@ -32,6 +35,55 @@ namespace Golden.Presentation.Hair
         private float _yaw;
         private int _shown = -1;
         private int _nextBite;
+        private float[] _tierHeights = Array.Empty<float>();
+        private uint _seed;
+        private float _lumpiness;
+        private float _normalization = 1f;
+
+        /// <summary>The id of the room the pile lies in.</summary>
+        public string Room { get; private set; } = "";
+
+        /// <summary>Counts the pile's refills: strands grow back in place when it changes.</summary>
+        public uint Generation { get; private set; } = 1u;
+
+        /// <summary>The heap's height in model units, easing with the hair shown from one model's height to the next, so the pile never jumps between shapes (docs/specs/28-hair-at-scale.md rule 3.2.1).</summary>
+        public float HeapHeight
+        {
+            get
+            {
+                if (config == null || _tierHeights.Length == 0)
+                {
+                    return 0f;
+                }
+
+                var hair = _displayed * _initialHair;
+                var models = config.PileModels;
+                var below = 0f;
+                var belowHeight = _tierHeights[0] * 0.3f;
+                for (var i = 0; i < models.Count; i++)
+                {
+                    if (hair <= models[i].MaxHair)
+                    {
+                        var t = Mathf.InverseLerp(below, models[i].MaxHair, hair);
+                        return Mathf.Lerp(belowHeight, _tierHeights[i], t) * Sinking;
+                    }
+
+                    below = models[i].MaxHair;
+                    belowHeight = _tierHeights[i];
+                }
+
+                return _tierHeights[_tierHeights.Length - 1] * Sinking;
+            }
+        }
+
+        /// <summary>A pile settles as it empties: 0.6 of its height when nearly bare, all of it when full.</summary>
+        private float Sinking => 0.6f + (0.4f * Mathf.Sqrt(Mathf.Clamp01(_displayed)));
+
+        /// <summary>The heap's peak above the floor, in meters.</summary>
+        public float TopMeters => transform.position.y + (HeapHeight * FootprintRadius * transform.lossyScale.y);
+
+        /// <summary>The heap's shape for the shaders (HairHeap.hlsl): height, seed, lumpiness, normalization.</summary>
+        internal Vector4 Heap => new Vector4(Visible ? HeapHeight : 0f, _seed % 65521u, _lumpiness, _normalization);
 
         /// <summary>The fraction of the zone's hair the pile shows, easing toward the actual one.</summary>
         public float DisplayedFraction => _displayed;
@@ -87,6 +139,17 @@ namespace Golden.Presentation.Hair
             }
 
             _session = session;
+            Room = zone.RoomId.Value;
+            _seed = unchecked((uint)StableHash.Fnv1a32(zoneId));
+            _lumpiness = 0.6f + (0.4f * HairHeap.Rand(_seed, 40u));
+            _normalization = HairHeap.Normalization(_seed % 65521u, _lumpiness);
+            _tierHeights = new float[config.PileModels.Count];
+            for (var i = 0; i < _tierHeights.Length; i++)
+            {
+                // Each model stands at least as tall as the one below it.
+                _tierHeights[i] = Mathf.Max(TierHeight(config.PileModels[i].Model), i > 0 ? _tierHeights[i - 1] : 0f);
+            }
+
             _radius = (float)zone.RadiusMeters;
             _initialHair = (float)zone.InitialHair;
             _yaw = (float)(new SeededRandom(StableHash.Fnv1a32(zoneId)).NextDouble() * FullTurnDegrees);
@@ -168,7 +231,31 @@ namespace Golden.Presentation.Hair
                 Bite2 = _bites[2],
                 Bite3 = _bites[3],
                 Depths = new Vector4(_depths[0], _depths[1], _depths[2], _depths[3]),
+                Heap = Heap,
             };
+        }
+
+        /// <summary>A pile model's height in model units: the top of its envelope, or of its tallest mesh when it has none.</summary>
+        private static float TierHeight(GameObject? model)
+        {
+            if (model == null)
+            {
+                return 0.6f;
+            }
+
+            var top = 0f;
+            var filters = model.GetComponentsInChildren<MeshFilter>(true);
+            var shell = System.Array.Find(filters, f => f.name == "Shell");
+            foreach (var filter in shell != null ? new[] { shell } : filters)
+            {
+                if (filter.sharedMesh != null)
+                {
+                    top = Mathf.Max(top, (model.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix).MultiplyPoint3x4(filter.sharedMesh.bounds.max).y);
+                }
+            }
+
+            // A heap of shed fur lies lower than the clumped models stood.
+            return (top > 0f ? top : 0.6f) * HeapFlattening;
         }
 
         private float Actual() => _session == null ? 0f : (float)_session.Hair.RemainingFraction(_zone);
@@ -190,6 +277,7 @@ namespace Golden.Presentation.Hair
                 else if (actual > _lastActual + 1e-4f)
                 {
                     ClearBites();
+                    Generation++;
                 }
             }
 

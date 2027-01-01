@@ -13,7 +13,10 @@ struct HairInstance
     float4 data;      // x: shell layer 0..1, y: seed, z: shell count, w: fur height scale (0 means 1)
     float4 bites[4];  // xyz: center in object space, w: radius in object space
     float4 depths;    // each bite's depth, 0 untouched to 1 eaten to the floor
+    float4 heap;      // a pile's heap (HairHeap.hlsl): x height in object units (0: not a heap), y seed, z lumpiness, w normalization
 };
+
+#include "HairHeap.hlsl"
 
 #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
 StructuredBuffer<HairInstance> _HairInstances;
@@ -28,6 +31,34 @@ void HairFieldSetup()
     HairInstance instance = _HairInstances[unity_InstanceID];
     unity_ObjectToWorld = instance.objectToWorld;
     unity_WorldToObject = instance.worldToObject;
+#endif
+}
+
+float4 HairInstanceHeap()
+{
+#if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+    return _HairInstances[unity_InstanceID].heap;
+#else
+    return float4(0, 0, 0, 0);
+#endif
+}
+
+// The heap's surface under a body vertex at xz: its height and normal, thinned by the bites.
+// Past the heap's edge the body sinks below the floor, out of sight.
+float3 HairHeapSurface(float2 xz, out float3 normalOS, out float eaten, out float heightFrac)
+{
+    normalOS = float3(0, 1, 0);
+    eaten = 0;
+    heightFrac = 0;
+#if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+    HairInstance instance = _HairInstances[unity_InstanceID];
+    float h = HeapHeight(xz, instance.heap, instance.bites, instance.depths);
+    eaten = HeapEaten(xz, instance.bites, instance.depths);
+    normalOS = HeapNormalAt(xz, h, instance.heap, instance.bites, instance.depths);
+    heightFrac = saturate(h / max(instance.heap.x, 1e-3));
+    return float3(xz.x, h > 0.004 ? h : -0.04, xz.y);
+#else
+    return float3(xz.x, 0, xz.y);
 #endif
 }
 
