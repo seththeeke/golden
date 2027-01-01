@@ -94,6 +94,8 @@ namespace Golden.Editor
             var root = new GameObject(DoorsName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var registry = root.AddComponent<DoorRegistry>();
+            // The hair of a room shows once a door into it opens (docs/specs/28-hair-at-scale.md rule 3.1.4).
+            root.AddComponent<Golden.Presentation.Hair.HairRevealer>();
             var authored = new DoorAuthoring[DoorTable.Length];
             for (var i = 0; i < DoorTable.Length; i++)
             {

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Golden.Editor
 {
-    /// <summary>The primitive bag models the pantry baker renders until the Blender bags of docs/specs/28-pantry-menu.md leg SHOP-4 (rule 3.3.5).</summary>
+    /// <summary>The primitive bag models the pantry baker renders until the Blender bags of docs/specs/29-pantry-menu.md leg SHOP-4 (rule 3.3.5).</summary>
     internal static class PantryBagModels
     {
         /// <summary>Builds the bag with <paramref name="containerId"/> under <paramref name="parent"/>; an unknown id builds a plain box.</summary>

@@ -55,7 +55,7 @@ Builds spending as a primitive. The market holds a list of offers and owns every
 
 ### 3.3 Pantry
 
-`docs/specs/28-pantry-menu.md` replaces the panel's tabs, rows and flash of rules 2 to 5 with an upgrade grid and a detail panel; rules 1 and 6 to 8 stand.
+`docs/specs/29-pantry-menu.md` replaces the panel's tabs, rows and flash of rules 2 to 5 with an upgrade grid and a detail panel; rules 1 and 6 to 8 stand.
 
 1. `PantryStation` implements `IInteractable`: `Prompt` is `GameText.OpenPantry`, `Open pantry`; `CanInteract` is always true; `Interact()` calls `PantryPanel.Open()`.
 2. `Open()` calls `OpenUi(panel)` and shows the panel on its first category tab. The session keeps running; shopping time counts as playtime.

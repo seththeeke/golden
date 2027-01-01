@@ -145,7 +145,7 @@ namespace Golden.Editor
             return false;
         }
 
-        /// <summary>Every piece of <paramref name="kit"/> with its parts in the piece's own position and rotation, pieces with the same parts sharing one type.</summary>
+        /// <summary>Every piece of <paramref name="kit"/> with its parts in the piece's own position and rotation, pieces with the same parts sharing one type; Goldie's door sign swings and draws itself, so it is no piece.</summary>
         public static Kit Collect(Scene scene, string kit)
         {
             var skinned = SkinnedOutsideKits(scene);
@@ -155,7 +155,7 @@ namespace Golden.Editor
             foreach (var (piece, path) in Pieces(scene, kit))
             {
                 var parts = PartsOf(piece, skinned, kit == "Garden");
-                if (parts.Count == 0)
+                if (parts.Count == 0 || piece.GetComponent<Golden.Runtime.Boss.GoldieDoorSign>() != null)
                 {
                     continue;
                 }

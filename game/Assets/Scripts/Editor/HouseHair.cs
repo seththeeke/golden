@@ -14,11 +14,11 @@ namespace Golden.Editor
     /// <remarks>Runs after the furniture, the player and the <c>GameRoot</c> exist, and before <c>PlaygroundBuilder.WireConsumers</c>.</remarks>
     internal static class HouseHair
     {
-        /// <summary>The playground's pile density, hair per square meter of footprint (rule 3.21.1).</summary>
-        private const double PileHairPerSquareMeter = 24.0;
+        /// <summary>The Great Room's pile density, hair per square meter of footprint: three times the playground's, by the owner's request of 2027-01-01 (rule 3.21.1).</summary>
+        private const double PileHairPerSquareMeter = 72.0;
 
         /// <summary>A drape's hair per square meter of top (rule 3.21.3).</summary>
-        private const double DrapeHairPerSquareMeter = 60.0;
+        private const double DrapeHairPerSquareMeter = 180.0;
 
         /// <summary>The prefix of every drape zone id; the piece's name follows in lower case.</summary>
         private const string DrapePrefix = "house-gr-drape-";
@@ -36,6 +36,12 @@ namespace Golden.Editor
             ("house-gr-pile-dining-west", -9.4f, -1.2f, 1.3f),
             ("house-gr-pile-seating", -4.6f, -1.4f, 1.4f),
             ("house-gr-kitchen-door", -9.9f, -5.5f, 0.7f),
+            ("house-gr-pile-long-table-east", 4.4f, -6.2f, 1.5f),
+            ("house-gr-pile-entry-east", 3.2f, -8.3f, 1.0f),
+            ("house-gr-pile-seating-south", -4.0f, -4.9f, 1.4f),
+            ("house-gr-pile-dining-south", -7.8f, -3.6f, 1.0f),
+            ("house-gr-pile-hearth-east", 1.8f, 4.4f, 1.3f),
+            ("house-gr-pile-couch-nook", 0.0f, 2.6f, 0.9f),
         };
 
         /// <summary>Rule 3.21.3's pieces under the root <c>Furniture</c> that carry a drape.</summary>

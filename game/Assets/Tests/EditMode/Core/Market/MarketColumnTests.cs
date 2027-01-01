@@ -6,7 +6,7 @@ using static Golden.Core.Tests.Market.MarketFixture;
 
 namespace Golden.Core.Tests.Market
 {
-    /// <summary>docs/specs/28-pantry-menu.md section 3.1: the pantry grid's columns and cells.</summary>
+    /// <summary>docs/specs/29-pantry-menu.md section 3.1: the pantry grid's columns and cells.</summary>
     public sealed class MarketColumnTests
     {
         private static ProbeOffer Offer(string id, string category, int order, decimal[] costs, params Golden.Core.Market.Prerequisite[] needs) =>

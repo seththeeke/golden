@@ -186,7 +186,7 @@ namespace Golden.Runtime.Text
         public static string LevelLine(int level, int maxLevel) =>
             string.Format(CultureInfo.InvariantCulture, "Level {0}/{1}", level, maxLevel);
 
-        /// <summary>A pantry cell's name: the offer's name, followed by the level for an offer of more than one level (docs/specs/28-pantry-menu.md rule 3.2.6.2).</summary>
+        /// <summary>A pantry cell's name: the offer's name, followed by the level for an offer of more than one level (docs/specs/29-pantry-menu.md rule 3.2.6.2).</summary>
         public static string CellName(string offerName, int level, int maxLevel) =>
             maxLevel > 1 ? string.Format(CultureInfo.InvariantCulture, "{0} {1}", offerName, level) : offerName;
 

@@ -184,6 +184,45 @@ namespace Golden.Runtime.Tests.Hair
         }
 
         [UnityTest]
+        public IEnumerator TuftsLeaveFromTheSideTheToolPulls()
+        {
+            yield return _player.Load();
+            var visual = Visual(Couch.Value);
+            var mesh = visual.transform.Find("Drape").GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var bounds = mesh.bounds;
+            // Along the drape's long side, from a point past one end of it.
+            var axis = bounds.size.x >= bounds.size.z ? 0 : 2;
+            var pullPoint = bounds.center;
+            pullPoint[axis] = bounds.min[axis] - 0.3f;
+            for (var i = 0; i < 40; i++)
+            {
+                Golden.Presentation.Hair.HairField.AddPull(pullPoint, 1f, 3f);
+                _player.Session.Hair.Remove(Couch, 1);
+                yield return null;
+            }
+
+            yield return Wait(1f);
+            var indices = mesh.GetIndices(0);
+            var drawnNear = 0;
+            var drawnFar = 0;
+            for (var t = 0; t < visual.ShownTufts; t++)
+            {
+                var root = vertices[indices[t * DrapeFur.IndicesPerTuft]];
+                if (root[axis] < bounds.min[axis] + (bounds.size[axis] * 0.2f))
+                {
+                    drawnNear++;
+                }
+                else if (root[axis] > bounds.max[axis] - (bounds.size[axis] * 0.2f))
+                {
+                    drawnFar++;
+                }
+            }
+
+            Assert.Less(drawnNear, drawnFar, $"the tool's side kept {drawnNear} tufts against {drawnFar} on the far side");
+        }
+
+        [UnityTest]
         public IEnumerator ClearingHidesTheVisualAndARefillShowsItAtFull()
         {
             yield return _player.Load();

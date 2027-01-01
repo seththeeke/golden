@@ -196,9 +196,12 @@ namespace Golden.Presentation.Equipment
             _vortex.SetFloat("_Phase", _phase);
             _vortex.SetFloat("_Intensity", ease * (0.7f + (0.2f * Mathf.Sin(_clock * 23f))));
             // The light exists only while the effect shines, so the house's lights stay the house's own.
+            // It shines out in the vortex, half way to the hair: a light at the mouth, centimeters from the tool and the hands,
+            // blew them out to white and flashed as the tool bobbed.
             _light ??= ToolFx.PointLight(_root, _look.Light, 3f);
-            _light.transform.position = tip.position + (forward * 0.08f);
-            _light.intensity = _look.LightIntensity * ease * (0.85f + (0.3f * Mathf.PerlinNoise(_clock * 9f, 0.3f)));
+            _light.range = reach + 1.2f;
+            _light.transform.position = tip.position + (forward * Mathf.Max(0.5f, reach * 0.5f * ease));
+            _light.intensity = _look.LightIntensity * 0.6f * ease * (0.93f + (0.14f * Mathf.PerlinNoise(_clock * 3f, 0.3f)));
 
             if (!collecting)
             {

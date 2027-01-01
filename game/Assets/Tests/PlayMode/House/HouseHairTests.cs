@@ -40,6 +40,12 @@ namespace Golden.Runtime.Tests.House
             ("house-gr-pile-dining-west", 1.3f),
             ("house-gr-pile-seating", 1.4f),
             (KitchenPile, 0.7f),
+            ("house-gr-pile-long-table-east", 1.5f),
+            ("house-gr-pile-entry-east", 1.0f),
+            ("house-gr-pile-seating-south", 1.4f),
+            ("house-gr-pile-dining-south", 1.0f),
+            ("house-gr-pile-hearth-east", 1.3f),
+            ("house-gr-pile-couch-nook", 0.9f),
         };
 
         /// <summary>Rule 3.21.3's drapes.</summary>
@@ -92,7 +98,7 @@ namespace Golden.Runtime.Tests.House
                 Assert.AreEqual(new RoomId(GreatRoom), zone.RoomId, id);
                 Assert.AreEqual(HairZoneShape.PILE, zone.Shape, id);
                 Assert.AreEqual(radius, zone.RadiusMeters, 1e-6, id);
-                Assert.AreEqual(System.Math.Round(24.0 * System.Math.PI * radius * radius, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
+                Assert.AreEqual(System.Math.Round(72.0 * System.Math.PI * radius * radius, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
             }
 
             foreach (var id in Drapes)
@@ -103,7 +109,7 @@ namespace Golden.Runtime.Tests.House
                 var surface = Zone(id).Surface;
                 Assert.IsNotNull(surface, $"{id} has no surface");
                 var top = surface!.Top;
-                Assert.AreEqual(System.Math.Round(60.0 * top.Size.x * top.Size.y, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
+                Assert.AreEqual(System.Math.Round(180.0 * top.Size.x * top.Size.y, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
                 Assert.GreaterOrEqual(zone.RadiusMeters, (top.Size.magnitude / 2f) - 1e-4, $"{id} radius does not cover its top");
             }
         }
@@ -116,16 +122,30 @@ namespace Golden.Runtime.Tests.House
             var visual = Zone(Drift).GetComponent<HairPileVisual>();
             Assert.IsNotNull(visual, "the drift has no HairPileVisual");
             Assert.AreEqual("HairDrift", visual.ShownModel, "a full drift shows the drift model");
-            var top = 0f;
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
+            var top = visual.TopMeters;
+            Assert.GreaterOrEqual(top, DriftMinHeight, "the drift's top");
+        }
+
+        [UnityTest]
+        public IEnumerator TheGreatRoomsDrapesGrowStrandsAndHideTheirCards()
+        {
+            yield return _player.Load(Scene);
+            yield return null;
+            yield return null;
+            var field = Object.FindAnyObjectByType<HairField>();
+            if (!field.SimulatesStrands)
             {
-                if (renderer.enabled)
-                {
-                    top = Mathf.Max(top, renderer.bounds.max.y);
-                }
+                Assert.Ignore("this GPU runs no compute shaders");
             }
 
-            Assert.GreaterOrEqual(top, DriftMinHeight, "the drift's top");
+            var drapes = Object.FindObjectsByType<HairDrapeVisual>(FindObjectsInactive.Exclude);
+            Assert.IsNotEmpty(drapes, "the house has no drapes");
+            Assert.IsTrue(System.Array.Exists(drapes, d => field.HoldsStrands(d)), "no Great Room drape holds strands");
+            foreach (var drape in drapes)
+            {
+                var cards = drape.GetComponentInChildren<MeshRenderer>();
+                Assert.IsTrue(cards == null || cards.forceRenderingOff, $"{drape.name} still draws its cards");
+            }
         }
 
         [UnityTest]

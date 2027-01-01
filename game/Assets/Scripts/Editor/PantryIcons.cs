@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Golden.Editor
 {
-    /// <summary>The gold icons of the level upgrades (docs/specs/28-pantry-menu.md rule 3.3.2), drawn from signed distance shapes in a unit square, y down.</summary>
+    /// <summary>The gold icons of the level upgrades (docs/specs/29-pantry-menu.md rule 3.3.2), drawn from signed distance shapes in a unit square, y down.</summary>
     internal static class PantryIcons
     {
         /// <summary>Draws the icon for <paramref name="stat"/>, <paramref name="size"/> pixels square, averaging <paramref name="supersample"/> squared samples per pixel.</summary>

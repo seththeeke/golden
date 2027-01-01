@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Golden.Core.Ids;
 using Golden.Core.Session;
 using Golden.Presentation.Hair;
@@ -55,32 +56,97 @@ namespace Golden.Runtime.Tests.Hair
             return visual;
         }
 
+        private static HairField Field() => Object.FindAnyObjectByType<HairField>();
+
         [UnityTest]
-        public IEnumerator AFullPileShowsTheModelForItsHairAndCoversItsZone()
+        public IEnumerator AFullPileShowsTheModelForItsHairCoversItsZoneAndDrawsThroughTheField()
         {
             yield return Load();
             var visual = Pile("pg-pile-04");
-            Assert.AreEqual(5, visual.ModelCount, "one instance per pile model");
+            Assert.AreEqual(5, visual.ModelCount, "five pile models to choose among");
             Assert.AreEqual("HairHeap", visual.ShownModel, "150 hair shows the model for up to 250");
             Assert.AreEqual(1.5f, visual.FootprintRadius, 0.001f, "a full pile covers its 1.5 m zone");
-            var shown = 0;
-            foreach (var renderer in Zone("pg-pile-04").GetComponentsInChildren<Renderer>(true))
-            {
-                shown += renderer.enabled ? 1 : 0;
-            }
+            Assert.IsEmpty(Zone("pg-pile-04").GetComponentsInChildren<Renderer>(true), "a pile holds no renderers of its own");
+            var field = Field();
+            Assert.IsNotNull(field, "the scene has no HairField");
+            Assert.AreEqual(9, field.Registered, "every playground pile registers with the field");
+            Assert.IsTrue(visual.Visible, "the heap is not live in the field");
+            var eye = new GameObject("TestEye").AddComponent<Camera>();
+            eye.transform.position = visual.transform.position + new Vector3(0f, 2f, -4f);
+            eye.transform.LookAt(visual.transform.position);
+            eye.targetTexture = new RenderTexture(64, 64, 24);
+            eye.Render();
+            var drawn = field.DrawnPiles;
+            eye.targetTexture.Release();
+            Object.Destroy(eye.gameObject);
+            Assert.Greater(drawn, 0, "the field drew none of the piles the camera sees");
+            Assert.AreEqual("Golden/HairShell", visual.Config!.ShellMaterial!.shader.name);
+            Assert.AreEqual("Golden/HairStrand", visual.Config.StrandMaterial!.shader.name);
+        }
 
-            Assert.AreEqual(1, shown, "only the shown model draws");
-            foreach (var renderer in Zone("pg-pile-04").GetComponentsInChildren<Renderer>(true))
+        [UnityTest]
+        public IEnumerator TheHeapRisesAndFallsWithTheHairWithoutJumpingBetweenModels()
+        {
+            yield return Load();
+            var visual = Pile("pg-pile-05");
+            var zone = new ZoneId("pg-pile-05");
+            var last = visual.HeapHeight;
+            Assert.Greater(last, 0.5f, "a full 300-hair pile stands at least half its radius tall");
+            for (var i = 0; i < 29; i++)
             {
-                foreach (var material in renderer.sharedMaterials)
-                {
-                    Assert.AreEqual("Golden/CartoonFur", material.shader.name, $"{renderer.name} {material.name}");
-                }
+                _session.Hair.Remove(zone, 10);
+                yield return Wait(0.15f);
+                var height = visual.HeapHeight;
+                Assert.LessOrEqual(height, last + 1e-4f, "the heap grew as hair was taken");
+                Assert.Less(last - height, 0.08f, $"the heap dropped {last - height:F3} in one step at {visual.ShownModel}");
+                last = height;
             }
         }
 
         [UnityTest]
-        public IEnumerator RemovingHalfShrinksThePileAndSwapsTheModelWithinOneSecond()
+        public IEnumerator StrandsInABiteArePluckedAndFlyIntoThePull()
+        {
+            yield return Load();
+            var field = Field();
+            yield return null;
+            yield return null;
+            if (!field.SimulatesStrands)
+            {
+                Assert.Ignore("this GPU runs no compute shaders");
+            }
+
+            var visual = Pile("pg-pile-02");
+            Assert.Greater(field.PilesWithStrands, 0, "no pile near the player holds strands");
+            var before = field.StrandCounts();
+            Assert.Greater(before.Attached, 0, "the near piles hold no strands");
+            var tool = visual.transform.position + new Vector3(1.2f, 0.4f, 0f);
+            for (var i = 0; i < 20; i++)
+            {
+                HairField.AddPull(tool, 1f, 2.4f);
+                _session.Hair.Remove(new ZoneId("pg-pile-02"), 1.5);
+                yield return null;
+            }
+
+            var after = field.StrandCounts();
+            Assert.Greater(after.Free + after.Gone, before.Free + before.Gone, "taking hair plucked no strands");
+            Assert.Greater(after.Attached, 0, "every strand left, not only those in the bite");
+        }
+
+        [UnityTest]
+        public IEnumerator TheNorthRoomsHairShowsOnceADoorIntoItOpens()
+        {
+            yield return Load();
+            yield return null;
+            var field = Field();
+            Assert.IsTrue(field.IsRevealed("playground"), "the room the player stands in is hidden");
+            Assert.IsFalse(field.IsRevealed("north-room"), "the north room's hair shows behind closed doors");
+            _session.Doors.Open(new Golden.Core.Ids.DoorId("pg-door-west"));
+            yield return null;
+            Assert.IsTrue(field.IsRevealed("north-room"), "the north room's hair did not show when its door opened");
+        }
+
+        [UnityTest]
+        public IEnumerator RemovingHalfShrinksTheFootprintABitAndSwapsTheModelWithinOneSecond()
         {
             yield return Load();
             var visual = Pile("pg-pile-04");
@@ -88,8 +154,58 @@ namespace Golden.Runtime.Tests.Hair
             yield return Wait(1f);
 
             Assert.AreEqual(0.5f, visual.DisplayedFraction, 0.01f);
-            Assert.AreEqual(1.5f * Mathf.Sqrt(0.5f), visual.FootprintRadius, 0.01f);
+            Assert.AreEqual(1.5f * (HairPileVisual.FootprintFloor + ((1f - HairPileVisual.FootprintFloor) * Mathf.Sqrt(0.5f))), visual.FootprintRadius, 0.01f);
             Assert.AreEqual("HairMound", visual.ShownModel, "75 hair shows the model for up to 100");
+        }
+
+        [UnityTest]
+        public IEnumerator HairTakenTowardAToolBitesThatSideAndTearsChunksOffTowardIt()
+        {
+            yield return Load();
+            var visual = Pile("pg-pile-05");
+            var center = visual.transform.position;
+            var tool = center + new Vector3(2f, 0.5f, 0f);
+            var field = Field();
+            var chunksBefore = field.ChunkCount;
+            for (var i = 0; i < 6; i++)
+            {
+                HairField.AddPull(tool, 1f, 2.5f);
+                _session.Hair.Remove(new ZoneId("pg-pile-05"), 10);
+                yield return null;
+            }
+
+            Assert.Greater(visual.DeepestBite, 0.3f, "taking 60 of 300 hair left no bite");
+            // A pile holding strands sheds them; one without tears fur chunks off.
+            var shed = field.StrandCounts();
+            Assert.IsTrue(field.ChunkCount > chunksBefore || shed.Free + shed.Gone > 0, "no fur tore off, as chunks or strands");
+            var biteWorld = System.Linq.Enumerable.Range(0, HairField.MaxBites).Where(b => visual.BiteDepth(b) > 0f).ToList();
+            Assert.IsNotEmpty(biteWorld);
+        }
+
+        [UnityTest]
+        public IEnumerator TheFieldDrawsAnyNumberOfPilesInTheSameFewDraws()
+        {
+            yield return Load();
+            var field = Field();
+            yield return null;
+            var baseline = field.DrawCalls;
+            var config = Resources.FindObjectsOfTypeAll<HairVisualConfig>()[0];
+            var extra = new GameObject("ExtraPiles");
+            for (var i = 0; i < 200; i++)
+            {
+                var go = new GameObject($"extra{i}");
+                go.transform.SetParent(extra.transform, false);
+                go.transform.position = Pile("pg-pile-04").transform.position + new Vector3((i % 20) * 0.2f, 0f, (i / 20) * 0.2f);
+                var visual = go.AddComponent<HairPileVisual>();
+                visual.Configure("pg-pile-04", config);
+                visual.Bind(_session);
+            }
+
+            yield return null;
+            yield return null;
+            Assert.AreEqual(209, field.Registered);
+            Assert.LessOrEqual(field.DrawCalls, baseline + 4, $"{field.DrawCalls} draws for 209 piles against {baseline} for 9");
+            Object.Destroy(extra);
         }
 
         [UnityTest]
@@ -109,21 +225,15 @@ namespace Golden.Runtime.Tests.Hair
         }
 
         [UnityTest]
-        public IEnumerator ClearedZoneShowsNoRendererAfterOneSecond()
+        public IEnumerator AClearedPileIsNotDrawnAfterOneSecond()
         {
             yield return Load();
-            var zone = Zone("pg-pile-03");
-            var renderers = zone.GetComponentsInChildren<Renderer>(true);
-            Assert.IsNotEmpty(renderers, "the pile built no renderers");
-
+            var visual = Pile("pg-pile-03");
+            Assert.IsTrue(visual.Visible);
             _session.Hair.DevClear(new ZoneId("pg-pile-03"));
             yield return Wait(1f);
 
-            foreach (var renderer in zone.GetComponentsInChildren<Renderer>(true))
-            {
-                Assert.IsFalse(renderer.enabled, $"{renderer.name} is still enabled");
-            }
-
+            Assert.IsFalse(visual.Visible, "the field still draws a cleared pile");
             Assert.AreEqual("", Pile("pg-pile-03").ShownModel);
         }
 

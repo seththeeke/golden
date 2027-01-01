@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Pantry
 {
-    /// <summary>docs/specs/28-pantry-menu.md section 3.3: every cell of the pantry shows its image.</summary>
+    /// <summary>docs/specs/29-pantry-menu.md section 3.3: every cell of the pantry shows its image.</summary>
     public sealed class PantryArtTests : InputTestFixture
     {
         private const int ImageSize = 512;

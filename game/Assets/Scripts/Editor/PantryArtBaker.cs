@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 namespace Golden.Editor
 {
     /// <summary>
-    /// Bakes the pantry's image of every offer (docs/specs/28-pantry-menu.md section 3.3): renderings of the utensil and bag models,
+    /// Bakes the pantry's image of every offer (docs/specs/29-pantry-menu.md section 3.3): renderings of the utensil and bag models,
     /// and gold icons for the level upgrades, into <see cref="Folder"/>, and writes <see cref="CatalogPath"/>.
     /// </summary>
     public static class PantryArtBaker

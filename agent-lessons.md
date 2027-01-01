@@ -552,7 +552,37 @@ Twenty minutes went to waiting on nothing, and the second time the wait also hid
 2. Read the `test run` output before polling: stop when it says no tests matched or reports an error.
 3. Recompile and confirm `failed: false` before starting a test run.
 
-# 37. Editor Play Mode plays on the owner's save
+# 37. Draws queued from LateUpdate never reach a manual Camera.Render, and teardown must not create objects
+
+## Problem Statement
+
+`HairField` first queued its `Graphics.RenderMeshIndirect` calls in `LateUpdate`. Captures made with `camera.Render()` into a render texture showed no hair at all, though the Game view did, and an hour went into the shaders before the cause showed. Later, `HairDrapeVisual.OnDestroy` called `HairField.For`, which creates a field when none exists; while a test unloaded the scene, that moved a new object into the unloading scene and failed 116 PlayMode tests with "Destination scene is being unloaded".
+
+## Why it was bad
+
+The screenshots used to judge the fur were wrong, and a one-line teardown call turned most of the PlayMode suite red.
+
+## What to do instead
+
+1. Issue per-camera draws from `RenderPipelineManager.beginCameraRendering` with `RenderParams.camera` set to that camera, so every render, manual ones included, draws them.
+2. In `OnDestroy` and `OnDisable`, only look objects up (`HairField.TryFor`); never call anything that can create an object or move one between scenes.
+
+# 38. A render texture flips the projection, and Runtime cannot see Presentation
+
+## Problem Statement
+
+The strand shader kept every ribbon at least a pixel wide with `distance * 2 / (_ScreenParams.y * UNITY_MATRIX_P._m11)`, clamped with `max(_m11, 1e-3)`. Rendering into a render texture, as every capture does, flips the projection's Y, so `_m11` was negative, the clamp made it 0.001 and every strand came out meters wide. Separately, the hair's room reveal was first written in `Golden.Runtime` to read `RoomAuthoring`, and failed to compile: `Golden.Runtime` does not reference `Golden.Presentation`, and adding the reference needs the owner's approval.
+
+## Why it was bad
+
+The first capture of the strands showed shards across the whole room and cost a debugging round; the assembly mistake cost a rewrite of the revealer.
+
+## What to do instead
+
+1. Take projection terms as magnitudes (`abs(UNITY_MATRIX_P._m11)`) wherever a shader sizes something by pixels.
+2. Before writing a component, check which assemblies its file may reference (`*.asmdef` `references`). Presentation code that needs scene data from a Runtime component gets its own Presentation component, written by the builders beside the Runtime one.
+
+# 39. Editor Play Mode plays on the owner's save
 
 ## Problem Statement
 

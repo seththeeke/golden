@@ -175,7 +175,7 @@ namespace Golden.Core.Market
                 level, max, next, status, lockedBy, refusal, offer.Describe(Context));
         }
 
-        /// <summary>Every present offer laid out in columns (docs/specs/28-pantry-menu.md section 3.1).</summary>
+        /// <summary>Every present offer laid out in columns (docs/specs/29-pantry-menu.md section 3.1).</summary>
         public IReadOnlyList<MarketColumn> Columns()
         {
             var columns = new List<MarketColumn>();

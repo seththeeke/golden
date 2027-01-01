@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Pantry
 {
-    /// <summary>docs/specs/28-pantry-menu.md section 8: the pantry station and its upgrade grid.</summary>
+    /// <summary>docs/specs/29-pantry-menu.md section 8: the pantry station and its upgrade grid.</summary>
     public sealed class PantryTests : InputTestFixture
     {
         private Keyboard _keyboard = null!;

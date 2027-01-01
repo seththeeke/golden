@@ -1,6 +1,8 @@
 // Cartoon fur for the hair pile models (docs/specs/25-art-pipeline.md section 4.5).
 // Vertex color R is baked occlusion (1 open, 0 buried); G is thinness (1 lets light through);
 // B is how freely the fur sways in the wind (0 held, 1 loose).
+// HairField draws the piles with procedural instancing (HairField.hlsl): bites dent the fur where
+// hair was taken, and materials with _SuctionResponse lean toward a tool pulling them.
 // Lighting: a toon ramp with wrap, warm shade color, light passing through thin fur from behind,
 // a soft rim, baked and screen-space ambient occlusion, cast and received shadows, alpha-cut tufts.
 Shader "Golden/CartoonFur"
@@ -25,6 +27,7 @@ Shader "Golden/CartoonFur"
         _WindScale ("Wind Gust Scale (1/m)", Range(0, 8)) = 1.5
         _WindDirection ("Wind Direction", Vector) = (1, 0, 0.35, 0)
         _EdgeFade ("Edge-on Card Fade", Range(0, 1)) = 0
+        _SuctionResponse ("Suction Response", Range(0, 1)) = 0
     }
 
     SubShader
@@ -58,7 +61,10 @@ Shader "Golden/CartoonFur"
             half _WindScale;
             float4 _WindDirection;
             half _EdgeFade;
+            half _SuctionResponse;
         CBUFFER_END
+
+        #include "HairField.hlsl"
 
         // Fades a card seen edge-on, where its strands would squash into a solid sliver;
         // the card's own facing comes from screen-space derivatives of its world position.
@@ -84,10 +90,13 @@ Shader "Golden/CartoonFur"
             return offset * (_WindStrength * weight);
         }
 
+        // Bites collapse the fur where hair was taken; the suction point leans it toward the tool.
         float3 FurPositionWS(float3 positionOS, half weight)
         {
+            float eaten;
+            positionOS = HairBite(positionOS, eaten);
             float3 positionWS = TransformObjectToWorld(positionOS);
-            return positionWS + FurWind(positionWS, weight);
+            return positionWS + FurWind(positionWS, weight) + HairSuctionLean(positionWS, max(weight, 0.35h), _SuctionResponse);
         }
 
         half TuftAlpha(float2 uv)
@@ -115,6 +124,7 @@ Shader "Golden/CartoonFur"
             #pragma multi_compile _ _LIGHT_LAYERS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:HairFieldSetup
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -237,6 +247,7 @@ Shader "Golden/CartoonFur"
             #pragma fragment ShadowFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:HairFieldSetup
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
@@ -294,6 +305,7 @@ Shader "Golden/CartoonFur"
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:HairFieldSetup
 
             struct Attributes
             {
@@ -339,6 +351,7 @@ Shader "Golden/CartoonFur"
             #pragma vertex DepthNormalsVertex
             #pragma fragment DepthNormalsFragment
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:HairFieldSetup
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
 

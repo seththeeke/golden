@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Pantry
 {
-    /// <summary>docs/specs/28-pantry-menu.md section 8: the development market in the playground pantry grid.</summary>
+    /// <summary>docs/specs/29-pantry-menu.md section 8: the development market in the playground pantry grid.</summary>
     public sealed class DevMarketPantryTests : InputTestFixture
     {
         private PlayerTestSupport _player = new PlayerTestSupport();

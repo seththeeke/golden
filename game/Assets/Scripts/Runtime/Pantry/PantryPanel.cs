@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 namespace Golden.Runtime.Pantry
 {
     /// <summary>
-    /// The pantry menu (docs/specs/28-pantry-menu.md section 3.2): an upgrade grid of <see cref="MarketSystem.Columns"/> on the left and the
+    /// The pantry menu (docs/specs/29-pantry-menu.md section 3.2): an upgrade grid of <see cref="MarketSystem.Columns"/> on the left and the
     /// selected cell's detail on the right; buys through <see cref="MarketSystem.Purchase"/> and never equips a utensil.
     /// </summary>
     public sealed class PantryPanel : MonoBehaviour, IGameRootConsumer

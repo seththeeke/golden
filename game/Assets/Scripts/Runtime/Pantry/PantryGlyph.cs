@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Golden.Runtime.Pantry
 {
-    /// <summary>A cell's corner badge (docs/specs/28-pantry-menu.md rule 3.2.4): a gold check for an owned cell, a grey lock for a locked one, drawn as vector paths.</summary>
+    /// <summary>A cell's corner badge (docs/specs/29-pantry-menu.md rule 3.2.4): a gold check for an owned cell, a grey lock for a locked one, drawn as vector paths.</summary>
     public sealed class PantryGlyph : VisualElement
     {
         private static readonly Color Gold = new Color32(0xE8, 0xB0, 0x4A, 0xFF);

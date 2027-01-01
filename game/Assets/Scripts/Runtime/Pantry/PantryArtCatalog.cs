@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Golden.Runtime.Pantry
 {
-    /// <summary>The pantry's image for each offer, keyed by offer id (docs/specs/28-pantry-menu.md rule 3.3.1).</summary>
+    /// <summary>The pantry's image for each offer, keyed by offer id (docs/specs/29-pantry-menu.md rule 3.3.1).</summary>
     public sealed class PantryArtCatalog : ScriptableObject
     {
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();

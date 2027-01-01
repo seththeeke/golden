@@ -121,6 +121,8 @@ namespace Golden.Editor
             Shell(Box(room.transform, "NorthCeiling", new Vector3(0f, 4.25f, 17.5f), new Vector3(21f, 0.5f, 14.5f), wall));
             Shell(Box(room.transform, "NorthWallEast", new Vector3(10.25f, 2f, 17.5f), new Vector3(0.5f, 4f, 14.5f), wall));
             BuildWindows(room.transform, wall);
+            RoomVolume(room.transform, PlaygroundRoom, new Vector3(-15f, 0f, -10f), new Vector3(15f, 4f, 10f));
+            RoomVolume(room.transform, NorthRoom, new Vector3(-10f, 0f, 10.5f), new Vector3(10f, 4f, 24.5f));
 
             Letter(room.transform, "N", new Vector3(0f, 0f, 10f), 0f, letter);
             Letter(room.transform, "E", new Vector3(15f, 0f, 0f), 90f, letter);
@@ -718,6 +720,7 @@ namespace Golden.Editor
             var mesh = DrapeFur.Build(sheet, live, columns, rows, zone.name, out var tuftCount);
             var visual = zone.AddComponent<HairDrapeVisual>();
             visual.Configure(zone.name, HairVisuals(), SaveDrapeMesh(zone.name, mesh), tuftCount, AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath));
+            visual.ConfigureSheet(SaveDrapeMesh(zone.name + "-sheet", DrapeFur.BuildSheet(sheet, live, columns, rows, zone.name)));
         }
 
         /// <summary>Roots whose meshes never hold a drape: the hair zones themselves and the house's Blender skins, which stand over placeholders the cloth already meets.</summary>
@@ -907,10 +910,121 @@ namespace Golden.Editor
                 AssetDatabase.CreateAsset(config, path);
             }
 
-            config.Configure(PileModels(), 8f, 0.03f);
+            var models = PileModels();
+            config.Configure(models, 8f, 0.03f);
+            config.ConfigureField(HairShellMaterial(), HairChunkMaterial());
+            config.ConfigureHeaps(24f, 0.75f, 5.6f);
+            config.ConfigureStrands(AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Art/Shaders/HairStrands.compute"), HairStrandMaterial(), 0.3f, 0.25f);
+            foreach (var model in models)
+            {
+                // The piles' fur leans toward a tool pulling it (docs/specs/28-hair-at-scale.md rule 3.3).
+                foreach (var renderer in model.Model != null ? model.Model.GetComponentsInChildren<Renderer>(true) : new Renderer[0])
+                {
+                    foreach (var material in renderer.sharedMaterials)
+                    {
+                        if (material != null && material.HasProperty("_SuctionResponse"))
+                        {
+                            material.SetFloat("_SuctionResponse", 1f);
+                            material.enableInstancing = true;
+                            EditorUtility.SetDirty(material);
+                        }
+                    }
+                }
+            }
+
+            var drapeFur = AssetDatabase.LoadAssetAtPath<Material>(DrapeFurMaterialPath);
+            if (drapeFur != null)
+            {
+                // Drape tufts are fanned strands over the cloth's shell fur; dense wisp balls read as petals at room distance.
+                drapeFur.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/HairTuftCard.png"));
+                drapeFur.SetFloat("_SuctionResponse", 1f);
+                EditorUtility.SetDirty(drapeFur);
+            }
+
             EditorUtility.SetDirty(config);
             TransparentMaterial("HairCarpet", Hex(0xD9A441));
             return config;
+        }
+
+        /// <summary>The shell fur over each pile's envelope (docs/specs/28-hair-at-scale.md rule 3.2): golden strands 0.07 of the model long, 240 to the model unit, combed down and curling.</summary>
+        private static Material HairShellMaterial()
+        {
+            var path = $"{ArtFolder}/HairShell.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Golden/HairShell"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = Shader.Find("Golden/HairShell");
+            material.SetColor("_RootColor", Hex(0x7A4C1E));
+            material.SetColor("_TipColor", Hex(0xF4C67C));
+            material.SetColor("_ShadeColor", Hex(0x9A5A26));
+            material.SetColor("_TranslucencyColor", Hex(0xFFD58A));
+            material.SetFloat("_ShellHeight", 0.07f);
+            material.SetFloat("_Density", 240f);
+            material.SetFloat("_Droop", 0.045f);
+            material.SetFloat("_Curl", 0.6f);
+            material.SetFloat("_WindStrength", 0.015f);
+            material.SetFloat("_SuctionResponse", 1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>A room's interior as a <c>HairRoomVolume</c>, in world coordinates, for the hair's room reveal (docs/specs/28-hair-at-scale.md rule 3.1.4).</summary>
+        private static void RoomVolume(Transform parent, string roomId, Vector3 min, Vector3 max)
+        {
+            var go = new GameObject($"Volume-{roomId}");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<Golden.Presentation.Hair.HairRoomVolume>().Configure(roomId, min, max);
+        }
+
+        /// <summary>The piles' simulated strands (docs/specs/28-hair-at-scale.md rule 3.3): the shell fur's root and tip colors, 1.6 mm at the root.</summary>
+        private static Material HairStrandMaterial()
+        {
+            var path = $"{ArtFolder}/HairStrand.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Golden/HairStrand"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = Shader.Find("Golden/HairStrand");
+            material.SetColor("_RootColor", Hex(0x7E4D1D));
+            material.SetColor("_TipColor", Hex(0xE2A653));
+            material.SetColor("_SheenColor", Hex(0xFFE7B8));
+            material.SetColor("_ShadeColor", Hex(0x9A5A26));
+            material.SetFloat("_Width", 0.0022f);
+            material.SetFloat("_Sheen", 0.3f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>The fur chunks torn from piles (docs/specs/28-hair-at-scale.md rule 3.4): the piles' own fur on the wisp card, lit by the particle color.</summary>
+        private static Material HairChunkMaterial()
+        {
+            var path = $"{ArtFolder}/HairChunk.mat";
+            var source = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Models/HairHeap/Materials/HairFur.mat");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = source != null ? new Material(source) : new Material(Shader.Find("Golden/CartoonFur"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (source != null)
+            {
+                material.CopyPropertiesFromMaterial(source);
+            }
+
+            material.SetFloat("_EdgeFade", 0f);
+            material.SetFloat("_SuctionResponse", 0f);
+            // Mesh particles draw instanced with the shader's procedural setup when instancing is on, which reads the field's buffer.
+            material.enableInstancing = false;
+            material.SetFloat("_WindStrength", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>The five hair pile models and the most hair each shows (docs/specs/25-art-pipeline.md section 4.4).</summary>
@@ -1084,6 +1198,8 @@ namespace Golden.Editor
             var root = new GameObject(DoorsName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var registry = root.AddComponent<Golden.Runtime.Doors.DoorRegistry>();
+            // The hair of a room shows once a door into it opens (docs/specs/28-hair-at-scale.md rule 3.1.4).
+            root.AddComponent<Golden.Presentation.Hair.HairRevealer>();
             var authored = new List<Golden.Runtime.Doors.DoorAuthoring>();
             foreach (var row in DoorTable)
             {
