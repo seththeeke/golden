@@ -1,4 +1,4 @@
-/* The pantry panel of docs/specs/08-pantry-and-upgrades.md section 4.5. */
+/* The pantry menu of docs/specs/28-pantry-menu.md section 3.4. */
 
 .pantry-screen {
     position: absolute;
@@ -6,26 +6,34 @@
     top: 0;
     right: 0;
     bottom: 0;
-    align-items: center;
-    justify-content: center;
 }
 
 .pantry {
     display: none;
-    width: 760px;
-    height: 520px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.pantry-window {
+    width: 1180px;
+    height: 660px;
     flex-direction: column;
-    background-color: rgba(32, 32, 32, 0.95);
-    border-radius: 4px;
-    padding: 16px 20px;
+    background-color: rgba(21, 23, 28, 0.96);
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: rgb(46, 50, 59);
+    padding: 18px 22px 12px 22px;
 }
 
 .pantry-text {
-    font-size: 20px;
-    -unity-font-style: bold;
     color: rgb(255, 255, 255);
-    -unity-text-outline-width: 0.15px;
-    -unity-text-outline-color: rgb(0, 0, 0);
+    font-size: 16px;
     margin: 0;
     padding: 0;
     white-space: normal;
@@ -36,130 +44,251 @@
     justify-content: space-between;
     align-items: center;
     flex-shrink: 0;
-    margin-bottom: 10px;
+    margin-bottom: 14px;
 }
 
 .pantry-title {
-    font-size: 26px;
+    font-size: 28px;
+    letter-spacing: 1px;
 }
 
 .pantry-balance {
+    font-size: 20px;
+    color: rgb(232, 176, 74);
     -unity-text-align: middle-right;
 }
 
-.pantry-tabs {
-    flex-shrink: 0;
-    margin-bottom: 8px;
-}
-
-.pantry-tab-list {
+.pantry-body {
     flex-direction: row;
-}
-
-.pantry-tab {
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgb(58, 58, 58);
-    border-width: 0;
-    border-radius: 4px;
-    padding: 6px 14px;
-    margin: 0 8px 0 0;
-}
-
-.pantry-tab:hover {
-    background-color: rgb(80, 80, 80);
-}
-
-.pantry-tab--selected {
-    background-color: rgb(110, 110, 110);
-}
-
-.pantry-rows {
     flex-grow: 1;
-    border-top-width: 1px;
-    border-top-color: rgb(68, 68, 68);
+    min-height: 0;
 }
 
-.pantry-row-list {
-    flex-direction: column;
+.pantry-grid {
+    flex-grow: 1;
+    margin-right: 18px;
 }
 
-.pantry-row {
-    flex-direction: column;
-    padding: 10px 4px;
-    border-bottom-width: 1px;
-    border-bottom-color: rgb(68, 68, 68);
-}
-
-.pantry-row-main {
+.pantry-grid-columns {
     flex-direction: row;
-    justify-content: space-between;
+    align-items: flex-start;
+    padding: 6px 4px 12px 4px;
+}
+
+.pantry-column {
+    width: 96px;
+    align-items: center;
+    margin-right: 14px;
+}
+
+.pantry-column-title {
+    font-size: 13px;
+    color: rgb(154, 160, 170);
+    -unity-text-align: lower-center;
+    height: 32px;
+    width: 96px;
+    margin-bottom: 6px;
+}
+
+.pantry-connector {
+    width: 3px;
+    height: 6px;
+    background-color: rgb(58, 63, 74);
+}
+
+.pantry-connector--owned {
+    background-color: rgb(232, 176, 74);
+}
+
+.pantry-slot {
     align-items: center;
 }
 
-.pantry-row-info {
-    flex-direction: column;
-    flex-grow: 1;
-    flex-shrink: 1;
+.pantry-cell {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background-color: rgb(35, 38, 46);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale, border-color, background-color;
+    transition-duration: 0.12s, 0.12s, 0.3s;
 }
 
-.pantry-row-side {
-    flex-direction: column;
-    align-items: flex-end;
+.pantry-cell:hover {
+    border-color: rgb(90, 96, 110);
+}
+
+.pantry-cell--next {
+    border-color: rgb(232, 176, 74);
+}
+
+.pantry-cell--locked {
+    opacity: 0.35;
+}
+
+.pantry-cell--selected {
+    scale: 1.06 1.06;
+    border-color: rgb(255, 255, 255);
+}
+
+.pantry-cell--flash {
+    background-color: rgb(232, 176, 74);
+}
+
+.pantry-cell-image {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.pantry-cell-letter {
+    font-size: 30px;
+    color: rgb(154, 160, 170);
+    -unity-text-align: middle-center;
+}
+
+.pantry-cell-level {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    font-size: 12px;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 0.2px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+}
+
+.pantry-cell-badge {
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    width: 18px;
+    height: 18px;
+}
+
+.pantry-cell-price {
+    font-size: 12px;
+    margin-top: 3px;
+    color: rgb(232, 176, 74);
+    -unity-text-align: middle-center;
+}
+
+.pantry-cell-price--short {
+    color: rgb(120, 126, 136);
+}
+
+.pantry-detail {
+    width: 380px;
     flex-shrink: 0;
-    margin-left: 16px;
+    background-color: rgb(28, 31, 38);
+    border-radius: 12px;
+    padding: 18px 20px 14px 20px;
+    flex-direction: column;
 }
 
-.pantry-row-name {
+.pantry-detail-stage {
+    width: 280px;
+    height: 280px;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.pantry-detail-glow {
+    position: absolute;
+    left: 30px;
+    top: 30px;
+    width: 220px;
+    height: 220px;
+    border-radius: 110px;
+    background-color: rgba(232, 176, 74, 0.06);
+}
+
+.pantry-detail-image {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 280px;
+    height: 280px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.pantry-detail-letter {
+    font-size: 96px;
+    color: rgb(154, 160, 170);
+    -unity-text-align: middle-center;
+}
+
+.pantry-detail-name {
+    font-size: 24px;
     margin-bottom: 2px;
 }
 
-.pantry-row-description {
-    color: rgb(220, 220, 220);
+.pantry-detail-secondary {
+    font-size: 14px;
+    color: rgb(154, 160, 170);
+    margin-bottom: 6px;
 }
 
-.pantry-row-detail {
-    color: rgb(220, 220, 220);
+.pantry-detail-description {
+    font-size: 15px;
+    color: rgb(210, 214, 220);
+    margin-bottom: 8px;
 }
 
-.pantry-row-status {
-    color: rgb(255, 179, 0);
+.pantry-detail-status {
+    font-size: 15px;
+    color: rgb(154, 160, 170);
 }
 
-.pantry-row-price {
-    margin-bottom: 4px;
-}
-
-.pantry-buy {
-    font-size: 20px;
-    -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgb(58, 125, 68);
-    border-width: 0;
-    border-radius: 4px;
-    padding: 4px 18px;
-    margin: 0;
-}
-
-.pantry-buy:hover {
-    background-color: rgb(72, 150, 84);
-}
-
-.pantry-buy:disabled {
-    background-color: rgb(70, 70, 70);
-    color: rgb(158, 158, 158);
-}
-
-.pantry-row-failure {
-    color: rgb(229, 57, 53);
+.pantry-detail-price {
+    font-size: 18px;
+    color: rgb(232, 176, 74);
     margin-top: 4px;
 }
 
-.pantry-footer {
-    flex-shrink: 0;
-    font-size: 16px;
-    color: rgb(158, 158, 158);
-    margin-top: 8px;
+.pantry-detail-spacer {
+    flex-grow: 1;
+}
+
+.pantry-buy {
+    height: 48px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 10px;
+    font-size: 20px;
+    color: rgb(21, 23, 28);
+    background-color: rgb(232, 176, 74);
     -unity-text-align: middle-center;
+    transition-property: background-color, opacity;
+    transition-duration: 0.12s;
+}
+
+.pantry-buy:hover {
+    background-color: rgb(244, 196, 104);
+}
+
+.pantry-buy:disabled {
+    opacity: 0.3;
+}
+
+.pantry-detail-failure {
+    font-size: 14px;
+    color: rgb(240, 120, 110);
+    margin-top: 6px;
+    min-height: 18px;
+}
+
+.pantry-footer {
+    font-size: 13px;
+    color: rgb(120, 126, 136);
+    -unity-text-align: middle-center;
+    margin-top: 8px;
+    flex-shrink: 0;
 }

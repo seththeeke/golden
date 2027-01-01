@@ -175,6 +175,114 @@ namespace Golden.Core.Market
                 level, max, next, status, lockedBy, refusal, offer.Describe(Context));
         }
 
+        /// <summary>Every present offer laid out in columns (docs/specs/28-pantry-menu.md section 3.1).</summary>
+        public IReadOnlyList<MarketColumn> Columns()
+        {
+            var columns = new List<MarketColumn>();
+            var descriptions = DescribeAll();
+            foreach (var category in Categories())
+            {
+                var groups = new List<List<IMarketOffer>>();
+                var columnOf = new Dictionary<CatalogItemId, List<IMarketOffer>>();
+                var devOnly = new List<IMarketOffer>();
+                foreach (var offer in _ordered)
+                {
+                    if (!IsPresent(offer) || offer.Common.Category != category)
+                    {
+                        continue;
+                    }
+
+                    if (offer.Common.DevOnly)
+                    {
+                        devOnly.Add(offer);
+                        continue;
+                    }
+
+                    List<IMarketOffer>? group = null;
+                    foreach (var prerequisite in offer.Common.Prerequisites)
+                    {
+                        if (columnOf.TryGetValue(prerequisite.OfferId, out group))
+                        {
+                            break;
+                        }
+                    }
+
+                    if (group == null)
+                    {
+                        group = new List<IMarketOffer>();
+                        groups.Add(group);
+                    }
+
+                    group.Add(offer);
+                    columnOf[offer.Common.Id] = group;
+                }
+
+                if (groups.Count == 0)
+                {
+                    groups.Add(new List<IMarketOffer>());
+                }
+
+                groups[0].InsertRange(0, devOnly);
+                foreach (var group in groups)
+                {
+                    columns.Add(new MarketColumn(category, ColumnTitle(category, groups.Count, group), CellsOf(group, descriptions)));
+                }
+            }
+
+            return columns;
+        }
+
+        private static string ColumnTitle(string category, int columnCount, List<IMarketOffer> group)
+        {
+            if (columnCount > 1)
+            {
+                foreach (var offer in group)
+                {
+                    if (!offer.Common.DevOnly)
+                    {
+                        return offer.Common.DisplayName;
+                    }
+                }
+            }
+
+            return category;
+        }
+
+        private static IReadOnlyList<MarketCell> CellsOf(List<IMarketOffer> group, IReadOnlyList<OfferDescription> descriptions)
+        {
+            var cells = new List<MarketCell>();
+            foreach (var offer in group)
+            {
+                OfferDescription? description = null;
+                foreach (var candidate in descriptions)
+                {
+                    if (candidate.Id == offer.Common.Id)
+                    {
+                        description = candidate;
+                        break;
+                    }
+                }
+
+                for (var level = 1; level <= offer.Common.CostsCoins.Count; level++)
+                {
+                    cells.Add(new MarketCell(offer.Common.Id, level, StateOf(description!, level)));
+                }
+            }
+
+            return cells;
+        }
+
+        private static MarketCellState StateOf(OfferDescription description, int level)
+        {
+            if (level <= description.Level)
+            {
+                return MarketCellState.OWNED;
+            }
+
+            var buyable = description.Status == OfferStatus.AVAILABLE || description.Status == OfferStatus.TOO_EXPENSIVE;
+            return level == description.Level + 1 && buyable ? MarketCellState.NEXT : MarketCellState.LOCKED;
+        }
+
         /// <summary>A dev-only offer is present only while the development market is on (rule 3.4.2).</summary>
         private bool IsPresent(IMarketOffer offer) => DevMarketEnabled || !offer.Common.DevOnly;
 

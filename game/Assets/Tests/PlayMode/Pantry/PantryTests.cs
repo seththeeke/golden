@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Golden.Core.Ids;
+using Golden.Core.Market;
 using Golden.Runtime.Hud;
 using Golden.Runtime.Pantry;
 using Golden.Runtime.Tests.Player;
@@ -12,7 +13,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Pantry
 {
-    /// <summary>docs/specs/08-pantry-and-upgrades.md section 8: the pantry station and panel.</summary>
+    /// <summary>docs/specs/28-pantry-menu.md section 8: the pantry station and its upgrade grid.</summary>
     public sealed class PantryTests : InputTestFixture
     {
         private Keyboard _keyboard = null!;
@@ -21,6 +22,8 @@ namespace Golden.Runtime.Tests.Pantry
         private PantryPanel _panel = null!;
 
         private static CatalogItemId LintRoller => new CatalogItemId("lint-roller");
+
+        private static CatalogItemId Broom => new CatalogItemId("broom");
 
         private static CatalogItemId ComfySlippers => new CatalogItemId("comfy-slippers");
 
@@ -76,18 +79,23 @@ namespace Golden.Runtime.Tests.Pantry
         }
 
         [UnityTest]
-        public IEnumerator EOpensThePanelOnUtensilsAndPlaytimeKeepsRunning()
+        public IEnumerator EOpensTheGridWithTheLintRollerSelectedAndPlaytimeKeepsRunning()
         {
             yield return OpenThePantry();
-            Assert.AreEqual("Utensils", _panel.SelectedCategory);
-            CollectionAssert.AreEqual(new[] { "Utensils", "Bags", "Upgrades" }, _panel.TabNames);
+            CollectionAssert.AreEqual(new[] { "Utensils", "Bags", "Comfy Slippers", "Long Reach", "Wide Sweep" }, _panel.ColumnTitles);
             Assert.AreEqual("0.0 coins", _panel.BalanceText);
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId);
+            Assert.AreEqual(MarketCellState.NEXT, _panel.CellState(LintRoller, 1));
+            Assert.AreEqual(MarketCellState.LOCKED, _panel.CellState(Broom, 1));
+            Assert.AreEqual(MarketCellState.NEXT, _panel.CellState(LongReach, 1));
+            Assert.AreEqual(MarketCellState.LOCKED, _panel.CellState(LongReach, 2));
+            StringAssert.StartsWith("Lint Roller | ", _panel.DetailText);
+            StringAssert.Contains("1 coin", _panel.DetailText);
+            Assert.IsTrue(_panel.BuyEnabled);
             Assert.IsTrue(_player.Reader.HasUiOwner);
             Assert.IsTrue(_player.Reader.Input.UI.enabled);
             Assert.IsFalse(_player.Reader.Input.Gameplay.enabled);
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState);
-            StringAssert.Contains("Lint Roller", _panel.RowText(LintRoller));
-            StringAssert.Contains("1 coin", _panel.RowText(LintRoller));
 
             var before = _player.Session.State.ActivePlaytimeSeconds;
             yield return PlayerTestSupport.Hold(0.5f, _ => { });
@@ -96,18 +104,24 @@ namespace Golden.Runtime.Tests.Pantry
         }
 
         [UnityTest]
-        public IEnumerator OneCoinBuysTheLintRoller()
+        public IEnumerator OneCoinBuysTheLintRollerAndTheSelectionMovesToTheBroom()
         {
             yield return OpenThePantry();
             _player.Session.Economy.DevAddCoins(1m);
             yield return null;
             Assert.AreEqual("1.0 coins", _panel.BalanceText);
 
-            _panel.ClickBuy(LintRoller);
+            _panel.ClickBuy();
             Assert.AreEqual(new EquipmentId("lint-roller"), _player.Session.Loadout.Equipped.Id);
-            StringAssert.Contains("Owned", _panel.RowText(LintRoller));
+            Assert.AreEqual(MarketCellState.OWNED, _panel.CellState(LintRoller, 1));
+            Assert.AreEqual(MarketCellState.NEXT, _panel.CellState(Broom, 1));
+            Assert.AreEqual(Broom, _panel.Selected!.OfferId, "the selection did not move down to the broom");
             Assert.AreEqual("0.0 coins", _panel.BalanceText);
             Assert.IsTrue(_panel.IsFlashing);
+
+            _panel.Select(LintRoller, 1);
+            StringAssert.Contains("Owned", _panel.DetailText);
+            Assert.IsFalse(_panel.BuyEnabled);
 
             // The flash counts unscaled time so it runs while paused; wait real time, not captured frame time.
             yield return new WaitForSecondsRealtime(0.5f);
@@ -118,32 +132,84 @@ namespace Golden.Runtime.Tests.Pantry
         public IEnumerator BuyingWithoutCoinsShowsTheShortfall()
         {
             yield return OpenThePantry();
-            _panel.SelectCategory("Upgrades");
-            Assert.AreEqual("Upgrades", _panel.SelectedCategory);
-            _panel.ClickBuy(ComfySlippers);
-            StringAssert.Contains("Need 1.0 more coins.", _panel.RowText(ComfySlippers));
+            _panel.Select(ComfySlippers, 1);
+            Assert.IsTrue(_panel.BuyEnabled, "a too expensive next cell can still be tried");
+            _panel.ClickBuy();
+            StringAssert.Contains("Need 1.0 more coins.", _panel.DetailText);
             Assert.AreEqual(0, _player.Session.Market.Level(ComfySlippers));
-            Assert.AreEqual(string.Empty, _panel.RowText(LintRoller), "a row of another tab is listed");
+            _panel.Navigate(1, 0);
+            StringAssert.DoesNotContain("Need", _panel.DetailText, "the failure stayed after the selection moved");
         }
 
         [UnityTest]
-        public IEnumerator ThreeLongReachBuysShowMaxed()
+        public IEnumerator ThreeLongReachBuysOwnItsThreeCells()
         {
             yield return OpenThePantry();
             _player.Session.Economy.DevAddCoins(3m);
-            _panel.SelectCategory("Upgrades");
-            StringAssert.Contains("Level 0/3", _panel.RowText(LongReach));
+            _panel.Select(LongReach, 1);
+            StringAssert.StartsWith("Long Reach 1 | Level 1/3", _panel.DetailText);
             for (var i = 0; i < 3; i++)
             {
-                _panel.ClickBuy(LongReach);
+                _panel.ClickBuy();
             }
 
             Assert.AreEqual(3, _player.Session.Market.Level(LongReach));
-            StringAssert.Contains("Level 3/3", _panel.RowText(LongReach));
-            StringAssert.Contains("Maxed", _panel.RowText(LongReach));
+            for (var level = 1; level <= 3; level++)
+            {
+                Assert.AreEqual(MarketCellState.OWNED, _panel.CellState(LongReach, level));
+            }
 
-            _panel.ClickBuy(LongReach);
-            StringAssert.Contains("Already at max level.", _panel.RowText(LongReach));
+            Assert.AreEqual(3, _panel.Selected!.Level, "the selection left the last cell");
+            Assert.IsFalse(_panel.BuyEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator ALockedCellRequiresTheCellAboveAndCannotBeBought()
+        {
+            yield return OpenThePantry();
+            _panel.Select(Broom, 1);
+            StringAssert.Contains("Requires Lint Roller", _panel.DetailText);
+            Assert.IsFalse(_panel.BuyEnabled);
+            _panel.Select(LongReach, 3);
+            StringAssert.Contains("Requires Long Reach 2", _panel.DetailText);
+            _panel.ClickBuy();
+            Assert.AreEqual(0, _player.Session.Market.Level(LongReach));
+        }
+
+        [UnityTest]
+        public IEnumerator ArrowsMoveTheSelectionAndEnterBuys()
+        {
+            yield return OpenThePantry();
+            yield return Tap(_keyboard.downArrowKey);
+            Assert.AreEqual(Broom, _panel.Selected!.OfferId);
+            yield return Tap(_keyboard.upArrowKey);
+            yield return Tap(_keyboard.upArrowKey);
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId, "up went past the top of the column");
+            yield return Tap(_keyboard.rightArrowKey);
+            Assert.AreEqual(new CatalogItemId("laundry-sack"), _panel.Selected!.OfferId);
+            for (var i = 0; i < 6; i++)
+            {
+                yield return Tap(_keyboard.downArrowKey);
+            }
+
+            Assert.AreEqual(new CatalogItemId("pocket-dimension"), _panel.Selected!.OfferId, "down went past the bottom of the column");
+            yield return Tap(_keyboard.rightArrowKey);
+            Assert.AreEqual(ComfySlippers, _panel.Selected!.OfferId);
+            Assert.AreEqual(3, _panel.Selected!.Level, "moving into a shorter column did not stop at its last cell");
+            for (var i = 0; i < 6; i++)
+            {
+                yield return Tap(_keyboard.leftArrowKey);
+            }
+
+            Assert.AreEqual(new CatalogItemId("hand-vacuum"), _panel.Selected!.OfferId, "left did not keep the row");
+            yield return Tap(_keyboard.upArrowKey);
+            yield return Tap(_keyboard.upArrowKey);
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId);
+
+            _player.Session.Economy.DevAddCoins(1m);
+            yield return Tap(_keyboard.enterKey);
+            Assert.AreEqual(1, _player.Session.Market.Level(LintRoller), "Enter did not buy");
+            Assert.IsTrue(_panel.IsOpen);
         }
 
         [UnityTest]
@@ -163,14 +229,14 @@ namespace Golden.Runtime.Tests.Pantry
         }
 
         [UnityTest]
-        public IEnumerator EClosesThePanelAndReopensOnTheFirstTab()
+        public IEnumerator EClosesTheMenuAndReopensOnTheFirstColumn()
         {
             yield return LoadFacingThePantry();
             var toggles = new List<bool>();
             _panel.Toggled += toggles.Add;
             yield return Tap(_keyboard.eKey);
             Assert.IsTrue(_panel.IsOpen);
-            _panel.SelectCategory("Bags");
+            _panel.Navigate(1, 0);
 
             yield return Tap(_keyboard.eKey);
             Assert.IsFalse(_panel.IsOpen);
@@ -179,7 +245,7 @@ namespace Golden.Runtime.Tests.Pantry
 
             yield return Tap(_keyboard.eKey);
             Assert.IsTrue(_panel.IsOpen);
-            Assert.AreEqual("Utensils", _panel.SelectedCategory);
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId, "the menu did not reopen on the first column");
         }
     }
 }

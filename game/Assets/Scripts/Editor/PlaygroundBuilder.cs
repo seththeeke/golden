@@ -336,7 +336,7 @@ namespace Golden.Editor
             document.sortingOrder = 10;
             var panel = panelRoot.AddComponent<Golden.Runtime.Pantry.PantryPanel>();
             var player = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Player");
-            SetFields(panel, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null));
+            SetFields(panel, ("document", document), ("input", player != null ? player.GetComponent<Golden.Runtime.Player.PlayerInputReader>() : null), ("art", PantryArtBaker.Catalog()));
             SetFields(pantry.GetComponent<Golden.Runtime.Stations.PantryStation>(), ("panel", panel));
         }
 
