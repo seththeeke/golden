@@ -39,11 +39,12 @@ namespace Golden.Editor
             2027,
             PileHairPerSquareMeter,
             0.42,
-            new HairShore(1.0, 0.0, 1.0, 4.2, 0.7, 6.0),
+            new HairShore(1.0, 0.0, -0.5, 4.2, 0.7, 6.0),
+            new HairDeepening(1.0, 0.0, -4.0, -2.0, 2.0),
             new[] { new HairTaper(-10.668, -5.5, 2.0, 12.0, 0.3) },
             new[]
             {
-                new HairLane(0.0, -10.0, 0.0, -6.6, 1.5),
+                new HairLane(0.0, -10.0, 0.0, -4.9, 1.5),
                 new HairLane(1.2, -7.9, -9.6, -7.9, 1.15),
                 new HairLane(-8.0, -8.0, -8.6, -5.5, 0.9),
             },
@@ -53,8 +54,8 @@ namespace Golden.Editor
                 new HairGate("house-gr-pile-west-hall", -8.9, 2.6, 3.0, 1.7),
                 new HairGate("house-gr-pile-west-hall-north", -6.6, 4.2, 2.3, 1.5),
                 new HairGate("house-gr-pile-west-hall-south", -9.2, -0.1, 2.0, 1.4),
-                new HairGate("house-gr-ocean-master", 9.2, -3.9, 2.4, 0.8),
-                new HairGate("house-gr-ocean-east-hall", 9.2, 3.05, 2.4, 0.8),
+                new HairGate("house-gr-ocean-master", 9.2, -3.9, 2.4, 1.6),
+                new HairGate("house-gr-ocean-east-hall", 9.2, 3.05, 2.4, 1.6),
             });
 
         /// <summary>Rule 3.21.3's pieces under the root <c>Furniture</c> that carry a drape.</summary>

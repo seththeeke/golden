@@ -13,6 +13,7 @@ namespace Golden.Core.Hair
     /// <param name="HairPerSquareMeter">The density of a heap of depth 1.</param>
     /// <param name="BaseFill">The fill, 0 to 1, away from the ocean and tapers.</param>
     /// <param name="Shore">The ocean's edge, or null for none.</param>
+    /// <param name="Deepening">The part whose generated heaps hold more hair, or null for none.</param>
     /// <param name="Tapers">The places the hair thins toward.</param>
     /// <param name="Lanes">The walkways the generated heaps keep clear.</param>
     /// <param name="Gates">The named heaps placed as given.</param>
@@ -27,6 +28,7 @@ namespace Golden.Core.Hair
         double HairPerSquareMeter,
         double BaseFill,
         HairShore? Shore,
+        HairDeepening? Deepening,
         IReadOnlyList<HairTaper> Tapers,
         IReadOnlyList<HairLane> Lanes,
         IReadOnlyList<HairGate> Gates);

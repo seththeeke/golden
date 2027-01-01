@@ -63,6 +63,18 @@ namespace Golden.Core.Hair
             return fill;
         }
 
+        /// <summary>The multiple of a generated heap's depth at (<paramref name="x"/>, <paramref name="z"/>): 1 where the plan has no deepening.</summary>
+        public static double DepthScale(HairLayoutPlan plan, double x, double z)
+        {
+            if (plan.Deepening is not { } deepening)
+            {
+                return 1.0;
+            }
+
+            var along = (x * deepening.DirX) + (z * deepening.DirZ);
+            return 1.0 + ((deepening.Scale - 1.0) * SmoothStep(deepening.From, deepening.To, along));
+        }
+
         /// <summary>The distance from (<paramref name="x"/>, <paramref name="z"/>) to <paramref name="lane"/>'s edge: negative inside it.</summary>
         public static double LaneDistance(HairLane lane, double x, double z)
         {
@@ -138,7 +150,7 @@ namespace Golden.Core.Hair
                 radius = Math.Min(radius, LaneDistance(lane, x, z));
             }
 
-            return radius < MinRadius ? null : (radius, DepthAtEmpty - (DepthPerFill * fill));
+            return radius < MinRadius ? null : (radius, (DepthAtEmpty - (DepthPerFill * fill)) * DepthScale(plan, x, z));
         }
 
         private static double Hair(HairLayoutPlan plan, double radius, double depth) =>

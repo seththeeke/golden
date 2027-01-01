@@ -20,8 +20,8 @@ namespace Golden.Runtime.Tests.House
         /// <summary>The stools' south faces: z -4.3 less half of 0.5 (rule 3.13.5).</summary>
         private const float StoolSouth = -4.3f - 0.25f;
 
-        /// <summary>Half the gap between <c>Stool2</c> and <c>Stool3</c> on x 0: x 0.4 less half of 0.5.</summary>
-        private const float StoolHalfGap = 0.15f;
+        /// <summary><c>Stool4</c>'s center line (rule 3.13.5).</summary>
+        private const float Stool4X = 1.2f;
 
         private Keyboard _keyboard = null!;
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -150,8 +150,9 @@ namespace Golden.Runtime.Tests.House
         public IEnumerator WalkingNorthFromTheEntryStopsThePlayerAtTheStools()
         {
             yield return _player.Load(Scene, false);
-            yield return _player.Settle(new Vector3(0f, 0f, -11.7f));
-            _player.Look.LookAt(new Vector3(0f, 1.5f, 0f));
+            // The dog stands on x 0 facing the entry (docs/specs/23-house-graybox.md rule 3.14.8), so the walk runs up Stool4's center line, clear of her.
+            yield return _player.Settle(new Vector3(Stool4X, 0f, -11.7f));
+            _player.Look.LookAt(new Vector3(Stool4X, 1.5f, 0f));
             yield return null;
             Press(_keyboard.wKey);
             yield return PlayerTestSupport.Hold(4f, _ => { });
@@ -161,9 +162,8 @@ namespace Golden.Runtime.Tests.House
             var position = _player.Motor.transform.position;
             var radius = _player.Motor.GetComponent<CharacterController>().radius;
 
-            // On x 0 the capsule meets the corners of Stool2 and Stool3 either side of their gap, so it stops short of a full radius.
-            var cornerReach = Mathf.Sqrt((radius * radius) - (StoolHalfGap * StoolHalfGap));
-            Assert.Less(position.z, StoolSouth - (cornerReach * 0.9f), $"the player went into the stools: {position}");
+            // Square on to Stool4's south face, the capsule stops a radius short of it.
+            Assert.Less(position.z, StoolSouth - (radius * 0.9f), $"the player went into the stools: {position}");
             Assert.Greater(position.z, StoolSouth - radius - 0.1f, $"the player did not reach the stools: {position}");
             Assert.Less(position.y, 0.1f, $"the player climbed a stool: {position}");
         }

@@ -8,7 +8,7 @@ namespace Golden.Core.Tests.Hair
     /// <summary>docs/specs/23-house-graybox.md rule 3.21.2: a room's hair layout from its plan.</summary>
     public sealed class HairLayoutTests
     {
-        private static HairLayoutPlan Plan(double baseFill = 0.42, HairShore? shore = null, HairTaper[]? tapers = null, HairLane[]? lanes = null, HairGate[]? gates = null, double spacing = 2.0) =>
+        private static HairLayoutPlan Plan(double baseFill = 0.42, HairShore? shore = null, HairDeepening? deepening = null, HairTaper[]? tapers = null, HairLane[]? lanes = null, HairGate[]? gates = null, double spacing = 2.0) =>
             new HairLayoutPlan(
                 "room-heap-",
                 -10,
@@ -20,6 +20,7 @@ namespace Golden.Core.Tests.Hair
                 72,
                 baseFill,
                 shore,
+                deepening,
                 tapers ?? Array.Empty<HairTaper>(),
                 lanes ?? Array.Empty<HairLane>(),
                 gates ?? Array.Empty<HairGate>());
@@ -108,6 +109,26 @@ namespace Golden.Core.Tests.Hair
             Assert.Greater(full.Count, low.Count);
             Assert.Greater(full.Average(p => p.Radius), low.Average(p => p.Radius));
             Assert.Less(full.Average(p => p.Hair / (Math.PI * p.Radius * p.Radius)), low.Average(p => p.Hair / (Math.PI * p.Radius * p.Radius)), "hair per square meter");
+        }
+
+        [Test]
+        public void ADeepeningScalesTheDepthPastItsBandAndLeavesTheRestAlone()
+        {
+            var deepening = new HairDeepening(1, 0, -2, 0, 2);
+            var plan = Plan(baseFill: 0.6, deepening: deepening);
+            Assert.AreEqual(1.0, HairLayout.DepthScale(plan, -5, 0), 1e-9);
+            Assert.AreEqual(2.0, HairLayout.DepthScale(plan, 3, 0), 1e-9);
+            Assert.AreEqual(1.0, HairLayout.DepthScale(Plan(), 3, 0), 1e-9, "no deepening");
+            var flat = HairLayout.Piles(Plan(baseFill: 0.6));
+            var deep = HairLayout.Piles(plan);
+            Assert.AreEqual(flat.Count, deep.Count, "the deepening moves no heap");
+            for (var i = 0; i < flat.Count; i++)
+            {
+                var scale = HairLayout.DepthScale(plan, flat[i].X, flat[i].Z);
+                Assert.AreEqual(flat[i].Radius, deep[i].Radius, 1e-9, flat[i].Id);
+                // Each side is rounded to whole hair: the flat one before the scale, the deep one after it.
+                Assert.AreEqual(flat[i].Hair * scale, deep[i].Hair, (0.5 * scale) + 0.5 + 1e-6, flat[i].Id);
+            }
         }
 
         [Test]

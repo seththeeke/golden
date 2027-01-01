@@ -42,8 +42,8 @@ namespace Golden.Runtime.Tests.House
             (WestHall, -8.9f, 2.6f, 3.0f, 1.7),
             ("house-gr-pile-west-hall-north", -6.6f, 4.2f, 2.3f, 1.5),
             ("house-gr-pile-west-hall-south", -9.2f, -0.1f, 2.0f, 1.4),
-            ("house-gr-ocean-master", 9.2f, -3.9f, 2.4f, 0.8),
-            ("house-gr-ocean-east-hall", 9.2f, 3.05f, 2.4f, 0.8),
+            ("house-gr-ocean-master", 9.2f, -3.9f, 2.4f, 1.6),
+            ("house-gr-ocean-east-hall", 9.2f, 3.05f, 2.4f, 1.6),
         };
 
         /// <summary>Rule 3.21.3's drapes.</summary>

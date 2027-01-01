@@ -173,7 +173,7 @@ Builds the production house, room by room, as primitive geometry that functions 
 5. `EntryChandelier` (`CHANDELIER`): hangs from the entry ceiling's center (0, 6.096, -10.8204) on a 1.2 m rod; two tiers of rings (0.9 and 0.6 m across) with eight arms, in `Frame.mat`, with no light and no emission.
 6. `RingChandelier1` to `RingChandelier5` (`RING_CHANDELIER`), mirrored about x 0: over the living room at (0, -0.6); over the dining table at (-7.0, -0.6) and its twin at (7.0, -0.6); over the pantry and bin corner at (-7.8, -7.0) and its twin at (7.8, -7.0); each a 3.6 m ring (radius 1.8 m) in `Frame.mat` hung 2.4 m below the ceiling by three cables, carrying 24 `HouseEmissive.mat` bulbs and one point light at the ring's center: warm white, range 10, intensity 4, no shadows.
 7. `FireplaceTools` (`FIREPLACE_TOOLS`): a stand 0.3 by 0.8 by 0.3 m on the floor east of the base and clear of the hearth at (2.95, 0, 4.6), with a base plate, a post, a top bar and three hanging tools, in `Frame.mat`.
-8. `Dog` (`DOG`): a placeholder dog of boxes (body, head, snout, ears, four legs, tail), at `HouseHanging.DogScale` (1.4) times its unit size, about 1.26 m long and 0.91 m high, in `DogCoat.mat` (`#C8914A`), standing past the entry on the left at (-3.6, 0, -7.6), clear of the entry's west wall from the doorway, facing south-east toward the player coming in.
+8. `Dog` (`DOG`): a placeholder dog of boxes (body, head, snout, ears, four legs, tail), at `HouseHanging.DogScale` (1.4) times its unit size, about 1.26 m long and 0.91 m high, in `DogCoat.mat` (`#C8914A`), standing at (0, 0, -5.6), on the entry's center line just past its opening, facing south toward the player coming in: the first thing the eye meets walking up the entry, by the owner's request of 2027-01-01. The way in keeps the hair clear around her (rule 3.21.3).
 9. Pictures (`PICTURE`), `Picture<Wall><n>`: framed rectangles 0.04 m deep in a 0.08 m `Frame.mat` border with a `Canvas.mat` face, 1.8 to 3.0 m wide and 1.2 to 1.8 m high, centered 1.9 m above the floor, hung where the walls are bare: on the Great Room's west wall between its two doors, on its east wall between and beside the doors, and on its south wall's west half below the high window, at least 0.3 m from any door casing, window or wall end. The progress appendix lists each one's position and size.
 
 ### 3.15 Dining
@@ -250,15 +250,16 @@ Builds the production house, room by room, as primitive geometry that functions 
 2. The piles are a layout, by the owner's request of 2027-01-01, and the layout is the blueprint for every room's hair: a `HairLayoutPlan` that `HairLayout.Piles` turns into the same piles every time. The plan names the gates, heaps always placed as given, and fills the rest of the floor with generated heaps:
     1. Sites stand on a grid of the plan's spacing, each odd row shifted half a step east, each site jittered within 0.6 of the spacing; every site draws its jitter, its chance and its size from the plan's seed, kept or not.
     2. The fill at a point is the plan's base fill, raised toward full across the shore, a band along the ocean's direction whose line waves across it, then scaled down near each taper.
-    3. A site holds a heap when its fill is at least 0.12 and its chance is below 1.5 times its fill. The heap's radius is the spacing times 0.3 plus 0.75 times the fill, times its size of 0.85 to 1.15; its depth is 0.9 less 0.35 times the fill, so the wide heaps of full fill stand no taller than their neighbors and merge into one rolling sea.
+    3. A site holds a heap when its fill is at least 0.12 and its chance is below 1.5 times its fill. The heap's radius is the spacing times 0.3 plus 0.75 times the fill, times its size of 0.85 to 1.15; its depth is 0.9 less 0.35 times the fill, so the wide heaps of full fill stand no taller than their neighbors and merge into one rolling sea. Where the plan has a deepening, the depth is multiplied by 1 before the deepening's band, easing to its scale across the band and holding it past it; the deepening moves no heap.
     4. A heap reaches at most 0.2 m past the nearest wall, never into a lane, and its center stays out of 0.7 of every gate's radius; a heap under 0.6 m is dropped. Generated heaps are numbered in site order after the plan's prefix, two digits.
-3. The Great Room's plan: prefix `house-gr-heap-`, the interior of rule 3.2, spacing 2.0 m, seed 2027, base fill 0.42:
+3. The Great Room's plan: prefix `house-gr-heap-`, the interior of rule 3.2, spacing 2.0 m, seed 2027, base fill 0.42. On the owner's request of 2027-01-01 the middle and the east hold twice the hair the first layout gave them, and the west keeps its own:
 
 | Part | Values | Purpose |
 |---|---|---|
-| Shore | Direction +x, from x 1.0 to 4.2, waving 0.7 m every 6.0 m | The ocean east of the living room |
+| Shore | Direction +x, from x -0.5 to 4.2, waving 0.7 m every 6.0 m | The ocean east of the living room, reaching into the middle |
+| Deepening | Direction +x, from x -4.0 to -2.0, scale 2 | Twice the hair in the middle and the east |
 | Taper | At the kitchen door (-10.668, -5.5), scale 0.3 within 2.0 m, none past 12.0 m | The hair thins toward the kitchen door |
-| Lane | (0, -10.0) to (0, -6.6), 1.5 m each side | The way in from the entry |
+| Lane | (0, -10.0) to (0, -4.9), 1.5 m each side | The way in from the entry, clear to the dog |
 | Lane | (1.2, -7.9) to (-9.6, -7.9), 1.15 m each side | Along the south wall to the pantry and the bin |
 | Lane | (-8.0, -8.0) to (-8.6, -5.5), 0.9 m each side | From the bin to the kitchen door's pile |
 
@@ -268,8 +269,8 @@ Builds the production house, room by room, as primitive geometry that functions 
 | `house-gr-pile-west-hall` | (-8.9, 2.6) | 3.0 | 1.7 | Holds the west hall door: the tallest heap in the room |
 | `house-gr-pile-west-hall-north` | (-6.6, 4.2) | 2.3 | 1.5 | Beside the west hall door, north |
 | `house-gr-pile-west-hall-south` | (-9.2, -0.1) | 2.0 | 1.4 | Beside the west hall door, south |
-| `house-gr-ocean-master` | (9.2, -3.9) | 2.4 | 0.8 | The ocean at the master bedroom door, holding it |
-| `house-gr-ocean-east-hall` | (9.2, 3.05) | 2.4 | 0.8 | The ocean at the east hall door, holding it |
+| `house-gr-ocean-master` | (9.2, -3.9) | 2.4 | 1.6 | The ocean at the master bedroom door, holding it |
+| `house-gr-ocean-east-hall` | (9.2, 3.05) | 2.4 | 1.6 | The ocean at the east hall door, holding it |
 
 4. The layout covers at least 85% of the floor east of x 4, 35% to 65% of the rest, and under 30% within 4 m of the kitchen door.
 5. `DRAPE` zones lie on the living room's three couches, its coffee table and long table, and the dining table, each with radius covering its top and `round(180 x top area)` hair, baked as `docs/specs/14-furniture.md` rule 3.3 into `Assets/Art/Placeholder/Drapes/<zone>.asset`.
@@ -490,7 +491,7 @@ None. The playground does not change; the house is a second consumer of the same
 | Functional (PlayMode) | `HouseFireplaceTests` | The fireplace's parts hold rule 3.4.5's bounds with colliders on `Environment`; a ray north into the firebox opening reaches the firebox; the hearth lies on the floor with no collider; the chimney reaches the ceiling; sunlight passes the two high north windows and stops at the center wall; the two low ones face the game room |
 | Functional (PlayMode) | `HouseDoorTests` | The two door placeholders stand in their walls at rule 3.11's positions, each leaf blocks the focus ray and the player, and the casings and pulls hold no collider; with hair off, each working door of rule 3.20 opens on E and lets the player through |
 | Functional (PlayMode) | `HouseKitchenTests`, `HouseMasterSuiteTests`, `HouseHairTests` | Legs `HOUSE-11`, `HOUSE-12`, `HOUSE-14` and `HOUSE-20` |
-| Unit (EditMode) | `HairLayoutTests` | Rule 3.21.2: the fill, the lanes, the same piles from the same plan, gates first, heaps clear of lanes, gates and walls, and full fill wider and shallower than low fill |
+| Unit (EditMode) | `HairLayoutTests` | Rule 3.21.2: the fill, the deepening, the lanes, the same piles from the same plan, gates first, heaps clear of lanes, gates and walls, and full fill wider and shallower than low fill |
 | Functional (PlayMode) | `HouseStationTests` | The garbage bin and the pantry stand at rule 3.12's positions facing north with their station components, the pantry's panel exists, and focusing the bin shows its prompt |
 | Functional (PlayMode) | `HouseLivingTests` | Every piece of rule 3.13 exists at its position and facing with `FurnitureAuthoring` of its kind and its root name as label, one `BoxCollider` of its size on layer `Environment`, and collider-less parts; each lamp's collider rests on its end table's top; the player walking north from the entry stops at the stools |
 | Functional (PlayMode) | `HouseSouthWallTests` | The south wall's three windows exist at rule 3.16's bounds, with glass and frames without colliders; a ray south through each window's center reaches the outside; the west half has no low window |
@@ -656,8 +657,8 @@ None. The playground does not change; the house is a second consumer of the same
 ### HOUSE-20: The Great Room's hair as a layout
 
 1. Requires: HOUSE-14, HFX-2.
-2. Build: rule 3.21 as amended on 2027-01-01: `HairShore`, `HairTaper`, `HairLane`, `HairGate`, `HairLayoutPlan`, `HairLayoutPile` and `HairLayout` in `Golden.Core.Hair`; `HouseHair.Plan`; the master bedroom and east hall doors held by the ocean's gates (rules 3.20.1 and 3.23.5). The layout replaces rule 3.21.2's table of fifteen piles and the north-east drift.
-3. Tests: `HairLayoutTests`; `HouseHairTests`: the gates, the generated heaps and the drapes load with the hair of rules 3.21.1 and 3.21.5; the cover of rule 3.21.4; the ocean holds the master bedroom and east hall doors, and the west hall heap stands at least 4.5 m tall; `HouseDoorTests` names the four doors held by hair.
+2. Build: rule 3.21 as amended on 2027-01-01: `HairShore`, `HairDeepening`, `HairTaper`, `HairLane`, `HairGate`, `HairLayoutPlan`, `HairLayoutPile` and `HairLayout` in `Golden.Core.Hair`; `HouseHair.Plan`; the master bedroom and east hall doors held by the ocean's gates (rules 3.20.1 and 3.23.5); the dog moved to face the entry (rule 3.14.8). The layout replaces rule 3.21.2's table of fifteen piles and the north-east drift.
+3. Tests: `HairLayoutTests`; `HouseHairTests`: the gates, the generated heaps and the drapes load with the hair of rules 3.21.1 and 3.21.5; the cover of rule 3.21.4; the ocean holds the master bedroom and east hall doors, and the west hall heap stands at least 4.5 m tall; `HouseDoorTests` names the four doors held by hair; `HouseHangingTests` places the dog at (0, 0, -5.6) facing south.
 4. Done when: `node scripts/unity.mjs verify` passes.
 5. Playground check: In the house, look north from the spawn: a rolling sea of hair fills the right side to the east wall, tall heaps bar the back-left hall door, and the floor opens toward the pantry and the kitchen door.
 
@@ -742,3 +743,5 @@ House PlayMode tests 67 of 67 pass in the Editor; batch verify: EditMode 381 of 
 1. `HairLayout` places 6 gates and 31 generated heaps, 30,744 hair in piles; with the drapes the house starts with 25,012 hair in play, up from 18,368 (the layout reads 33,626 before the ocean's heaps were made wide and shallow). The cover is 91% east of x 4 and about half elsewhere: 48% west of x -3 and 53% between.
 2. The first layout gave the ocean's heaps a depth that rose with the fill; its heaps then stood 2.5 to 3.7 m and its gates at the 5.6 m cap, a range of peaks, not a sea. A heap's height follows its hair, so full fill now makes heaps wider and shallower. The north-east drift is gone; the ocean's east hall gate holds that door.
 3. Batch verify: EditMode 1,018 of 1,018, coverage lowest 96.43%, PlayMode 503 of 503, build and smoke pass.
+4. The owner asked for twice the hair on the right and in the middle, the left kept, and the dog seen first from the entry. A deepening doubles the generated heaps' depth east of x -2, the shore starts at x -0.5, and the ocean's gates go to depth 1.6. The piles hold 35,908 hair: 8,273 west of x -3 (8,136 before), 7,695 between (4,027) and 19,940 east of x 4 (9,967). The cover is 95% east of x 4, 51% west of x -3, 57% between, and 10% within 4 m of the kitchen door. The dog moved from (-3.6, -7.6), where the entry's west wall hid her, to (0, -5.6) facing the entry, and the way in stays clear to her.
+5. `HouseLivingTests` walked north on x 0 into the gap between `Stool2` and `Stool3`, where the dog now stands; it walks up `Stool4`'s center line instead, square on to its south face. Batch verify: EditMode 1,019 of 1,019, coverage lowest 96.43%, PlayMode 503 of 503, build and smoke pass.

@@ -35,7 +35,7 @@ namespace Golden.Runtime.Tests.House
             ("RingChandelier4", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(-7.8f, Ceiling, -7.0f), false),
             ("RingChandelier5", DecorKind.RING_CHANDELIER, GreatRoom, new Vector3(7.8f, Ceiling, -7.0f), false),
             ("FireplaceTools", DecorKind.FIREPLACE_TOOLS, GreatRoom, new Vector3(2.95f, 0f, 4.6f), true),
-            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(-3.6f, 0f, -7.6f), true),
+            ("Dog", DecorKind.DOG, GreatRoom, new Vector3(0f, 0f, -5.6f), true),
         };
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -113,7 +113,7 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheToolsStandAndTheDogMatchTheirSizesAndTheDogFacesSouthEast()
+        public IEnumerator TheToolsStandAndTheDogMatchTheirSizesAndTheDogFacesTheEntry()
         {
             yield return _player.Load(Scene, false);
             var tools = Piece("FireplaceTools").GetComponent<BoxCollider>();
@@ -123,7 +123,7 @@ namespace Golden.Runtime.Tests.House
             var size = dog.GetComponent<BoxCollider>().size;
             Assert.AreEqual(0.9f * 1.4f, size.z, 0.07f, $"the dog's length {size}");
             Assert.AreEqual(0.65f * 1.4f, size.y, 0.03f, $"the dog's height {size}");
-            Assert.Less(Vector3.Angle(new Vector3(1f, 0f, -1f), dog.transform.forward), 0.1f, "the dog does not face south-east");
+            Assert.Less(Vector3.Angle(Vector3.back, dog.transform.forward), 0.1f, "the dog does not face south, toward the entry");
             var parts = Enumerable.Range(0, dog.transform.childCount).Select(i => dog.transform.GetChild(i).name).ToArray();
             foreach (var part in new[] { "Body", "Head", "Snout", "EarLeft", "EarRight", "LegFrontLeft", "LegFrontRight", "LegBackLeft", "LegBackRight", "Tail" })
             {
@@ -192,9 +192,9 @@ namespace Golden.Runtime.Tests.House
         {
             yield return _player.Load(Scene, false);
 
-            // The dog faces south-east, so its flank faces north-east; the player walks into the flank square on, so it cannot slide past.
+            // The dog faces south, so its flank faces east; the player walks into the flank square on, so it cannot slide past.
             var dog = Piece("Dog");
-            var flank = new Vector3(1f, 0f, 1f).normalized;
+            var flank = -dog.transform.right;
             var start = dog.transform.position + (flank * 1.5f);
             yield return _player.Settle(start);
             _player.Look.LookAt(dog.transform.position + (Vector3.up * 1.5f));
