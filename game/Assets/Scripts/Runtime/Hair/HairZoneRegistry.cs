@@ -71,6 +71,22 @@ namespace Golden.Runtime.Hair
             return _byCollider.TryGetValue(collider, out zone);
         }
 
+        /// <summary>The authored zone with id <paramref name="zone"/>; false for an id no authored zone has (docs/specs/31-hair-finds.md rule 3.4.1).</summary>
+        public bool TryGetAuthoring(ZoneId zone, out HairZoneAuthoring authoring)
+        {
+            foreach (var candidate in zones)
+            {
+                if (candidate != null && candidate.ZoneId == zone)
+                {
+                    authoring = candidate;
+                    return true;
+                }
+            }
+
+            authoring = null!;
+            return false;
+        }
+
         /// <summary>True after <see cref="HideZones"/>: the session holds none of the zones.</summary>
         public bool Hidden => _hidden;
 

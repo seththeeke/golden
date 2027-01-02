@@ -74,7 +74,7 @@ namespace Golden.Runtime.Tests.DevTools
             var tree = _panel.GetComponent<UIDocument>().rootVisualElement;
             Assert.AreEqual(DisplayStyle.Flex, tree.Q("dev-panel").resolvedStyle.display);
             var headings = tree.Query<Label>(className: "dev-heading").ToList().Select(l => l.text).ToArray();
-            CollectionAssert.AreEqual(new[] { "Hair", "Doors", "Equipment", "Container", "Economy", "Time", "Save", "Pantry", "View", "Boss", "Rooms" }, headings);
+            CollectionAssert.AreEqual(new[] { "Hair", "Doors", "Equipment", "Container", "Economy", "Time", "Save", "Pantry", "View", "Boss", "Rooms", "Finds" }, headings);
             Assert.AreEqual(DevCommandCatalog.All.Count, tree.Q("dev-panel").Query<Button>(className: "dev-button").ToList().Count);
 
             yield return TapF1();

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using Golden.Core.Scenarios;
 using NUnit.Framework;
@@ -138,14 +139,23 @@ namespace Golden.Core.Tests.Scenarios
         }
 
         [Test]
+        public void CollectFindsTakesNoArguments()
+        {
+            var step = Single("{\"op\":\"collectFinds\"}");
+            Assert.AreEqual(ScenarioOp.COLLECT_FINDS, step.Op);
+            Assert.AreEqual(0, step.Args.Count);
+        }
+
+        [Test]
         public void ThePhase1LoopFileParses()
         {
             var scenario = ScenarioParser.Parse(System.IO.File.ReadAllText(Path.Combine("Assets", "DevTools", "Scenarios", "phase1-loop.json")));
             Assert.AreEqual("phase1-loop", scenario.Name);
-            Assert.AreEqual(32, scenario.Steps.Count);
+            Assert.AreEqual(34, scenario.Steps.Count);
             Assert.AreEqual(ScenarioOp.NEW_GAME, scenario.Steps[0].Op);
-            Assert.AreEqual(ScenarioOp.EXPECT_RATIO, scenario.Steps[30].Op);
-            Assert.AreEqual(ScenarioOp.SAVE_AND_RELOAD, scenario.Steps[31].Op);
+            Assert.AreEqual(ScenarioOp.EXPECT_RATIO, scenario.Steps[32].Op);
+            Assert.AreEqual(2, scenario.Steps.Count(step => step.Op == ScenarioOp.COLLECT_FINDS));
+            Assert.AreEqual(ScenarioOp.SAVE_AND_RELOAD, scenario.Steps[33].Op);
         }
     }
 }

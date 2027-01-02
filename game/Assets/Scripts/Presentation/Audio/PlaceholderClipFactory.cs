@@ -50,6 +50,8 @@ namespace Golden.Presentation.Audio
                 AudioCueId.SPLAT => Decay(Mix(LowPass(Noise(random, Count(0.35)), 0.15), Sweep(Count(0.35), 200, 80)), 0.1),
                 AudioCueId.BOSS_PHASE_WON => Concat(Concat(Decay(Sine(Count(0.12), 659), 0.05), Decay(Sine(Count(0.12), 784), 0.05)), Decay(Sine(Count(0.24), 1047), 0.1)),
                 AudioCueId.VICTORY_RISE => HalfSine(Sweep(Count(2.0), 220, 880)),
+                AudioCueId.FIND_POP => Concat(Normalized(Decay(LowPass(Noise(random, Count(0.03)), 0.15), 0.03)), Decay(Sweep(Count(0.15), 500, 900), 0.06)),
+                AudioCueId.FIND_PICKUP => Concat(Decay(Chime(Count(0.1), 1319), 0.08), Decay(Chime(Count(0.25), 1760), 0.08)),
                 _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
             };
 
@@ -85,6 +87,8 @@ namespace Golden.Presentation.Audio
             AudioCueId.SPLAT => 0.8,
             AudioCueId.BOSS_PHASE_WON => 0.6,
             AudioCueId.VICTORY_RISE => 0.5,
+            AudioCueId.FIND_POP => 0.5,
+            AudioCueId.FIND_PICKUP => 0.6,
             _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "has no placeholder"),
         };
 
@@ -107,6 +111,19 @@ namespace Golden.Presentation.Audio
             }
 
             return result;
+        }
+
+        /// <summary>A sine at <paramref name="hertz"/> with its octave at 0.3 of the level.</summary>
+        private static double[] Chime(int count, double hertz)
+        {
+            var tone = Sine(count, hertz);
+            var octave = Sine(count, hertz * 2);
+            for (var i = 0; i < count; i++)
+            {
+                tone[i] += 0.3 * octave[i];
+            }
+
+            return tone;
         }
 
         private static double[] Noise(System.Random random, int count)

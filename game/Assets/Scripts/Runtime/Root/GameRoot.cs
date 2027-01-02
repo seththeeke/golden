@@ -31,6 +31,10 @@ namespace Golden.Runtime.Root
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static Func<ISaveStorage>? SaveStorageOverride;
 
+        /// <summary>Replaces the clock-based random seed when set; a PlayMode test sets it so the finds it meets are the ones a simulation run with the same seed meets.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        internal static long? RandomSeedOverride;
+
         /// <summary>The folder that holds the save files: <c>persistentDataPath/saves</c>.</summary>
         public static string SavesFolder => Path.Combine(Application.persistentDataPath, "saves");
 
@@ -48,7 +52,7 @@ namespace Golden.Runtime.Root
 
         private void Awake()
         {
-            var services = new GameServices(new SystemClock(), new SeededRandom(DateTimeOffset.UtcNow.Ticks), new UnityGameLog(), Storage());
+            var services = new GameServices(new SystemClock(), new SeededRandom(RandomSeedOverride ?? DateTimeOffset.UtcNow.Ticks), new UnityGameLog(), Storage());
             var problems = new List<ConfigProblem>();
             GameDefinition? definition = null;
             if (level == null)

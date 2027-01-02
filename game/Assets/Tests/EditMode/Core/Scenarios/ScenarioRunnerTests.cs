@@ -117,6 +117,23 @@ namespace Golden.Core.Tests.Scenarios
         }
 
         [Test]
+        public void CollectFindsAddsEveryWaitingFindToTheBalance()
+        {
+            Session.Finds.DevSpawn(Golden.Core.Finds.FindKind.COIN, new ZoneId("zone-a"));
+            Session.Finds.DevSpawn(Golden.Core.Finds.FindKind.BUNDLE, new ZoneId("zone-a"));
+            Passes("{\"op\":\"collectFinds\"}", Expect("wallet.balanceCoins", "==", "11"), "{\"op\":\"collectFinds\"}");
+            CollectionAssert.IsEmpty(Session.Finds.Pending);
+        }
+
+        [Test]
+        public void CollectFindsFailsWhileTheSessionIsPaused()
+        {
+            var find = Session.Finds.DevSpawn(Golden.Core.Finds.FindKind.COIN, new ZoneId("zone-a"));
+            Session.Paused = true;
+            Fails(0, $"collectFinds could not collect find {find.Id}", "{\"op\":\"collectFinds\"}");
+        }
+
+        [Test]
         public void NewGameFailsWhenTheWorldFails()
         {
             Fails(new ScriptedWorld(_world) { NewGameResult = StepStatus.FAILED }, 0, "NEW_GAME failed", "{\"op\":\"newGame\"}");

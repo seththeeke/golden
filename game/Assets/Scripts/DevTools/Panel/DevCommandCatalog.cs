@@ -59,6 +59,9 @@ namespace Golden.DevTools.Panel
             new GoToRoomCommand("house-hall-east", "Go to East Hall"),
             new GoToRoomCommand("house-hall-north", "Go to North Hall"),
             new GoToRoomCommand("house-hall-kids", "Go to Kids' Hall"),
+            new PopFindCommand(Golden.Core.Finds.FindKind.COIN, "Pop a coin"),
+            new PopFindCommand(Golden.Core.Finds.FindKind.BUNDLE, "Pop a coin bundle"),
+            new CollectEveryFindCommand(),
         };
 
         /// <summary>The commands in panel order.</summary>

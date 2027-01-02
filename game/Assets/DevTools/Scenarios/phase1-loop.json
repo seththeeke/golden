@@ -16,23 +16,25 @@
     { "op": "expect", "path": "container.contentsHair", "cmp": "==", "value": 100 },
     { "op": "expect", "path": "zones.pg-pile-04", "cmp": "==", "value": 50 },
     { "op": "expectBlocked", "zone": "pg-pile-04", "blocked": true },
+    { "op": "collectFinds" },
 
     { "op": "interact", "station": "garbage-bin" },
-    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 10 },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 11 },
     { "op": "expect", "path": "container.contentsHair", "cmp": "==", "value": 0 },
 
     { "op": "buy", "item": "lint-roller" },
     { "op": "expect", "path": "loadout.equipped", "cmp": "==", "value": "lint-roller" },
-    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 9 },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 10 },
 
     { "op": "walkTo", "zone": "pg-pile-04" },
     { "op": "target", "zone": "pg-pile-04" },
     { "op": "click", "count": 9 },
     { "op": "expect", "path": "zones.pg-pile-04", "cmp": "==", "value": 0 },
     { "op": "expectBlocked", "zone": "pg-pile-04", "blocked": false },
+    { "op": "collectFinds" },
 
     { "op": "interact", "station": "garbage-bin" },
-    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 14 },
+    { "op": "expect", "path": "wallet.balanceCoins", "cmp": "==", "value": 15 },
 
     { "op": "walkTo", "zone": "pg-pile-05" },
     { "op": "target", "zone": "pg-pile-05" },

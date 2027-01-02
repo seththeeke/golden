@@ -45,6 +45,8 @@ namespace Golden.Presentation.Audio
             _subscriptions.Add(events.Subscribe<PurchaseRejected>(_ => Play(AudioCueId.PURCHASE_DENIED)));
             _subscriptions.Add(events.Subscribe<PanelToggled>(toggled => Play(toggled.IsOpen ? AudioCueId.UI_OPEN : AudioCueId.UI_CLOSE)));
             _subscriptions.Add(events.Subscribe<DoorOpened>(_ => Play(AudioCueId.DOOR_OPEN)));
+            _subscriptions.Add(events.Subscribe<Golden.Core.Finds.FindSpawned>(_ => Play(AudioCueId.FIND_POP)));
+            _subscriptions.Add(events.Subscribe<Golden.Core.Finds.FindCollected>(_ => Play(AudioCueId.FIND_PICKUP)));
             _subscriptions.Add(events.Subscribe<DoorGateReached>(_ => Play(AudioCueId.SIGN_DROP)));
             _subscriptions.Add(events.Subscribe<BossPhaseWon>(_ => Play(AudioCueId.BOSS_PHASE_WON)));
             _subscriptions.Add(events.Subscribe<HairballLaunched>(_ => Play(AudioCueId.HAIRBALL_LAUNCH)));

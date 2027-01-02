@@ -151,6 +151,7 @@ namespace Golden.Editor
             BuildAudio(scene);
             WirePlayer(scene);
             BuildDevTools(scene);
+            FindsBuilder.Build(scene);
             BuildBoss(scene);
             EnsureCamera(scene);
             EnsurePersistence();
@@ -163,7 +164,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName, BossName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, FindsBuilder.RootName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName, BossName };
 
         private const string PersistencePath = "Assets/Config/Playground/PlaygroundPersistence.asset";
 
@@ -373,6 +374,8 @@ namespace Golden.Editor
             (Golden.Presentation.Audio.AudioCueId.SPLAT, 0.8f, 1.0f, 1.0f, 0f),
             (Golden.Presentation.Audio.AudioCueId.BOSS_PHASE_WON, 0.7f, 1.0f, 1.0f, 0f),
             (Golden.Presentation.Audio.AudioCueId.VICTORY_RISE, 0.8f, 1.0f, 1.0f, 0f),
+            (Golden.Presentation.Audio.AudioCueId.FIND_POP, 0.7f, 0.95f, 1.1f, 0.05f),
+            (Golden.Presentation.Audio.AudioCueId.FIND_PICKUP, 0.8f, 1.0f, 1.0f, 0.05f),
         };
 
         /// <summary>Creates or updates <c>Assets/Audio/CueBank.asset</c> with the section 5 table, no clips, no overrides and 12 voices.</summary>

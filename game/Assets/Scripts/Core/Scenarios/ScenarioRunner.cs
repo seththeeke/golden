@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using Golden.Core.Equipment;
 using Golden.Core.Ids;
@@ -206,9 +207,27 @@ namespace Golden.Core.Scenarios
                 case ScenarioOp.MEASURE_RATE:
                     _pendingLabel = args["label"];
                     return StepStatus.PASSED;
+                case ScenarioOp.COLLECT_FINDS:
+                    return CollectFinds(out detail);
                 default:
                     return ExpectRatio(args["numerator"], args["denominator"], Number(step, "min"), out detail);
             }
+        }
+
+        private StepStatus CollectFinds(out string detail)
+        {
+            var finds = _world.Session.Finds;
+            foreach (var find in finds.Pending.ToList())
+            {
+                if (!finds.Collect(find.Id))
+                {
+                    detail = $"collectFinds could not collect find {find.Id}";
+                    return StepStatus.FAILED;
+                }
+            }
+
+            detail = string.Empty;
+            return StepStatus.PASSED;
         }
 
         private Vector3 Destination(ScenarioStep step)

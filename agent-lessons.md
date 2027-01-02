@@ -597,3 +597,19 @@ The owner's own save changed without their knowledge, and the backup held the sa
 1. Before entering Play Mode to look at something, set `Golden.Editor.HairSwitchMenu.HairInPlayMode = false` through `script eval`: with hair off, the session saves to memory only. Set it back to true after stopping Play Mode.
 2. Record the save file's checksum before and compare after, and report any change.
 3. Change session state in Play Mode only with the owner's go-ahead; a PlayMode test, which uses its own storage, is the place for state a check needs.
+
+# 40. A domain reload on entering Play Mode drops a save redirect set in a static
+
+## Problem Statement
+
+To capture finds in the house, an agent redirected saves by setting the static `GameRoot.SaveStorageOverride` through `script run`, then edited a `.cs` file and entered Play Mode in the same step. Unity compiled the edit and reloaded the domain as Play Mode started, the static went back to null, and the session loaded and saved over the owner's `house.json`. The console's `[Save] house: LOADED`, where a redirected new game reads `NEW_GAME`, was the only sign.
+
+## Why it was bad
+
+The owner's save took test coins and finds; it was restored only because a copy had been taken before the session.
+
+## What to do instead
+
+1. Finish every code edit and `unity recompile` before setting a static save redirect; never edit a script between the redirect and Play Mode.
+2. After entering Play Mode, read the `[Save]` line: anything but `NEW_GAME` means the redirect did not hold. Stop Play Mode at once and compare the save's checksum.
+3. Copy the save files before each Play Mode session, so a write can be undone byte for byte.

@@ -158,6 +158,7 @@ namespace Golden.Core.Scenarios
             "expectBlocked" => ScenarioOp.EXPECT_BLOCKED,
             "measureRate" => ScenarioOp.MEASURE_RATE,
             "expectRatio" => ScenarioOp.EXPECT_RATIO,
+            "collectFinds" => ScenarioOp.COLLECT_FINDS,
             _ => null,
         };
 

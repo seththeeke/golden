@@ -53,6 +53,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 | `expectBlocked` | `zone`, `blocked` | `IsBlocking(zone)` equals `blocked`, plus rule 3.3.6 in PlayMode |
 | `measureRate` | `label` | Always; the next `click`, `hold` or `collectUntilFull` records `label` as collected hair over that step's elapsed time |
 | `expectRatio` | `numerator`, `denominator`, `min` | `rate(numerator) / rate(denominator)` is at least `min` |
+| `collectFinds` | none | Collects every find waiting on the floor through `FindSystem.Collect`, as walking over each does (`docs/specs/31-hair-finds.md` rule 3.5); fails when one is refused |
 
 4. `expect` paths address the save JSON of the current state (`SaveJson.Serialize(SaveMapper.ToSave(state, now))`) with dots, such as `wallet.balanceCoins`, `container.contentsHair`, `loadout.equipped`, `zones.pg-pile-04`. Numbers compare within 1e-6; strings support `==` only.
 
@@ -92,11 +93,11 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 
 1. `newGame`; `expect wallet.balanceCoins == 0`; `expect loadout.equipped == tweezers`; `expectBlocked pg-pile-04 true`.
 2. `walkTo zone pg-pile-04`; `target pg-pile-04`; `measureRate tweezers`; `click 20`; `expect container.contentsHair == 40`.
-3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`.
-4. `interact garbage-bin`; `expect wallet.balanceCoins == 10`; `expect container.contentsHair == 0`.
-5. `buy lint-roller`; `expect loadout.equipped == lint-roller`; `expect wallet.balanceCoins == 9`.
-6. `walkTo zone pg-pile-04`, back from the pantry; `target pg-pile-04`; `click 9`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`.
-7. `interact garbage-bin`; `expect wallet.balanceCoins == 14`, emptying the 50 hair of item 6 so the ten clicks below fit the 100-hair bag.
+3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`; `collectFinds`, taking the first coin of rule 3.3 of spec 31.
+4. `interact garbage-bin`; `expect wallet.balanceCoins == 11`; `expect container.contentsHair == 0`.
+5. `buy lint-roller`; `expect loadout.equipped == lint-roller`; `expect wallet.balanceCoins == 10`.
+6. `walkTo zone pg-pile-04`, back from the pantry; `target pg-pile-04`; `click 9`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`; `collectFinds`.
+7. `interact garbage-bin`; `expect wallet.balanceCoins == 15`, emptying the 50 hair of item 6 so the ten clicks below fit the 100-hair bag.
 8. `walkTo zone pg-pile-05`; `target pg-pile-05`; `measureRate lint-roller`; `click 10`; `expectRatio lint-roller tweezers 1.75`.
 9. `saveAndReload`.
 

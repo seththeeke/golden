@@ -20,6 +20,7 @@ namespace Golden.Runtime.Tests.Scenarios
         {
             Time.timeScale = 1f;
             PlayerTestSupport.RestoreTime();
+            GameRoot.RandomSeedOverride = null;
             SaveIsolation.Reset();
             base.TearDown();
         }
@@ -30,6 +31,8 @@ namespace Golden.Runtime.Tests.Scenarios
             // One storage for the whole run, so newGame's delete and saveAndReload's load act on the same save.
             var storage = new Golden.Core.Services.Fakes.InMemorySaveStorage();
             GameRoot.SaveStorageOverride = () => storage;
+            // The simulation run uses SeededRandom(1) (TestDefinitions.Services), so both runs meet the same finds.
+            GameRoot.RandomSeedOverride = 1;
             yield return new PlayerTestSupport().Load();
 #if UNITY_EDITOR
             var library = UnityEditor.AssetDatabase.LoadAssetAtPath<ScenarioLibrary>(LibraryPath);
