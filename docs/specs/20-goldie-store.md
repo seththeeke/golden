@@ -68,15 +68,15 @@ Each answer is provisional until the owner confirms it; `GSTORY-1` builds on the
 | Spot | Id | Position (x, y, z) | Yaw | Pose |
 |---|---|---|---|---|
 | 1 | `goldie-great-room` | (-3.6, 0, -7.6), the house dog's | 135 | `STAND` (start) |
-| 2 | `goldie-wine-cellar` | (-13.4, 0, -3.92), inside the cellar | 180 | `PRESS_GLASS` |
-| 3 | `goldie-garage` | (-39.13, 3.38, -9.98), outside the garage door's west-most glazed panel, the farthest from the kitchen door | 0 | `HANG_PEEK` |
+| 2 | `goldie-wine-cellar` | (-13.4, 0, -3.49), inside the cellar, her skull meeting its south glass at -4.36 | 180 | `PRESS_GLASS` |
+| 3 | `goldie-garage` | (-34.55, 3.38, -9.98), outside the garage door's first glazed panel, the east-most, nearest the kitchen door | 0 | `HANG_PEEK` |
 | Playground | `pg-goldie-main` | (-11, 0, -6) | 45 | `STAND` (start) |
 | Playground | `pg-goldie-north` | (-6, 3.95, 22.5), under the north room's ceiling | 180 | `HANG_PEEK` |
 
 ### 5.3 Poses
 
 1. `STAND`: playful, she sits back and pants with her tail sweeping; curious, she stands with ears perked, tilting her head; impatient, she stands with knitted brows, huffing and stamping a paw every few seconds.
-2. `PRESS_GLASS`: up on her hind legs, front paws on the glass, her face squashed against it and rubbing slowly side to side, tongue out, tail going hard; impatient, she paws at the glass.
+2. `PRESS_GLASS`: on all fours with her head bowed, the flat top of her skull pushed against the glass, leaning into it and rubbing it slowly side to side, her eyes rolled up at the player, tail going hard; impatient, she shoves harder and stamps. She never jumps up on the glass, and her skull stops at its face.
 3. `HANG_PEEK`: turned upside down over the window, paws tucked, her ears dangling toward the floor, her head swaying as she peers in and down at the player.
 
 ### 5.4 Her Face
@@ -100,7 +100,7 @@ Each answer is provisional until the owner confirms it; `GSTORY-1` builds on the
 2. Build: sections 5.1 to 5.4 for spots 1, 2 and 3 and the playground's two.
 3. Tests: section 6.
 4. Done when: `node scripts/unity.mjs verify` passes and both scenes are rebuilt.
-5. Playground check: walk the south room and watch her head follow; walk into the north room and find her hanging from its ceiling. In the house, walk into the kitchen and find her squashed against the wine cellar's glass; walk into the garage and find her upside down in the garage door's far window.
+5. Playground check: walk the south room and watch her head follow; walk into the north room and find her hanging from its ceiling. In the house, walk into the kitchen and find her squashed against the wine cellar's glass; walk into the garage and find her upside down in the garage door's first window.
 
 ### GSTORY-2: Spots 4 to 9
 
@@ -110,3 +110,4 @@ Each answer is provisional until the owner confirms it; `GSTORY-1` builds on the
 ## Appendix: Implementation Progress
 
 1. 2027-01-01, GSTORY-1: `GoldieStory`, `GoldieSpotAuthoring`, `GoldieStoryDriver`, `GoldieStoryView` and `GoldieFace`; spots 1 to 3 in the house and two in the playground. Goldie's lids became shape-keyed lids in Blender, replacing the rotating caps of `GART-1`. The garage has no window but its door's glazed top row, so spot 3 hangs at its west-most panel, the one farthest from the kitchen door.
+2. 2027-01-01, GSTORY-1: on the owner's review, the cellar pose no longer rears up: she stands and presses the top of her skull on the glass, placed so its front stops at the pane (measured -4.36 against the glass at -4.375); and the garage spot moved to the door's first window.

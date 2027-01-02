@@ -22,10 +22,10 @@ namespace Golden.Editor
             // Spot 1: her starting point past the entry on the left, where the house dog stood (rule 3.14.8).
             ("goldie-great-room", HouseBuilder.GreatRoom, new Vector3(-3.6f, 0f, -7.6f), 135f, GoldieSpotPose.STAND, true),
             // Spot 2: inside the wine cellar, up against its south glass, facing out into the kitchen.
-            ("goldie-wine-cellar", HouseKitchen.Room, new Vector3(-13.4f, 0f, -3.92f), 180f, GoldieSpotPose.PRESS_GLASS, false),
-            // Spot 3: outside the garage door's glazed top row, at its west-most panel, the farthest from the kitchen door: hanging upside
+            ("goldie-wine-cellar", HouseKitchen.Room, new Vector3(-13.4f, 0f, -3.49f), 180f, GoldieSpotPose.PRESS_GLASS, false),
+            // Spot 3: outside the garage door's glazed top row, at its first panel, the east-most, nearest the kitchen door: hanging upside
             // down from above, peering in and down at the player.
-            ("goldie-garage", HouseGarage.Room, new Vector3(-39.13f, 3.38f, -9.98f), 0f, GoldieSpotPose.HANG_PEEK, false),
+            ("goldie-garage", HouseGarage.Room, new Vector3(-34.55f, 3.38f, -9.98f), 0f, GoldieSpotPose.HANG_PEEK, false),
         };
 
         /// <summary>The playground's stand-ins (rule 4.8): standing in the south room, hanging from the north room's ceiling.</summary>
