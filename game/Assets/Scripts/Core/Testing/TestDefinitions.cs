@@ -308,7 +308,7 @@ namespace Golden.Core.Testing
             Persistence(),
             Finds());
 
-        /// <summary>A roll every 50 hair, a 4% coin worth 1 and a 1% bundle worth 10, the first coin at 30 hair, a 0.9 s pop and a 1.5 m magnet (docs/specs/31-hair-finds.md section 5).</summary>
+        /// <summary>A roll every 50 hair, a 4% coin worth 1 and a 1% bundle worth 10, the first coin at 30 hair, a 0.9 s pop and a 1.5 m magnet (docs/specs/32-hair-finds.md section 5).</summary>
         public static Golden.Core.Finds.FindsDefinition Finds() => new Golden.Core.Finds.FindsDefinition(50, 0.04, 0.01, 1m, 10m, 30, 0.9, 1.5);
 
         /// <summary>An autosave every 60 s.</summary>

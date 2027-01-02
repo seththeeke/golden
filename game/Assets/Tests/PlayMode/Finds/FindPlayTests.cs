@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Finds
 {
-    /// <summary>docs/specs/31-hair-finds.md rules 3.4 to 3.6 in the playground.</summary>
+    /// <summary>docs/specs/32-hair-finds.md rules 3.4 to 3.6 in the playground.</summary>
     public sealed class FindPlayTests
     {
         private static ZoneId Pile => new ZoneId("pg-pile-04");

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Golden.Config.Tests
 {
-    /// <summary>docs/specs/31-hair-finds.md sections 4.2 and 5.</summary>
+    /// <summary>docs/specs/32-hair-finds.md sections 4.2 and 5.</summary>
     public sealed class FindsConfigTests
     {
         private readonly List<Object> _created = new List<Object>();

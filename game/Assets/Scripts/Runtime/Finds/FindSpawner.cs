@@ -10,7 +10,7 @@ namespace Golden.Runtime.Finds
 {
     /// <summary>
     /// Lands every find that pops out of the hair between its heap and the player, tells the simulation where it rests, and shows it:
-    /// popping for a new find, settled for one loaded from the save (docs/specs/31-hair-finds.md rule 3.4).
+    /// popping for a new find, settled for one loaded from the save (docs/specs/32-hair-finds.md rule 3.4).
     /// </summary>
     public sealed class FindSpawner : MonoBehaviour, IGameRootConsumer
     {

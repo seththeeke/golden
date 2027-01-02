@@ -3,7 +3,7 @@ using Golden.DevTools.Panel;
 
 namespace Golden.DevTools.Commands
 {
-    /// <summary>Picks up every find waiting on the floor (docs/specs/31-hair-finds.md section 7).</summary>
+    /// <summary>Picks up every find waiting on the floor (docs/specs/32-hair-finds.md section 7).</summary>
     public sealed class CollectEveryFindCommand : IDevCommand
     {
         public string Group => PopFindCommand.FindsGroup;

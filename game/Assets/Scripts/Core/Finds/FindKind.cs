@@ -1,6 +1,6 @@
 namespace Golden.Core.Finds
 {
-    /// <summary>What a find in the hair holds (docs/specs/31-hair-finds.md).</summary>
+    /// <summary>What a find in the hair holds (docs/specs/32-hair-finds.md).</summary>
     public enum FindKind
     {
         /// <summary>One coin, worth <see cref="FindsDefinition.CoinValue"/>.</summary>

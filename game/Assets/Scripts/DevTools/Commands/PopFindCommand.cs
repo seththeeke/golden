@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Golden.DevTools.Commands
 {
-    /// <summary>Pops a find out of the level zone nearest the player that still holds hair (docs/specs/31-hair-finds.md section 7).</summary>
+    /// <summary>Pops a find out of the level zone nearest the player that still holds hair (docs/specs/32-hair-finds.md section 7).</summary>
     public sealed class PopFindCommand : IDevCommand
     {
         /// <summary>The group of every find command.</summary>

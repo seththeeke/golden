@@ -30,6 +30,7 @@ namespace Golden.Core.Session
             Hair = new HairWorld(definition, state, Events);
             BossHair = new BossHair(definition.HairWorld, state, Events);
             Boss = new BossEncounter(definition, state, BossHair, services.Random, Events);
+            Goldie = new Golden.Core.Goldie.GoldieStory(definition, Hair, Events);
             Doors = new DoorSystem(definition, state, Hair, Events);
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
@@ -59,6 +60,9 @@ namespace Golden.Core.Session
         /// <summary>Hair in zones.</summary>
         public HairWorld Hair { get; }
 
+        /// <summary>Where Goldie is seen around the house and her mood (docs/specs/20-goldie-story.md).</summary>
+        public Golden.Core.Goldie.GoldieStory Goldie { get; }
+
         /// <summary>The final battle's piles of boss hair (docs/specs/27-final-boss.md rule 3.3).</summary>
         public BossHair BossHair { get; }
 
@@ -80,7 +84,7 @@ namespace Golden.Core.Session
         /// <summary>The wallet and depositing.</summary>
         public EconomySystem Economy { get; }
 
-        /// <summary>Finds in the hair (docs/specs/31-hair-finds.md).</summary>
+        /// <summary>Finds in the hair (docs/specs/32-hair-finds.md).</summary>
         public FindSystem Finds { get; }
 
         /// <summary>Offer levels and purchases; every offer is attached when the session is built.</summary>

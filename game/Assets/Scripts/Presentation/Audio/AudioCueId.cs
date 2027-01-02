@@ -72,7 +72,7 @@ namespace Golden.Presentation.Audio
         /// <summary>The victory's rise to white (rule 3.9.2).</summary>
         VICTORY_RISE,
 
-        /// <summary>A find pops out of the hair (docs/specs/31-hair-finds.md rule 3.6.3).</summary>
+        /// <summary>A find pops out of the hair (docs/specs/32-hair-finds.md rule 3.6.3).</summary>
         FIND_POP,
 
         /// <summary>A find is picked up.</summary>

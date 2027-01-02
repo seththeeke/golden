@@ -395,7 +395,7 @@ namespace Golden.Core.Definitions
             }
         }
 
-        /// <summary>docs/specs/31-hair-finds.md section 4.1.</summary>
+        /// <summary>docs/specs/32-hair-finds.md section 4.1.</summary>
         private static void ValidateFinds(Golden.Core.Finds.FindsDefinition finds, List<ConfigProblem> problems)
         {
             PositiveAt(problems, "Finds.HairPerRoll", finds.HairPerRoll);

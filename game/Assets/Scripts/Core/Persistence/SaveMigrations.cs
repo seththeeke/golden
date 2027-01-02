@@ -50,7 +50,7 @@ namespace Golden.Core.Persistence
             return document;
         }
 
-        /// <summary>Schema 3 adds finds (docs/specs/31-hair-finds.md rule 3.2.3): none pending, the first coin still to come.</summary>
+        /// <summary>Schema 3 adds finds (docs/specs/32-hair-finds.md rule 3.2.3): none pending, the first coin still to come.</summary>
         private static JObject MigrationV2ToV3(JObject document)
         {
             document["schemaVersion"] = 3;

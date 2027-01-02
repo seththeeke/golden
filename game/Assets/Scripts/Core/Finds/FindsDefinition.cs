@@ -1,6 +1,6 @@
 namespace Golden.Core.Finds
 {
-    /// <summary>The balance values of finds (docs/specs/31-hair-finds.md section 5).</summary>
+    /// <summary>The balance values of finds (docs/specs/32-hair-finds.md section 5).</summary>
     /// <param name="HairPerRoll">Level hair collected per roll.</param>
     /// <param name="CoinChance">The chance a roll gives a coin.</param>
     /// <param name="BundleChance">The chance a roll gives a bundle.</param>

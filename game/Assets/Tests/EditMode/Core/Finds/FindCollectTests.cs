@@ -9,7 +9,7 @@ using static Golden.Core.Tests.Finds.FindFixture;
 
 namespace Golden.Core.Tests.Finds
 {
-    /// <summary>docs/specs/31-hair-finds.md rule 3.3.</summary>
+    /// <summary>docs/specs/32-hair-finds.md rule 3.3.</summary>
     public sealed class FindCollectTests
     {
         private static ZoneId ZoneA => new ZoneId("zone-a");

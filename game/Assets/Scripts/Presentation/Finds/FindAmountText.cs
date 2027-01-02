@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Finds
 {
-    /// <summary>A golden <c>+amount</c> that rises 0.5 m ahead of the view and fades over 1 s for each find picked up (docs/specs/31-hair-finds.md rule 3.6.3).</summary>
+    /// <summary>A golden <c>+amount</c> that rises 0.5 m ahead of the view and fades over 1 s for each find picked up (docs/specs/32-hair-finds.md rule 3.6.3).</summary>
     public sealed class FindAmountText : MonoBehaviour, IGameRootConsumer
     {
         /// <summary>How long the amount shows.</summary>

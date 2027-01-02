@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Golden.Core.Tests.Finds
 {
-    /// <summary>docs/specs/31-hair-finds.md rules 3.2.3 and 3.3.5: finds in save schema 3.</summary>
+    /// <summary>docs/specs/32-hair-finds.md rules 3.2.3 and 3.3.5: finds in save schema 3.</summary>
     public sealed class FindsSaveTests
     {
         private static ZoneId ZoneB => new ZoneId("zone-b");

@@ -28,7 +28,7 @@ namespace Golden.Editor
 
         /// <summary>The roots whose consumers GameRoot binds, in binding order (rule 3.6.4).</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static readonly string[] ConsumerRoots = { "Player", "HairZoneRegistry", FindsBuilder.RootName, "Hud", "Stations", "Doors", "PantryPanel", "PauseMenu", "Audio", "DevTools", PlaygroundBuilder.BossName };
+        private static readonly string[] ConsumerRoots = { "Player", "HairZoneRegistry", FindsBuilder.RootName, "Hud", "Stations", "Doors", "PantryPanel", "PauseMenu", "Audio", "DevTools", PlaygroundBuilder.BossName, GoldieStoryBuilder.RootName };
 
         private const float Wall = 0.2f;
         private const float Height = 6.096f;
@@ -107,6 +107,7 @@ namespace Golden.Editor
             PlaygroundBuilder.BuildDevTools(scene);
             FindsBuilder.Build(scene);
             HouseGoldie.Build(scene);
+            GoldieStoryBuilder.Build(scene, GoldieStoryBuilder.HouseSpots, GoldieStoryBuilder.HouseAreas);
             PlaygroundBuilder.WireSaveLifecycle(scene);
             PlaygroundBuilder.WireConsumers(scene, ConsumerRoots);
             EnsureInBuildSettings();

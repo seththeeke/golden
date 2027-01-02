@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Golden.Config
 {
-    /// <summary>The finds in the hair (docs/specs/31-hair-finds.md section 5).</summary>
+    /// <summary>The finds in the hair (docs/specs/32-hair-finds.md section 5).</summary>
     [CreateAssetMenu(menuName = "Golden/Finds Config")]
     public sealed class FindsConfig : ScriptableObject
     {

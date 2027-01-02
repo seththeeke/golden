@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 
 namespace Golden.Core.Persistence
 {
-    /// <summary>The saved finds of a game (docs/specs/31-hair-finds.md rule 3.3.5).</summary>
+    /// <summary>The saved finds of a game (docs/specs/32-hair-finds.md rule 3.3.5).</summary>
     public sealed class FindsSave
     {
         /// <summary>Level hair collected toward the next roll.</summary>

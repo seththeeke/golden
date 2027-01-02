@@ -9,7 +9,7 @@ using Golden.Core.State;
 
 namespace Golden.Core.Finds
 {
-    /// <summary>Rolls finds from the level hair tools collect, gives each new game its first coin, and pays out finds the player picks up (docs/specs/31-hair-finds.md rules 3.1 to 3.3).</summary>
+    /// <summary>Rolls finds from the level hair tools collect, gives each new game its first coin, and pays out finds the player picks up (docs/specs/32-hair-finds.md rules 3.1 to 3.3).</summary>
     public sealed class FindSystem
     {
         private readonly FindsDefinition _finds;

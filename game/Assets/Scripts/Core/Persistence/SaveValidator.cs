@@ -219,7 +219,7 @@ namespace Golden.Core.Persistence
 
         /// <summary>
         /// Repairs the saved finds rather than rejecting the save, because a room's layout may drop the zone a find came from
-        /// (docs/specs/31-hair-finds.md rule 3.3.5): progress that is negative or not finite becomes 0; a find with an unknown kind,
+        /// (docs/specs/32-hair-finds.md rule 3.3.5): progress that is negative or not finite becomes 0; a find with an unknown kind,
         /// an unknown zone, a coordinate that is not finite, an id below 1 or an id seen before is dropped; <c>nextId</c> rises above every id kept.
         /// </summary>
         private static FindsSave RepairFinds(FindsSave? saved, LevelDefinition level, List<string> log)

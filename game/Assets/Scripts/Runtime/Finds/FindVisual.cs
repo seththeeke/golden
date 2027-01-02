@@ -6,7 +6,7 @@ namespace Golden.Runtime.Finds
 {
     /// <summary>
     /// One find on the floor: the pop out of the heap, the idle turn, bob and glint, and the flight to the player
-    /// (docs/specs/31-hair-finds.md rules 3.5.2, 3.6.1 and 3.6.2). It moves only its own transform and its <c>Body</c> child.
+    /// (docs/specs/32-hair-finds.md rules 3.5.2, 3.6.1 and 3.6.2). It moves only its own transform and its <c>Body</c> child.
     /// </summary>
     public sealed class FindVisual : MonoBehaviour
     {

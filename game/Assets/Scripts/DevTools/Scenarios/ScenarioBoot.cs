@@ -28,6 +28,9 @@ namespace Golden.DevTools.Scenarios
         /// <summary>The scenario's status: <c>RUNNING</c> until it ends, and while no scenario was asked for.</summary>
         public StepStatus Status { get; private set; } = StepStatus.RUNNING;
 
+        /// <summary>The random seed of every scenario run, the simulation world's own.</summary>
+        internal const long ScenarioSeed = 1;
+
         /// <summary>The scenario named on the command line, or null.</summary>
         internal static string? RequestedScenario(string[] args)
         {
@@ -51,6 +54,8 @@ namespace Golden.DevTools.Scenarios
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var storage = new InMemorySaveStorage();
             GameRoot.SaveStorageOverride = () => storage;
+            // The simulation run of a scenario uses SeededRandom(1) (TestDefinitions.Services); the same seed gives the player run the same finds.
+            GameRoot.RandomSeedOverride = ScenarioSeed;
         }
 
         private void Awake()

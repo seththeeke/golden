@@ -31,7 +31,8 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `28-hair-at-scale.md` | `HFX` | Art track | One instanced hair field per scene: heaps of shell fur, simulated strands near the player, hair drawn by room; bites, suction lean, plucked strands and fur chunks where hair is taken | Approved |
 | `29-pantry-menu.md` | `SHOP` | Tool track | The pantry as an upgrade grid: one column per upgrade path, a cell per purchase with its image, and a detail panel with a large rendering or icon, description, effect, price and Buy | Approved |
 | `30-room-hair.md` | `RHAIR` | House track | Every room's starting hair, laid out room by room from the Great Room's blueprint with each room approved in turn, and developer commands that set the player down in any room | Approved |
-| `31-hair-finds.md` | `FIND` | Reward track | Coins and coin bundles hidden in the hair: a roll every 50 hair, a guaranteed first coin after 30 hair, finds that pop out onto the floor and fly to the player, and the Blender coin and sack | Approved |
+| `31-goldie-art.md` | `GART` | Art track | Goldie's Blender barn, her bolster bed, the rigged and furred Goldie with her animation, face and effects, and the battle's hair, hairballs, storm and splat | Approved |
+| `32-hair-finds.md` | `FIND` | Reward track | Coins and coin bundles hidden in the hair: a roll every 50 hair, a guaranteed first coin after 30 hair, finds that pop out onto the floor and fly to the player, and the Blender coin and sack | Approved |
 
 ## 2. Execution Order
 
@@ -46,7 +47,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
 | 1e. Tools and save | `HUD-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
-| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7`, `HFX-1`, `HFX-2` |
+| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7`, `HFX-1`, `HFX-2`, `GART-1`, `GSTORY-1`, `GSTORY-2` |
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14`; `HOUSE-20` after `HFX-2`; `RHAIR-1` onward after `HOUSE-20` |
 | Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5`, `TOOL-6`, `SHOP-1`, `SHOP-2`, `SHOP-3`; `SHOP-4` on the art track |
 | Boss track | `BOSS-1`, `BOSS-2`, `BOSS-3`, `BOSS-4`, `BOSS-5`, `BOSS-6` |
@@ -60,7 +61,7 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `20-dog-state-model.md` | 2 | The dog's stages and appearances as pure simulation; the owner designs the behavior before it is written |
+| `20-goldie-story.md` | 2 | Where Goldie is seen (one spot per room, by the room the player stands in) and how she reacts (by house cleanliness), as pure simulation; the stub lists her nine spots and the open decisions the owner answers before it is written |
 | `21-menus-and-settings.md` | 2 | Main menu and settings; the owner redesigns the menus before it is written, and the tools may be found through the house rather than only sold |
 | `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
 | `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions, on the `art-source/` pipeline |

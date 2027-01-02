@@ -2,7 +2,7 @@ using Golden.Core.Ids;
 
 namespace Golden.Core.Finds
 {
-    /// <summary>A find waiting on the floor to be picked up (docs/specs/31-hair-finds.md rule 3.3).</summary>
+    /// <summary>A find waiting on the floor to be picked up (docs/specs/32-hair-finds.md rule 3.3).</summary>
     public sealed class Find
     {
         internal Find(int id, FindKind kind, decimal value, ZoneId zoneId, System.Numerics.Vector3 position)

@@ -71,7 +71,7 @@ namespace Golden.Runtime.Hair
             return _byCollider.TryGetValue(collider, out zone);
         }
 
-        /// <summary>The authored zone with id <paramref name="zone"/>; false for an id no authored zone has (docs/specs/31-hair-finds.md rule 3.4.1).</summary>
+        /// <summary>The authored zone with id <paramref name="zone"/>; false for an id no authored zone has (docs/specs/32-hair-finds.md rule 3.4.1).</summary>
         public bool TryGetAuthoring(ZoneId zone, out HairZoneAuthoring authoring)
         {
             foreach (var candidate in zones)

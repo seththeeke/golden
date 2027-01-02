@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Golden.Runtime.Finds
 {
-    /// <summary>Pulls each settled find within reach of the player to them and picks it up (docs/specs/31-hair-finds.md rule 3.5).</summary>
+    /// <summary>Pulls each settled find within reach of the player to them and picks it up (docs/specs/32-hair-finds.md rule 3.5).</summary>
     public sealed class FindPickup : MonoBehaviour, IGameRootConsumer
     {
         /// <summary>The largest height between the player's feet and a find it pulls in.</summary>

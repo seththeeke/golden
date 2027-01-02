@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace Golden.Editor
 {
-    /// <summary>Builds the coin and bundle prefabs and the scene root <c>Finds</c> (docs/specs/31-hair-finds.md section 6).</summary>
+    /// <summary>Builds the coin and bundle prefabs and the scene root <c>Finds</c> (docs/specs/32-hair-finds.md section 6).</summary>
     internal static class FindsBuilder
     {
         /// <summary>The scene root holding the spawner, the pickup and the amount text.</summary>

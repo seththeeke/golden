@@ -293,7 +293,7 @@ namespace Golden.Core.Collection
         }
 
         /// <summary>True for a boss pile, and for an id that is neither a level zone nor a standing pile: a pile already cleared.</summary>
-        /// <summary>Removes level hair and counts it toward finds (docs/specs/31-hair-finds.md rule 3.1.1).</summary>
+        /// <summary>Removes level hair and counts it toward finds (docs/specs/32-hair-finds.md rule 3.1.1).</summary>
         private double Take(ZoneId zone, double amount)
         {
             var taken = _hair.Remove(zone, amount);

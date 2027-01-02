@@ -44,7 +44,7 @@ namespace Golden.Core.Scenarios
 
         /// <summary><c>expectRatio</c>: compares the ratio of two recorded rates.</summary>
         EXPECT_RATIO,
-        /// <summary><c>collectFinds</c>: collects every find waiting on the floor, as walking over each does (docs/specs/31-hair-finds.md rule 3.5).</summary>
+        /// <summary><c>collectFinds</c>: collects every find waiting on the floor, as walking over each does (docs/specs/32-hair-finds.md rule 3.5).</summary>
         COLLECT_FINDS,
     }
 }

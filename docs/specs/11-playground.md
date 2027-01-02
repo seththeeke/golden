@@ -53,7 +53,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 | `expectBlocked` | `zone`, `blocked` | `IsBlocking(zone)` equals `blocked`, plus rule 3.3.6 in PlayMode |
 | `measureRate` | `label` | Always; the next `click`, `hold` or `collectUntilFull` records `label` as collected hair over that step's elapsed time |
 | `expectRatio` | `numerator`, `denominator`, `min` | `rate(numerator) / rate(denominator)` is at least `min` |
-| `collectFinds` | none | Collects every find waiting on the floor through `FindSystem.Collect`, as walking over each does (`docs/specs/31-hair-finds.md` rule 3.5); fails when one is refused |
+| `collectFinds` | none | Collects every find waiting on the floor through `FindSystem.Collect`, as walking over each does (`docs/specs/32-hair-finds.md` rule 3.5); fails when one is refused |
 
 4. `expect` paths address the save JSON of the current state (`SaveJson.Serialize(SaveMapper.ToSave(state, now))`) with dots, such as `wallet.balanceCoins`, `container.contentsHair`, `loadout.equipped`, `zones.pg-pile-04`. Numbers compare within 1e-6; strings support `==` only.
 
@@ -76,7 +76,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 
 ### 3.4 Player Scenario Mode
 
-1. `ScenarioBoot` on the `DevTools` object reads the command line. With `-scenario <name>` it sets `Application.targetFrameRate` to 60 and `Time.captureDeltaTime` to 1/60, finds the scenario in `ScenarioLibrary`, and runs it with a `PlayerScenarioWorld` after the session starts.
+1. `ScenarioBoot` on the `DevTools` object reads the command line. With `-scenario <name>` it sets `Application.targetFrameRate` to 60 and `Time.captureDeltaTime` to 1/60, seeds the session's random with 1 (`GameRoot.RandomSeedOverride`), the seed of the simulation world, so both worlds meet the same finds, finds the scenario in `ScenarioLibrary`, and runs it with a `PlayerScenarioWorld` after the session starts.
 2. It logs `[Scenario] PASS <name>` or `[Scenario] FAIL <name> step <index>: <detail>`. With `-quit-on-complete` it then calls `Application.Quit(0)` or `Application.Quit(1)`. An unknown scenario name logs `[Scenario] FAIL <name> step -1: unknown scenario` and quits with 1.
 
 ### 3.5 Smoke Gate
@@ -93,7 +93,7 @@ Builds the scenario system that replays the Phase 1 loop in all three test tiers
 
 1. `newGame`; `expect wallet.balanceCoins == 0`; `expect loadout.equipped == tweezers`; `expectBlocked pg-pile-04 true`.
 2. `walkTo zone pg-pile-04`; `target pg-pile-04`; `measureRate tweezers`; `click 20`; `expect container.contentsHair == 40`.
-3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`; `collectFinds`, taking the first coin of rule 3.3 of spec 31.
+3. `collectUntilFull 60`; `expect container.contentsHair == 100`; `expect zones.pg-pile-04 == 50`; `expectBlocked pg-pile-04 true`; `collectFinds`, taking the first coin of rule 3.3 of spec 32.
 4. `interact garbage-bin`; `expect wallet.balanceCoins == 11`; `expect container.contentsHair == 0`.
 5. `buy lint-roller`; `expect loadout.equipped == lint-roller`; `expect wallet.balanceCoins == 10`.
 6. `walkTo zone pg-pile-04`, back from the pantry; `target pg-pile-04`; `click 9`; `expect zones.pg-pile-04 == 0`; `expectBlocked pg-pile-04 false`; `collectFinds`.

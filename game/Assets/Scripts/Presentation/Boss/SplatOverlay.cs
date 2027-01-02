@@ -10,13 +10,15 @@ namespace Golden.Presentation.Boss
     public sealed class SplatOverlay : MonoBehaviour, IGameRootConsumer
     {
         private const float FadeSeconds = 0.5f;
-        private const float FurAlpha = 0.92f;
+        private const float FurAlpha = 0.45f;
         private const int Tufts = 14;
         private const float TuftMinPercent = 18f;
         private const float TuftMaxPercent = 38f;
 
         [SerializeField] private UIDocument? document;
 
+        [SerializeField] private Texture2D? tuftTexture;
+        [SerializeField] private Texture2D? wispTexture;
         private IDisposable? _splatted;
         private GameSession? _session;
         private VisualElement? _root;
@@ -48,6 +50,13 @@ namespace Golden.Presentation.Boss
 
         /// <summary>Sets the document; for tests and the builders.</summary>
         internal void Configure(UIDocument? overlay) => document = overlay;
+
+        /// <summary>Sets the fur the splat is drawn with; for the builders (docs/specs/31-goldie-art.md rule 3.4.4).</summary>
+        internal void ConfigureFur(Texture2D? tuft, Texture2D? wisp)
+        {
+            tuftTexture = tuft;
+            wispTexture = wisp;
+        }
 
         private void Splat()
         {
@@ -102,13 +111,45 @@ namespace Golden.Presentation.Boss
                 tuft.style.height = Length.Percent(size);
                 tuft.style.left = Length.Percent(50f + (40f * Mathf.Cos(angle)) - (size / 2f));
                 tuft.style.top = Length.Percent(50f + (40f * Mathf.Sin(angle)) - (size / 2f));
-                var radius = new StyleLength(Length.Percent(50f));
-                tuft.style.borderTopLeftRadius = radius;
-                tuft.style.borderTopRightRadius = radius;
-                tuft.style.borderBottomLeftRadius = radius;
-                tuft.style.borderBottomRightRadius = radius;
-                tuft.style.backgroundColor = FurDark;
+                if (tuftTexture != null)
+                {
+                    // A fan of strands pointing in from the screen's edge, as if a wad of fur stuck to the view.
+                    tuft.style.backgroundImage = new StyleBackground(tuftTexture);
+                    tuft.style.unityBackgroundImageTintColor = i % 2 == 0 ? Fur : FurDark;
+                    tuft.style.rotate = new Rotate(new Angle((angle * Mathf.Rad2Deg) + 90f, AngleUnit.Degree));
+                    tuft.style.scale = new Scale(new Vector3(1.6f, 1.6f, 1f));
+                }
+                else
+                {
+                    var radius = new StyleLength(Length.Percent(50f));
+                    tuft.style.borderTopLeftRadius = radius;
+                    tuft.style.borderTopRightRadius = radius;
+                    tuft.style.borderBottomLeftRadius = radius;
+                    tuft.style.borderBottomRightRadius = radius;
+                    tuft.style.backgroundColor = FurDark;
+                }
                 _overlay.Add(tuft);
+            }
+
+            if (wispTexture != null)
+            {
+                // The wad itself: wisps of fur matted over the middle of the view.
+                for (var k = 0; k < 4; k++)
+                {
+                    var wisp = new VisualElement { pickingMode = PickingMode.Ignore };
+                    var size = 30f + (k * 7f);
+                    wisp.style.position = Position.Absolute;
+                    wisp.style.width = Length.Percent(size);
+                    wisp.style.height = Length.Percent(size * 1.7f);
+                    wisp.style.left = Length.Percent(50f - (size / 2f) + ((k % 3) - 1) * 9f);
+                    wisp.style.top = Length.Percent(50f - (size * 0.85f) + ((k % 2) - 0.5f) * 12f);
+                    wisp.style.backgroundImage = new StyleBackground(wispTexture);
+                    var tint = k % 2 == 0 ? Fur : FurDark;
+                    tint.a = 0.8f;
+                    wisp.style.unityBackgroundImageTintColor = tint;
+                    wisp.style.rotate = new Rotate(new Angle(k * 51f, AngleUnit.Degree));
+                    _overlay.Add(wisp);
+                }
             }
 
             root.Add(_overlay);

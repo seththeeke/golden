@@ -5,13 +5,13 @@ using Golden.Core.Session;
 using Golden.Core.Util;
 using Golden.Presentation.Hair;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Draws every boss pile with the hair pile placeholder, scaled by its remaining fraction (docs/specs/27-final-boss.md section 6):
-    /// a clump or a mound shrinks as it is cleaned, and a hole is a dark ring with hair welling up toward its overflow.
+    /// Draws every boss pile as a heap of the hair field (docs/specs/27-final-boss.md section 6, docs/specs/31-goldie-art.md rule 3.4.1),
+    /// with shell fur and, near the player, strands the tools pluck: a clump or a mound sinks and is bitten as it is cleaned, and a hole
+    /// is a dark ring of dug earth with a heap welling up inside toward its overflow.
     /// </summary>
     /// <remarks>Follows <see cref="BossHair.Piles"/> each frame, so it never misses an added or removed pile.</remarks>
     public sealed class BossPileView : MonoBehaviour, IGameRootConsumer
@@ -77,7 +77,7 @@ namespace Golden.Presentation.Boss
                 visual.Seen = _frame;
                 var actual = Target(pile);
                 visual.Displayed = fresh || config == null ? actual : HairEase.Step(visual.Displayed, actual, config.EaseRate, deltaSeconds);
-                Apply(visual, pile.RemainingHair);
+
             }
 
             _gone.Clear();
@@ -122,67 +122,18 @@ namespace Golden.Presentation.Boss
             }
 
             var yaw = (float)(StableHash.Fnv1a32(pile.Id.Value) % FullTurnDegrees);
+            if (config != null)
+            {
+                var heap = new GameObject("Heap") { layer = gameObject.layer };
+                heap.transform.SetParent(root, false);
+                heap.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                var hole = pile.Kind == BossPileKind.HOLE;
+                var full = hole ? (float)(_session!.Definition.Level.Boss?.Dig.OverflowHair ?? pile.InitialHair) : (float)pile.InitialHair;
+                var room = _session!.Definition.Level.Boss?.ArenaRoom.Value ?? "";
+                heap.AddComponent<HairPileVisual>().BindExternal(config, pile.Id.Value, room, radius, full, () => Target(pile), hole);
+            }
+
             return new PileVisual(root, ring, radius, yaw);
-        }
-
-        /// <summary>Shows the model that holds <paramref name="hair"/>, scaled to the pile's radius times the square root of the displayed fraction.</summary>
-        private void Apply(PileVisual visual, double hair)
-        {
-            if (config == null)
-            {
-                return;
-            }
-
-            var index = ModelFor(config, (float)hair);
-            if (index != visual.ModelIndex)
-            {
-                if (visual.Model != null)
-                {
-                    Destroy(visual.Model.gameObject);
-                    visual.Model = null;
-                }
-
-                visual.ModelIndex = index;
-                var prefab = index >= 0 ? config.PileModels[index].Model : null;
-                if (prefab != null)
-                {
-                    var instance = Instantiate(prefab, visual.Root, false);
-                    instance.name = prefab.name;
-                    instance.transform.localRotation = Quaternion.Euler(0f, visual.Yaw, 0f);
-                    foreach (var child in instance.GetComponentsInChildren<Transform>(true))
-                    {
-                        child.gameObject.layer = gameObject.layer;
-                    }
-
-                    foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
-                    {
-                        renderer.shadowCastingMode = ShadowCastingMode.On;
-                    }
-
-                    visual.Model = instance.transform;
-                }
-            }
-
-            if (visual.Model != null)
-            {
-                var shown = visual.Displayed >= HairEase.HiddenBelow;
-                visual.Model.gameObject.SetActive(shown);
-                visual.Model.localScale = Vector3.one * (visual.Radius * Mathf.Sqrt(Mathf.Max(0f, visual.Displayed)));
-            }
-        }
-
-        private static int ModelFor(HairVisualConfig visuals, float hair)
-        {
-            var models = visuals.PileModels;
-            for (var i = 0; i < models.Count; i++)
-            {
-                if (hair <= models[i].MaxHair)
-                {
-                    return i;
-                }
-            }
-
-            return models.Count - 1;
         }
 
         private void Clear()
@@ -218,10 +169,6 @@ namespace Golden.Presentation.Boss
             public float Radius { get; }
 
             public float Yaw { get; }
-
-            public Transform? Model { get; set; }
-
-            public int ModelIndex { get; set; } = -1;
 
             public float Displayed { get; set; }
 

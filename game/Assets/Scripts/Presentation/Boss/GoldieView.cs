@@ -1,14 +1,18 @@
+using System;
 using System.Collections.Generic;
 using Golden.Core.Boss;
 using Golden.Core.Session;
+using Golden.Presentation.Hair;
 using UnityEngine;
 
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// The gray-box Goldie (docs/specs/27-final-boss.md rule 7.5): the house's placeholder dog of boxes, built in code under this object
-    /// with no collider, posed each frame from <see cref="BossEncounter.Goldie"/>: position, facing, scale and a pose per action. Once the
-    /// campaign is complete she lies asleep in a small bed at the level's final bed point (rule 3.9.2).
+    /// Goldie (docs/specs/27-final-boss.md rule 7.5, docs/specs/31-goldie-art.md section 3.3): posed each frame from
+    /// <see cref="BossEncounter.Goldie"/>, position, facing and scale, and animated by <see cref="GoldieMotion"/>, each action blending into the
+    /// next, her eyes on the player, her lids blinking, and <see cref="GoldieFx"/> throwing dust, dirt and fur as she moves. With no Blender
+    /// model configured she is the house's placeholder dog of boxes. Once the campaign is complete she lies asleep in a small bed at the
+    /// level's final bed point (rule 3.9.2).
     /// </summary>
     public sealed class GoldieView : MonoBehaviour, IGameRootConsumer
     {
@@ -42,6 +46,29 @@ namespace Golden.Presentation.Boss
 
         [SerializeField] private Material? coat;
         [SerializeField] private Material? bedMaterial;
+        [SerializeField] private Transform? model;
+        [SerializeField] private Renderer[] sleepBed = Array.Empty<Renderer>();
+        [SerializeField] private HairVisualConfig? hairConfig;
+        [SerializeField] private Material? fxDot;
+        [SerializeField] private Material? fxRing;
+        [SerializeField] private Material? fxSparkle;
+        private const float BlendSeconds = 0.3f;
+
+        /// <summary>The cushion's height over the floor, as a share of the bed's.</summary>
+        private const float BedCushion = 0.55f;
+        private readonly GoldieRig.Frame _pose = new GoldieRig.Frame();
+        private readonly GoldieRig.Frame _from = new GoldieRig.Frame();
+        private readonly GoldieRig.Frame _target = new GoldieRig.Frame();
+        private GoldieRig? _rig;
+        private GoldieFx? _fx;
+        private IDisposable? _launches;
+        private GoldieAction _current = GoldieAction.HIDDEN;
+        private float _actionSeconds;
+        private float _blend = 1f;
+        private float _hurl;
+        private GoldieFace? _face;
+        private float _lastEvent;
+        private float _lastScale = 1f;
 
         private readonly List<Renderer> _dogRenderers = new List<Renderer>();
         private readonly List<Transform> _legs = new List<Transform>();
@@ -63,15 +90,39 @@ namespace Golden.Presentation.Boss
         public float Scale { get; private set; } = 1f;
 
         /// <summary>True while the small bed under the sleeping Goldie draws.</summary>
-        public bool BedVisible => _bed != null && _bed.enabled;
+        public bool BedVisible => sleepBed.Length > 0 ? sleepBed[0].enabled : _bed != null && _bed.enabled;
+
+        /// <summary>True when the Blender Goldie and her full rig draw in place of the dog of boxes.</summary>
+        public bool Rigged => _rig != null && _rig.Complete;
+
+        /// <summary>Her eyelids, for tests.</summary>
+        internal GoldieFace? Face => _face;
+
+        /// <summary>The rig, for tests.</summary>
+        internal GoldieRig? Rig => _rig;
 
         /// <inheritdoc/>
         public void Bind(GameSession session)
         {
             EnsureBuilt();
             _session = session;
+            _launches?.Dispose();
+            _launches = session.Events.Subscribe<HairballLaunched>(_ => _hurl = 1f);
             Pose();
         }
+
+        /// <summary>Sets the Blender model under this object, the small bed she sleeps in, the hair she sheds and her effects' materials; for the builders.</summary>
+        internal void ConfigureModel(Transform? dog, Renderer[] bed, HairVisualConfig? hair, Material? dot, Material? ring, Material? sparkle)
+        {
+            model = dog;
+            sleepBed = bed;
+            hairConfig = hair;
+            fxDot = dot;
+            fxRing = ring;
+            fxSparkle = sparkle;
+        }
+
+        private void OnDestroy() => _launches?.Dispose();
 
         /// <summary>Sets the materials; for tests and the builders.</summary>
         internal void Configure(Material? coatMaterial, Material? bed)
@@ -85,6 +136,8 @@ namespace Golden.Presentation.Boss
         private void Update()
         {
             _seconds += Time.deltaTime;
+            _actionSeconds += Time.deltaTime;
+            _hurl = Mathf.Max(0f, _hurl - (Time.deltaTime * 3.5f));
             Pose();
         }
 
@@ -120,17 +173,170 @@ namespace Golden.Presentation.Boss
 
             if (_bed != null)
             {
-                _bed.enabled = action == GoldieAction.ASLEEP;
+                _bed.enabled = action == GoldieAction.ASLEEP && sleepBed.Length == 0;
+            }
+
+            foreach (var renderer in sleepBed)
+            {
+                renderer.enabled = action == GoldieAction.ASLEEP;
             }
 
             if (!visible)
             {
+                _current = GoldieAction.HIDDEN;
                 return;
             }
 
-            transform.SetPositionAndRotation(new Vector3(position.X, position.Y, position.Z), Quaternion.Euler(0f, facing, 0f));
+            // Over her bed she stands, rolls and sleeps on its cushion, not inside it (docs/specs/31-goldie-art.md rule 3.3.6).
+            var lift = 0f;
+            if (boss != null && !_session.State.Boss.CampaignComplete)
+            {
+                var dx = (position.X - boss.BedCenter.X) / Mathf.Max(0.01f, boss.BedHalfExtents.X);
+                var dz = (position.Z - boss.BedCenter.Z) / Mathf.Max(0.01f, boss.BedHalfExtents.Z);
+                var inside = 1f - Mathf.InverseLerp(0.75f, 1f, Mathf.Sqrt((dx * dx) + (dz * dz)));
+                lift = inside * boss.BedHalfExtents.Y * 2f * BedCushion;
+            }
+
+            transform.SetPositionAndRotation(new Vector3(position.X, position.Y + lift, position.Z), Quaternion.Euler(0f, facing, 0f));
             transform.localScale = Vector3.one * Mathf.Max(0.01f, scale);
-            ApplyAction(action);
+            if (_rig != null)
+            {
+                Animate(action, scale);
+            }
+            else
+            {
+                ApplyAction(action);
+            }
+        }
+
+        /// <summary>Poses the rig: the action's motion blended from the last pose, the eyes on the camera, a blink now and then, and the action's effects.</summary>
+        private void Animate(GoldieAction action, float scale)
+        {
+            if (action != _current)
+            {
+                _from.CopyFrom(_pose);
+                _current = action;
+                _actionSeconds = 0f;
+                _lastEvent = -1f;
+                _blend = 0f;
+            }
+
+            var context = new GoldieMotion.Context { Hurl = _hurl };
+            var camera = Camera.main;
+            if (camera != null && _rig!.Joint(GoldieRig.Head) is Transform head)
+            {
+                var local = transform.InverseTransformDirection(camera.transform.position - head.position);
+                context.LookYaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+                context.LookPitch = Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
+            }
+
+            var face = GoldieMotion.Evaluate(action, _actionSeconds, _seconds, context, _target);
+            _blend = Mathf.Min(1f, _blend + (Time.deltaTime / BlendSeconds));
+            _pose.CopyFrom(_from);
+            _pose.BlendToward(_target, _blend * _blend * (3f - (2f * _blend)));
+            _face ??= new GoldieFace(_rig!);
+            _face.Apply(face, Time.deltaTime);
+            _rig!.Apply(_pose);
+            Effects(action, scale);
+            _lastScale = scale;
+        }
+
+        /// <summary>Dust, dirt, fur and sparkles on the action's beats.</summary>
+        private void Effects(GoldieAction action, float scale)
+        {
+            _fx ??= new GoldieFx(transform.parent != null ? transform.parent : transform, fxDot, fxRing, fxSparkle, hairConfig);
+            var size = scale * DogScale;
+            var t = _actionSeconds;
+            var feet = transform.position;
+            bool Crossed(float at) => _lastEvent < at && t >= at;
+            switch (action)
+            {
+                case GoldieAction.RUN:
+                    if (Mathf.Repeat(t, 1f / 3.2f) < Time.deltaTime)
+                    {
+                        _fx.Dust(feet - (transform.forward * 0.2f * size), size, 4);
+                    }
+
+                    if (Mathf.Repeat(t, 0.16f) < Time.deltaTime)
+                    {
+                        _fx.Hair(transform.position + (transform.up * 0.45f * size) - (transform.forward * 0.3f * size), size, 1, 0.1f);
+                    }
+
+                    break;
+                case GoldieAction.BOUND:
+                    if (Mathf.Repeat(t + 0.15f, 1f / 1.7f) < Time.deltaTime)
+                    {
+                        _fx.Dust(feet, size, 10);
+                    }
+
+                    break;
+                case GoldieAction.BARK:
+                    foreach (var at in GoldieMotion.BarkTimes)
+                    {
+                        if (Crossed(at))
+                        {
+                            _fx.Shockwave(feet + (transform.forward * 0.5f * size), size, new Color(1f, 0.85f, 0.5f, 0.8f), 2.5f);
+                        }
+                    }
+
+                    break;
+                case GoldieAction.GROW:
+                    if (t > GoldieMotion.ShakeStart && t < GoldieMotion.ShakeEnd && Mathf.Repeat(t, 0.05f) < Time.deltaTime)
+                    {
+                        _fx.Hair(transform.position + (transform.up * 0.42f * size), size, 2, 0.35f);
+                    }
+
+                    if (Crossed(GoldieMotion.GrowBark))
+                    {
+                        _fx.Shockwave(feet, size, new Color(1f, 0.8f, 0.4f, 0.9f), 4f);
+                        _fx.Sparkle(transform.position + (transform.up * 0.5f * size), size, 30, new Color(1.6f, 1.2f, 0.5f));
+                    }
+
+                    if (scale > _lastScale + 0.001f && Mathf.Repeat(t, 0.1f) < Time.deltaTime)
+                    {
+                        _fx.Dust(feet, size, 8);
+                    }
+
+                    break;
+                case GoldieAction.DIG:
+                    if (Mathf.Repeat(t, 1f / GoldieMotion.DigHertz) < Time.deltaTime)
+                    {
+                        _fx.Dig(transform.position + (transform.forward * 0.25f * size), -transform.forward, size);
+                    }
+
+                    break;
+                case GoldieAction.ROAR:
+                    if (Crossed(GoldieMotion.RoarAt))
+                    {
+                        _fx.Shockwave(feet, size, new Color(1.2f, 0.5f, 1.6f, 0.9f), 6f);
+                        _fx.Hair(transform.position + (transform.up * 0.5f * size), size, 14, 0.5f);
+                    }
+
+                    break;
+                case GoldieAction.HURL:
+                    if (_hurl > 0.95f)
+                    {
+                        _fx.Hair(transform.position + (transform.up * 0.65f * size) + (transform.forward * 0.5f * size), size, 3, 0.15f);
+                    }
+
+                    break;
+                case GoldieAction.BELLY_UP:
+                    if (Mathf.Repeat(t, 0.25f) < Time.deltaTime)
+                    {
+                        _fx.Sparkle(transform.position + (transform.up * 0.5f * size), size, 3, new Color(1.6f, 0.6f, 0.9f));
+                    }
+
+                    break;
+                case GoldieAction.SHRINK:
+                    if (Mathf.Repeat(t, 0.08f) < Time.deltaTime)
+                    {
+                        _fx.Sparkle(transform.position + (transform.up * 0.4f * size), size, 2, new Color(1.5f, 1.2f, 0.6f));
+                    }
+
+                    break;
+            }
+
+            _lastEvent = t;
         }
 
         /// <summary>Sets the model's lift and tilt, the legs, the head and the tail for <paramref name="action"/> at the view's running time.</summary>
@@ -219,6 +425,26 @@ namespace Golden.Presentation.Boss
             }
 
             _built = true;
+            if (model != null)
+            {
+                // The Blender Goldie: her parts nested into a rig, at the house dog's size.
+                _model = model;
+                _model.localScale = Vector3.one * DogScale;
+                _rig = GoldieRig.Build(_model);
+                foreach (var renderer in _model.GetComponentsInChildren<Renderer>(true))
+                {
+                    _dogRenderers.Add(renderer);
+                    renderer.enabled = false;
+                }
+
+                foreach (var renderer in sleepBed)
+                {
+                    renderer.enabled = false;
+                }
+
+                return;
+            }
+
             const float s = DogScale;
             _model = PrimitiveFactory.Empty("Model", transform, Vector3.zero);
             foreach (var (name, x, z) in new[] { ("LegFrontLeft", -0.1f, 0.22f), ("LegFrontRight", 0.1f, 0.22f), ("LegBackLeft", -0.1f, -0.22f), ("LegBackRight", 0.1f, -0.22f) })
