@@ -14,7 +14,7 @@ so the export keeps its frame (docs/standards lesson 35) and GoldieRig nests it 
   Body__Head__Jaw             the lower jaw with the tongue; origin on the hinge, closed
   Body__Head__EarL, EarR      floppy ears; origins at their roots
   Body__Head__EyeL, EyeR      glossy eyes, iris and highlight; origins at their centers, so they turn to look
-  Body__Head__LidL, LidR      upper lids in the coat's color, open; origins at the eyes' centers, so they close by pitch
+  Body__Head__LidL, LidR      both lids of each eye in the coat's color, open; shape keys Blink, Happy, Angry, Sleepy
   Body__Head__BrowL, BrowR    soft brow tufts; origins above the eyes
   Body__Leg<FL|FR|BL|BR>      upper legs; origins at the shoulders and hips
   Body__Leg<..>__Paw          lower legs and paws; origins at the elbows and hocks
@@ -279,33 +279,61 @@ def eye(side, mats):
     return obj
 
 
+# Each lid's edge as a latitude on the eye, in degrees, across the eye from its outer corner (-1) to its inner (+1):
+# the open eye (Basis) and the shape keys GoldieFace drives.
+LID_SHAPES = {
+    "Basis": (lambda u: 40.0, lambda u: -44.0),
+    "Blink": (lambda u: -10.0 - 4.0 * (1 - u * u), lambda u: -14.0),
+    "Happy": (lambda u: 14.0, lambda u: -8.0 + 14.0 * (1 - u * u)),
+    "Angry": (lambda u: 30.0 - 26.0 * max(0.0, u) + 6.0 * max(0.0, -u), lambda u: -40.0),
+    "Sleepy": (lambda u: 6.0, lambda u: -38.0),
+}
+
+
 def lid(side, coat):
-    """The upper lid: a cap over the eye's top, open; pitching it down about the eye's center closes the eye."""
+    """Both lids of an eye: an upper and a lower band of skin on a shell just outside the eyeball, each from its pole to
+    its edge, in the coat's color. The open eye is the Basis; shape keys Blink, Happy, Angry and Sleepy move the edges."""
     cx, cy, cz = EYES[side]
+    sign = 1.0 if side == "L" else -1.0  # the inner corner, toward the nose, is +x for the left eye
+    cols, rows = 20, 6
+    params = []
+    for layer, scale in ((0, 1.1), (1, 1.06)):
+        for upper in (True, False):
+            for i in range(rows + 1):
+                for j in range(cols + 1):
+                    params.append((layer, scale, upper, i / rows, -1.0 + 2.0 * j / cols))
+
+    def point(param, shape):
+        _, scale, upper, t, u = param
+        edge_u, edge_l = LID_SHAPES[shape]
+        pole = 88.0 if upper else -88.0
+        edge = edge_u(u) if upper else edge_l(u)
+        lat = math.radians(pole + (edge - pole) * t)
+        lon = math.radians(u * 72.0) * sign
+        r = EYE_RADIUS * scale
+        return Vector((math.sin(lon) * math.cos(lat) * r, math.sin(lat) * r, math.cos(lon) * math.cos(lat) * r * 0.82))
+
     bm = bmesh.new()
-    r = EYE_RADIUS * 1.12
-    rings, segs = 8, 24
-    verts = []
-    for i in range(rings + 1):
-        phi = (i / rings) * math.pi * 0.5
-        row = []
-        for j in range(segs + 1):
-            th = -math.pi * 0.55 + (j / segs) * math.pi * 1.1
-            x = math.sin(th) * math.sin(phi + math.pi * 0.5 - math.pi * 0.5) * r
-            p = Vector((cx + math.sin(th) * math.cos(phi) * r, cy + math.sin(phi) * r, cz + math.cos(th) * math.cos(phi) * r * 0.85))
-            row.append(bm.verts.new(g.to_blender(tuple(p))))
-        verts.append(row)
-    for i in range(rings):
-        for j in range(segs):
-            bm.faces.new((verts[i][j], verts[i][j + 1], verts[i + 1][j + 1], verts[i + 1][j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    verts = [bm.verts.new(g.to_blender(tuple(point(q, "Basis")))) for q in params]
+    per_band = (rows + 1) * (cols + 1)
+    for band in range(4):
+        base = band * per_band
+        flip = band >= 2
+        for i in range(rows):
+            for j in range(cols):
+                a = verts[base + i * (cols + 1) + j]
+                b = verts[base + i * (cols + 1) + j + 1]
+                c = verts[base + (i + 1) * (cols + 1) + j + 1]
+                d = verts[base + (i + 1) * (cols + 1) + j]
+                bm.faces.new((a, d, c, b) if flip else (a, b, c, d))
     obj = s._object(f"Body__Head__Lid{side}", bm, coat)
-    # Both sides of the thin cap draw the coat.
-    solid = obj.modifiers.new("Solid", "SOLIDIFY")
-    solid.thickness = 0.003
-    g.apply_modifiers(obj)
+    obj.location = g.to_blender((cx, cy, cz))
     g.shade_smooth(obj, 80.0)
-    set_origin(obj, EYES[side])
+    obj.shape_key_add(name="Basis", from_mix=False)
+    for shape in ("Blink", "Happy", "Angry", "Sleepy"):
+        key = obj.shape_key_add(name=shape, from_mix=False)
+        for k, q in enumerate(params):
+            key.data[k].co = g.to_blender(tuple(point(q, shape)))
     return obj
 
 

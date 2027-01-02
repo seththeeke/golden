@@ -152,6 +152,7 @@ namespace Golden.Editor
             WirePlayer(scene);
             BuildDevTools(scene);
             BuildBoss(scene);
+            GoldieStoryBuilder.Build(scene, GoldieStoryBuilder.PlaygroundSpots);
             EnsureCamera(scene);
             EnsurePersistence();
             WireSaveLifecycle(scene);
@@ -163,7 +164,7 @@ namespace Golden.Editor
         }
 
         /// <summary>Root objects whose consumers GameRoot binds, in binding order.</summary>
-        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName, BossName };
+        private static readonly string[] ConsumerRoots = { "Player", ZoneRegistryName, "Hud", "Stations", DoorsName, PantryPanelName, PauseMenuName, AudioRootName, DevToolsName, BossName, GoldieStoryBuilder.RootName };
 
         private const string PersistencePath = "Assets/Config/Playground/PlaygroundPersistence.asset";
 
@@ -978,6 +979,12 @@ namespace Golden.Editor
             var go = new GameObject($"Volume-{roomId}");
             go.transform.SetParent(parent, false);
             go.AddComponent<Golden.Presentation.Hair.HairRoomVolume>().Configure(roomId, min, max);
+            // The same box tells Goldie's story which room the player stands in (docs/specs/20-goldie-store.md).
+            var authoring = new SerializedObject(go.AddComponent<Golden.Runtime.Architecture.RoomAuthoring>());
+            authoring.FindProperty("roomId").stringValue = roomId;
+            authoring.FindProperty("interiorMin").vector3Value = min;
+            authoring.FindProperty("interiorMax").vector3Value = max;
+            authoring.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>The piles' simulated strands (docs/specs/28-hair-at-scale.md rule 3.3): the shell fur's root and tip colors, 1.6 mm at the root.</summary>

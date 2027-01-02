@@ -22,6 +22,12 @@ namespace Golden.Presentation.Boss
         /// <summary>Digging strokes a second.</summary>
         public const float DigHertz = 5f;
 
+        /// <summary>A pose's face: how closed her eyes are, and how happy or angry her lids look, each 0 to 1.</summary>
+        public struct Face
+        {
+            public float Closure, Happy, Angry;
+        }
+
         /// <summary>What shapes a pose beyond the action and its time.</summary>
         public struct Context
         {
@@ -35,8 +41,8 @@ namespace Golden.Presentation.Boss
             public float Roll;
         }
 
-        /// <summary>Writes the pose of <paramref name="action"/> at <paramref name="t"/> seconds into it (and <paramref name="clock"/> seconds overall) into <paramref name="f"/>; returns the lids' closure, 0 open to 1 shut.</summary>
-        public static float Evaluate(GoldieAction action, float t, float clock, Context ctx, GoldieRig.Frame f)
+        /// <summary>Writes the pose of <paramref name="action"/> at <paramref name="t"/> seconds into it (and <paramref name="clock"/> seconds overall) into <paramref name="f"/>; returns her face.</summary>
+        public static Face Evaluate(GoldieAction action, float t, float clock, Context ctx, GoldieRig.Frame f)
         {
             f.Clear();
             var lids = 0.12f;
@@ -119,6 +125,62 @@ namespace Golden.Presentation.Boss
                     break;
             }
 
+            return Finish(f, ctx, lids, brows, angry, look, action is GoldieAction.PANT or GoldieAction.BELLY_UP ? 0.8f : 0f);
+        }
+
+        /// <summary>Writes Goldie's pose at a story spot (docs/specs/20-goldie-store.md section 2) in <paramref name="mood"/>; returns her face.</summary>
+        public static Face EvaluateSpot(Golden.Core.Goldie.GoldieSpotPose pose, Golden.Core.Goldie.GoldieMood mood, float t, float clock, Context ctx, GoldieRig.Frame f)
+        {
+            f.Clear();
+            var playful = mood == Golden.Core.Goldie.GoldieMood.PLAYFUL;
+            var impatient = mood == Golden.Core.Goldie.GoldieMood.IMPATIENT;
+            var brows = impatient ? 0f : 0.6f;
+            var angry = impatient ? 0.7f : 0f;
+            var happy = playful ? 0.7f : 0.2f;
+            var lids = 0.08f;
+            var look = 0.9f;
+            switch (pose)
+            {
+                case Golden.Core.Goldie.GoldieSpotPose.PRESS_GLASS:
+                    PressGlass(f, clock, impatient);
+                    happy = playful ? 0.9f : happy;
+                    look = 0.55f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.HANG_PEEK:
+                    HangPeek(f, clock);
+                    brows = impatient ? 0f : 1f;
+                    look = 1f;
+                    break;
+                default:
+                    if (playful)
+                    {
+                        Sit(f);
+                        f.Rotate(GoldieRig.Jaw, 22f + (Mathf.Sin(clock * 18f) * 3f));
+                        f.Breath = Mathf.Sin(clock * Mathf.PI * 6f) * 0.03f;
+                        Wag(f, clock, 1.6f, 30f, -5f);
+                    }
+                    else
+                    {
+                        f.Rotate(GoldieRig.Head, 0f, 0f, Mathf.Sin(clock * 1.3f) * (impatient ? 4f : 16f));
+                        Perk(f, impatient ? 0.3f : 1f);
+                        Wag(f, clock, impatient ? 0.8f : 1.8f, impatient ? 10f : 40f, impatient ? -5f : -35f);
+                        if (impatient)
+                        {
+                            // A huff and a paw stamp every few seconds.
+                            var huff = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(clock * 1.7f)), 24f);
+                            f.Rotate(GoldieRig.Jaw, 6f + (20f * huff));
+                            f.Rotate(GoldieRig.LegFR, -30f * huff);
+                        }
+                    }
+
+                    break;
+            }
+
+            return Finish(f, ctx, lids, brows, angry, look, happy);
+        }
+
+        private static Face Finish(GoldieRig.Frame f, Context ctx, float lids, float brows, float angry, float look, float happy)
+        {
             // The eyes follow the player, the head part of the way.
             var yaw = Mathf.Clamp(ctx.LookYaw, -60f, 60f);
             var pitch = Mathf.Clamp(ctx.LookPitch, -30f, 30f);
@@ -133,11 +195,45 @@ namespace Golden.Presentation.Boss
             f.Offsets[GoldieRig.BrowR] = f.Offsets[GoldieRig.BrowL];
             f.Rotate(GoldieRig.BrowL, 0f, 0f, (brows * 8f) - (angry * 26f));
             f.Rotate(GoldieRig.BrowR, 0f, 0f, (-brows * 8f) + (angry * 26f));
-            return Mathf.Clamp01(lids + (angry * 0.18f));
+            return new Face { Closure = Mathf.Clamp01(lids), Happy = happy, Angry = angry };
         }
 
-        /// <summary>The lid's pitch for a closure: open, it sits up under the brow; shut, it covers the eye.</summary>
-        public static float LidDegrees(float closure) => Mathf.Lerp(-74f, 36f, closure);
+        /// <summary>Up on her hind legs inside the glass, front paws on it, her face squashed against it and rubbing side to side, tongue out, tail going; impatient, she paws at it.</summary>
+        private static void PressGlass(GoldieRig.Frame f, float clock, bool impatient)
+        {
+            f.Offsets[GoldieRig.Body] = new Vector3(0f, 0.12f, 0.07f);
+            f.Rotate(GoldieRig.Body, -38f);
+            Leg(f, GoldieRig.LegBL, GoldieRig.PawBL, 30f, 35f, -5f);
+            Leg(f, GoldieRig.LegBR, GoldieRig.PawBR, 30f, 35f, 5f);
+            var paw = impatient ? Mathf.Max(0f, Wave(clock, 2.4f)) * 25f : 0f;
+            Leg(f, GoldieRig.LegFL, GoldieRig.PawFL, -78f - paw, 55f);
+            Leg(f, GoldieRig.LegFR, GoldieRig.PawFR, -78f + (paw * 0.5f), 55f);
+            // The squash: her head pushed forward and tilted, rubbing slowly along the glass.
+            var rub = Mathf.Sin(clock * 1.9f);
+            f.Rotate(GoldieRig.Head, 30f, rub * 10f, 22f + (rub * 12f));
+            f.Offsets[GoldieRig.Head] = new Vector3(0f, 0f, 0.02f);
+            f.Rotate(GoldieRig.Jaw, 14f + (Mathf.Max(0f, Wave(clock, 0.9f)) * 10f));
+            f.Rotate(GoldieRig.EarL, 30f, 0f, -35f);
+            f.Rotate(GoldieRig.EarR, -20f, 0f, 45f);
+            Wag(f, clock, impatient ? 1.2f : 3.2f, impatient ? 18f : 50f, -30f);
+            f.Breath = Wave(clock, 2.5f) * 0.03f;
+        }
+
+        /// <summary>Hanging upside down (the view turns her over) with her head peering in: paws tucked, ears dangling toward the ground, a slow curious sway.</summary>
+        private static void HangPeek(GoldieRig.Frame f, float clock)
+        {
+            Leg(f, GoldieRig.LegFL, GoldieRig.PawFL, -60f, 80f);
+            Leg(f, GoldieRig.LegFR, GoldieRig.PawFR, -60f, 80f);
+            Leg(f, GoldieRig.LegBL, GoldieRig.PawBL, 40f, 60f);
+            Leg(f, GoldieRig.LegBR, GoldieRig.PawBR, 40f, 60f);
+            var sway = Mathf.Sin(clock * 0.9f);
+            f.Rotate(GoldieRig.Head, -28f, 0f, sway * 18f);
+            // Upside down, her ears flop the other way, toward the floor.
+            f.Rotate(GoldieRig.EarL, 0f, 0f, 160f + (sway * 10f));
+            f.Rotate(GoldieRig.EarR, 0f, 0f, -160f + (sway * 10f));
+            f.Rotate(GoldieRig.Jaw, 12f);
+            f.Rotate(GoldieRig.Tail, -30f, Wave(clock, 1.4f) * 30f, 0f);
+        }
 
         private static float Ease(float t) => t * t * (3f - (2f * t));
 

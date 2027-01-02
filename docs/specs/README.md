@@ -44,7 +44,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | 1d. Furniture, light and controls | `PLR-4`, `PLR-3`, `FURN-1`, `FURN-2`, `FURN-3`, `LIGHT-1`, `LIGHT-2` |
 | 1e. Tools and save | `HUD-2`, `SAVE-1`, `SAVE-2`, `SAVE-3`, `SAVE-4`, `HUD-3` |
 | 1f. Acceptance | `PG-1`, `PG-2`, `PG-3`, `PG-4` |
-| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7`, `HFX-1`, `HFX-2`, `GART-1` |
+| Art track | `ART-1`, `ART-2`, `ART-3`, `ART-4`, `ART-5`, `HART-1`, `HART-2`, `HART-3`, `HART-4`, `HART-5`, `HART-6` to `HART-16`, `TART-1` to `TART-7`, `HFX-1`, `HFX-2`, `GART-1`, `GSTORY-1` |
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14` |
 | Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5`, `TOOL-6` |
 | Boss track | `BOSS-1`, `BOSS-2`, `BOSS-3`, `BOSS-4`, `BOSS-5`, `BOSS-6` |
@@ -57,7 +57,7 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `20-dog-state-model.md` | 2 | The dog's stages and appearances as pure simulation; the owner designs the behavior before it is written |
+| `20-goldie-store.md` | 2 | Where Goldie is seen (one spot per room, by the room the player stands in) and how she reacts (by house cleanliness), as pure simulation; the stub lists her nine spots and the open decisions the owner answers before it is written |
 | `21-menus-and-settings.md` | 2 | Main menu and settings; the owner redesigns the menus before it is written, and the tools may be found through the house rather than only sold |
 | `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
 | `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions, on the `art-source/` pipeline |

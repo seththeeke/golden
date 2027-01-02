@@ -28,8 +28,21 @@ namespace Golden.Editor
                 return;
             }
 
+            var dog = Dress(view.transform)!;
+            ConfigureSleepBedAndFx(view, dog, hair);
+        }
+
+        /// <summary>The Blender Goldie under <paramref name="parent"/>, her materials set and her coat grown with shell fur, or null when the model has not been built.</summary>
+        internal static GameObject? Dress(Transform parent)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (asset == null)
+            {
+                return null;
+            }
+
             ConfigureMaterials();
-            var dog = (GameObject)PrefabUtility.InstantiatePrefab(asset, view.transform);
+            var dog = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
             dog.name = "GoldieModel";
             var fur = FurStack.Layers(MaterialsFolder, "GoldieFur", FurLayers, m =>
             {
@@ -55,6 +68,11 @@ namespace Golden.Editor
                 }
             }
 
+            return dog;
+        }
+
+        private static void ConfigureSleepBedAndFx(GoldieView view, GameObject dog, HairVisualConfig? hair)
+        {
             // Her bed for the last shot: the arena's dog bed at her size.
             var bedAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/DogBed/DogBed.fbx");
             var bed = bedAsset == null ? null : (GameObject)PrefabUtility.InstantiatePrefab(bedAsset, view.transform);

@@ -66,8 +66,7 @@ namespace Golden.Presentation.Boss
         private float _actionSeconds;
         private float _blend = 1f;
         private float _hurl;
-        private float _nextBlink = 2f;
-        private float _blink;
+        private GoldieFace? _face;
         private float _lastEvent;
         private float _lastScale = 1f;
 
@@ -95,6 +94,9 @@ namespace Golden.Presentation.Boss
 
         /// <summary>True when the Blender Goldie and her full rig draw in place of the dog of boxes.</summary>
         public bool Rigged => _rig != null && _rig.Complete;
+
+        /// <summary>Her eyelids, for tests.</summary>
+        internal GoldieFace? Face => _face;
 
         /// <summary>The rig, for tests.</summary>
         internal GoldieRig? Rig => _rig;
@@ -228,24 +230,12 @@ namespace Golden.Presentation.Boss
                 context.LookPitch = Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
             }
 
-            var lids = GoldieMotion.Evaluate(action, _actionSeconds, _seconds, context, _target);
+            var face = GoldieMotion.Evaluate(action, _actionSeconds, _seconds, context, _target);
             _blend = Mathf.Min(1f, _blend + (Time.deltaTime / BlendSeconds));
             _pose.CopyFrom(_from);
             _pose.BlendToward(_target, _blend * _blend * (3f - (2f * _blend)));
-
-            // Blinks: now and then, quick.
-            _nextBlink -= Time.deltaTime;
-            if (_nextBlink <= 0f)
-            {
-                _blink = 0.14f;
-                _nextBlink = UnityEngine.Random.Range(1.8f, 4.5f);
-            }
-
-            _blink = Mathf.Max(0f, _blink - Time.deltaTime);
-            var blink = _blink > 0f ? Mathf.Sin(_blink / 0.14f * Mathf.PI) : 0f;
-            var lid = GoldieMotion.LidDegrees(Mathf.Max(lids, blink));
-            _pose.Rotate(GoldieRig.LidL, lid);
-            _pose.Rotate(GoldieRig.LidR, lid);
+            _face ??= new GoldieFace(_rig!);
+            _face.Apply(face, Time.deltaTime);
             _rig!.Apply(_pose);
             Effects(action, scale);
             _lastScale = scale;
