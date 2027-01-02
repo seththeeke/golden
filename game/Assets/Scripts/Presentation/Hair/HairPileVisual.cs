@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Golden.Presentation.Hair
 {
     /// <summary>One hair pile (docs/specs/04-hair-world.md rule 3.8, docs/specs/28-hair-at-scale.md section 3): it holds no renderers; the scene's <see cref="HairField"/> draws it. It eases its displayed fraction toward the zone's, picks its model by the hair it shows, sizes its footprint, and keeps up to four bites where hair was taken.</summary>
-    public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
+    public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer, Golden.Core.Hair.IHairHeapTop
     {
         private const string LogCategory = "Hair";
         private const double FullTurnDegrees = 360.0;

@@ -173,6 +173,12 @@ namespace Golden.Core.Collection
                     _bossHair.PilesIntersecting(request.AreaCenter, EffectiveRadiusMeters, _bossCandidates);
                     _candidates.AddRange(_bossCandidates);
                 }
+
+                // The zone under the crosshair within range is in the area however tall its heap stands (docs/specs/05-collection-and-equipment.md rule 3.3.4.2).
+                if (request.TargetZone is { } aimed && request.HitDistanceMeters <= EffectiveRangeMeters && !_candidates.Contains(aimed))
+                {
+                    _candidates.Add(aimed);
+                }
             }
 
             var available = 0.0;

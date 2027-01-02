@@ -110,6 +110,9 @@ namespace Golden.Runtime.Hair
                         consumer.Bind(session);
                     }
                 }
+
+                // Bound, the heap knows its height: its target reaches the hair the player sees.
+                zone.FitTargetToHeap();
             }
         }
 

@@ -289,6 +289,34 @@ namespace Golden.Runtime.Tests.House
             Assert.Greater(moved, clumps.Length / 2, "the clumps drift");
         }
 
+        [UnityTest]
+        public IEnumerator EveryHeapsTargetReachesItsDrawnPeakSoAimingHighOnAHeapHitsIt()
+        {
+            yield return _player.Load(Scene);
+            var checkedHeaps = 0;
+            foreach (var pile in Object.FindObjectsByType<HairPileVisual>(FindObjectsInactive.Exclude))
+            {
+                var zone = pile.GetComponent<HairZoneAuthoring>();
+                if (zone == null || zone.Shape != HairZoneShape.PILE)
+                {
+                    continue;
+                }
+
+                var top = pile.TopMeters;
+                Assert.GreaterOrEqual(zone.TargetCollider.bounds.max.y, top - 0.01f, $"{pile.name}'s target stops below its peak");
+
+                // From 0.5 m outside the heap, aim at a point three quarters of the way up its axis.
+                var at = pile.transform.position;
+                var aim = at + (Vector3.up * (0.75f * (top - at.y)));
+                var eye = at + (Vector3.right * (zone.Radius + 0.5f)) + (Vector3.up * 1.65f);
+                var ray = new Ray(eye, (aim - eye).normalized);
+                Assert.IsTrue(zone.TargetCollider.Raycast(ray, out _, 50f), $"aiming high on {pile.name} misses its target");
+                checkedHeaps++;
+            }
+
+            Assert.Greater(checkedHeaps, 100, "heaps checked");
+        }
+
         private List<HairZoneDefinition> Piles()
         {
             var piles = new List<HairZoneDefinition>();

@@ -61,7 +61,7 @@ For the equipped tool, through `StatSheet.Effective`:
 3. A `USE` while the cooldown remaining is above 0: `COOLING_DOWN`.
 4. Candidate zones:
    1. `TARGETED`: no `TargetZone` gives `NO_TARGET`; `HitDistanceMeters` above `EffectiveRangeMeters` gives `OUT_OF_RANGE`; otherwise the target zone alone.
-   2. `AREA`: `ZonesIntersecting(AreaCenter, EffectiveRadiusMeters)`.
+   2. `AREA`: `ZonesIntersecting(AreaCenter, EffectiveRadiusMeters)`, and the `TargetZone` when it is set and `HitDistanceMeters` is at most `EffectiveRangeMeters`, once, however far the heap's center lies from the sphere (revised 2027-01-01, so a tall heap aimed at high up is collected).
 5. Available hair is the sum of remaining hair in the candidates. 0 gives `NO_TARGET`.
 6. Container space 0 gives `CONTAINER_FULL`.
 7. Requested hair is `EffectiveAmountPerUse` for `USE` and `EffectiveRatePerSecond x DeltaSeconds` for `HOLD_FRAME`. Actual hair is `min(requested, available, space)`.
@@ -83,7 +83,7 @@ For the equipped tool, through `StatSheet.Effective`:
 2. Targeted request data: when the hit collider maps to a zone through `TryGetZone`, `TargetZone` is that zone and `HitDistanceMeters` the hit distance; otherwise `TargetZone` is null.
 3. Area request data: `AreaCenter` is the hit point when there is a hit within `EffectiveRangeMeters`, and otherwise the camera position plus forward times `EffectiveRangeMeters`.
 4. `CLICK` tool: `UsePrimary` pressed this frame sends one `USE`. `HOLD` tool: `UsePrimary` held sends one `HOLD_FRAME` with `Time.deltaTime`; release, pause, a UI owner or an equip change calls `EndHold()`.
-5. The crosshair is set every frame: filled when a `TARGETED` tool has a target zone within range with remaining hair above 0, or when an `AREA` tool's sphere intersects a zone with hair; hollow otherwise. The cooldown fraction is `CooldownFraction`.
+5. The crosshair is set every frame: filled when a `TARGETED` tool has a target zone within range with remaining hair above 0, or when an `AREA` tool's sphere intersects a zone with hair or its target zone within range has hair; hollow otherwise. The cooldown fraction is `CooldownFraction`.
 6. A `CONTAINER_FULL` result from a `USE`, or from the first `HOLD_FRAME` of a press, calls `ShowMessage(GameText.ContainerFull)`, at most once per 3 s. `COL-3` adds `public const string ContainerFull = "Container full. Empty it at the bin.";` to `GameText`.
 7. `EquipmentSwitcher` calls `EquipSlot(n)` when `EquipSlotN` is pressed this frame, `EquipNext()` on `EquipNext` and `EquipPrevious()` on `EquipPrevious`, only when not paused and with no UI owner.
 
