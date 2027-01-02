@@ -31,6 +31,7 @@ Status: Index, 2026-12-30. Phases 0 and 1 are specified in Draft; later phases a
 | `28-hair-at-scale.md` | `HFX` | Art track | One instanced hair field per scene: heaps of shell fur, simulated strands near the player, hair drawn by room; bites, suction lean, plucked strands and fur chunks where hair is taken | Approved |
 | `29-pantry-menu.md` | `SHOP` | Tool track | The pantry as an upgrade grid: one column per upgrade path, a cell per purchase with its image, and a detail panel with a large rendering or icon, description, effect, price and Buy | Approved |
 | `30-room-hair.md` | `RHAIR` | House track | Every room's starting hair, laid out room by room from the Great Room's blueprint with each room approved in turn, and developer commands that set the player down in any room | Approved |
+| `31-hair-finds.md` | `FIND` | Reward track | Coins and coin bundles hidden in the hair: a roll every 50 hair, a guaranteed first coin after 30 hair, finds that pop out onto the floor and fly to the player, and the Blender coin and sack | Approved |
 
 ## 2. Execution Order
 
@@ -49,6 +50,7 @@ Each leg is one commit (`docs/standards/specs-and-legs.md`). Simulation legs com
 | House track | `HOUSE-1` to `HOUSE-19`, with `HAIR-4` before `HOUSE-14`; `HOUSE-20` after `HFX-2`; `RHAIR-1` onward after `HOUSE-20` |
 | Tool track | `TOOL-1`, `TOOL-2`, `TOOL-3`, `TOOL-4`, `TOOL-5`, `TOOL-6`, `SHOP-1`, `SHOP-2`, `SHOP-3`; `SHOP-4` on the art track |
 | Boss track | `BOSS-1`, `BOSS-2`, `BOSS-3`, `BOSS-4`, `BOSS-5`, `BOSS-6` |
+| Reward track | `FIND-1`, `FIND-2`, `FIND-3`, after `BOSS-1` and `TOOL-5` |
 
 Phase 1a builds the collect and deposit loop: its simulation legs first, unit tested with no scene, then the piles, HUD, hands and tweezers, and the garbage bin; after `ECO-2` the loop is playable with tweezers and the 100-hair bag. Phase 1b adds the lint roller, the second container, the pluggable market and pantry, and sound; after `UPG-3` the upgrade loop is playable; `COL-7` and `UPG-4` add Mjolnir and the development market. Phase 1c adds doors and the north room. Phase 1d adds arrow-key look, the pause menu, furniture with hair on it, and the sun, windows and indoor lights. Phase 1e adds the developer panel, the vacuums and saves; after `SAVE-4` progress persists. Every leg's Requires line names the legs it builds on; this order satisfies all of them. The art track runs beside the phases: each `ART` leg needs only the legs on its Requires line. The house track also runs beside the phases, by the owner's decision of 2026-12-30: the house is built room by room as geometry now, and its hair, stations, doors and unlocks join it as their specs land. The tool track, by the owner's decision of 2026-12-31 (`docs/upgrade-spec.md`), builds the full utensil and bag line ahead of Phase 2, replacing `COL-5`'s two vacuums with the five held utensils of `16-equipment-tiers.md`; `COL-5` is superseded and not built. `TOOL-6` adds the wheelie bin and the pocket dimension, ending the bag line at five.
 

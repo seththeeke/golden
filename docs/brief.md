@@ -166,6 +166,13 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 3. The only timer is the campaign's active playtime, which stops when Goldie concedes. There are no session or speed-run timers. A leaderboard of campaign times comes with the platform services.
 4. The dog's state model and the menus and settings are redesigned by the owner before their specs are written.
 
+### Finds
+
+1. Level hair that a tool collects holds finds: every 50 hair rolls a 4% chance of a coin worth 1 coin and a 1% chance of a coin bundle worth 10.
+2. A find pops out of the heap onto the floor and stays there, kept in the save, until the player walks within 1.5 m; it then flies to the player with a chime and a rising golden amount, and its coins go straight to the balance.
+3. Every new game finds its first coin after its first 30 hair, with no message.
+4. The coin and the bundle are Blender models.
+
 ### Playground
 
 1. The playground exists only in the Editor and development builds. Release builds never include it.
