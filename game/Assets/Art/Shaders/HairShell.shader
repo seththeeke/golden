@@ -87,6 +87,8 @@ Shader "Golden/HairShell"
             }
 
             float height = _ShellHeight * (0.55 + 0.45 * occlusion) * (1.0 - eaten) * thickness;
+            // Wet fur (docs/specs/30-room-hair.md rule 3.12.1) lies flatter: a pile's data.y is its wetness, 0 on a drape.
+            height *= 1.0 - 0.35 * saturate(data.y);
             // Fur lies down: each strand rises off the surface, then is combed along it by gravity and sags at the tip.
             float3 down = float3(0, -1, 0);
             float3 comb = down - normalOS * dot(down, normalOS);
@@ -192,6 +194,9 @@ Shader "Golden/HairShell"
                 float3 patch = input.rootOS * 3.1;
                 half tone = 0.5h + 0.5h * sin(patch.x * 2.3 + sin(patch.z * 1.7) * 2.0) * sin(patch.z * 2.9 + patch.y * 1.3);
                 albedo *= lerp(0.78h, 1.14h, tone);
+                // Wet fur is darker (docs/specs/30-room-hair.md rule 3.12.1).
+                half wet = (half)saturate(HairInstanceData().y);
+                albedo *= 1.0h - 0.55h * wet;
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
@@ -200,12 +205,17 @@ Shader "Golden/HairShell"
                 half ramp = smoothstep(0.32h, 0.68h, wrapped) * light.shadowAttenuation;
                 half3 diffuse = albedo * lerp(_ShadeColor.rgb * 0.4h, 1.0h, ramp) * light.color;
                 half back = pow(saturate(dot(viewWS, -light.direction)), 4.0h) * layer * layer;
-                half3 transmitted = albedo * _TranslucencyColor.rgb * back * 1.4h * light.color;
+                // Wet fur lets little light through.
+                half3 transmitted = albedo * _TranslucencyColor.rgb * back * 1.4h * light.color * (1.0h - 0.8h * wet);
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screenUV);
                 half3 ambient = SampleSH(normalWS) * albedo * ao.indirectAmbientOcclusion;
                 half rim = pow(1.0h - saturate(dot(normalWS, viewWS)), 3.0h) * 0.35h * layer;
                 half3 color = (ambient + diffuse + transmitted) * occlusion + albedo * rim * SampleSH(normalWS);
+                // Wet fur glints: a tight highlight on the outer shells, as strong as the heap is wet.
+                half3 halfway = normalize(light.direction + viewWS);
+                half glint = pow(saturate(dot(normalWS, halfway)), 32.0h) * wet * 0.9h * layer;
+                color += glint * light.color * light.shadowAttenuation;
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);
             }

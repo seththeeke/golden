@@ -8,7 +8,7 @@ namespace Golden.Presentation.House
     /// a damped height-field wave simulation stepped on the CPU at a fixed rate, kept moving by random drips and a slow wind ripple.
     /// </summary>
     /// <remarks>
-    /// Visual only: it holds no collider, reads nothing from the simulation and nothing reads it. The surface lies in the object's
+    /// Visual only: it holds no collider, reads nothing from the simulation, and only the floating hair on it reads it. The surface lies in the object's
     /// local xz plane, centered on its origin. Every buffer is allocated once when the mesh is built, so a frame allocates nothing.
     /// </remarks>
     [RequireComponent(typeof(MeshFilter))]
@@ -61,6 +61,9 @@ namespace Golden.Presentation.House
 
         /// <summary>The surface mesh, or null before the component wakes.</summary>
         internal Mesh? Surface => _mesh;
+
+        /// <summary>The water rectangle's length (local x) and width (local z), in meters.</summary>
+        internal Vector2 Size => size;
 
         /// <summary>The grid points along local x.</summary>
         internal int Columns => _columns;

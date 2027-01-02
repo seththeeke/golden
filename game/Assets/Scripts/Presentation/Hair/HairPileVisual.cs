@@ -21,6 +21,8 @@ namespace Golden.Presentation.Hair
 
         [SerializeField] private string zoneId = "";
         [SerializeField] private HairVisualConfig? config;
+        [Tooltip("How wet the heap is, 0 dry to 1 soaked (docs/specs/30-room-hair.md rule 3.12.1): darker, glossier, flatter fur.")]
+        [SerializeField, Range(0f, 1f)] private float wetness;
 
         private readonly Vector4[] _bites = new Vector4[HairField.MaxBites];
         private readonly float[] _depths = new float[HairField.MaxBites];
@@ -233,6 +235,12 @@ namespace Golden.Presentation.Hair
         internal Matrix4x4 ModelMatrix(Matrix4x4 part) =>
             transform.localToWorldMatrix * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, _yaw, 0f), Vector3.one * FootprintRadius) * part;
 
+        /// <summary>How wet the heap is, 0 to 1.</summary>
+        internal float Wetness => wetness;
+
+        /// <summary>Sets how wet the heap is, clamped to 0 to 1; for builders.</summary>
+        internal void SetWetness(float value) => wetness = Mathf.Clamp01(value);
+
         /// <summary>The pile's instance for the field: <paramref name="matrix"/>, its shell layer and count, and its bites in the part's space.</summary>
         internal HairField.Instance Instance(Matrix4x4 matrix, Matrix4x4 inverse, float layer, int shells)
         {
@@ -240,7 +248,7 @@ namespace Golden.Presentation.Hair
             {
                 ObjectToWorld = matrix,
                 WorldToObject = inverse,
-                Data = new Vector4(layer, StableHash.Fnv1a32(zoneId) % 997, shells, 0f),
+                Data = new Vector4(layer, wetness, shells, 0f),
                 Bite0 = _bites[0],
                 Bite1 = _bites[1],
                 Bite2 = _bites[2],

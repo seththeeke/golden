@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/30-room-hair.md legs RHAIR-1 and RHAIR-2: the kitchen's hair (rule 3.2), the room landings with their developer commands (rule 3.3), and every other room's hair (rules 3.4 to 3.11).</summary>
+    /// <summary>docs/specs/30-room-hair.md legs RHAIR-1 to RHAIR-3: the kitchen's hair (rule 3.2), the room landings with their developer commands (rule 3.3), every other room's hair (rules 3.4 to 3.11), and the pool's wet and floating hair (rule 3.12).</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HouseRoomHairTests : InputTestFixture
     {
@@ -225,6 +225,68 @@ namespace Golden.Runtime.Tests.House
                     Assert.IsFalse(piles.Exists(p => Vector2.Distance(new Vector2(x, z), new Vector2(p.Center.X, p.Center.Z)) < p.RadiusMeters + HairZoneRegistry.PlayerRadius), $"the weight room's way between its doors meets hair at ({x:F2}, {z:F2})");
                 }
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ThePoolsHeapsBesideTheWaterAreWetAndEveryOtherHeapIsDry()
+        {
+            yield return _player.Load(Scene);
+            var wet = 0;
+            var dry = 0;
+            foreach (var pile in Object.FindObjectsByType<HairPileVisual>(FindObjectsInactive.Exclude))
+            {
+                var zone = pile.GetComponent<HairZoneAuthoring>();
+                var id = pile.gameObject.name;
+                if (!id.StartsWith("house-pl-", System.StringComparison.Ordinal))
+                {
+                    Assert.AreEqual(0f, pile.Wetness, $"{id} is wet away from the pool");
+                    continue;
+                }
+
+                var at = pile.transform.position;
+                var expected = (float)HairWetness.Of(at.x, at.z, zone.Radius, -31.0, -23.0, 19.5, 24.0, 1.5);
+                Assert.AreEqual(expected, pile.Wetness, 1e-4f, id);
+                wet += pile.Wetness >= 0.5f ? 1 : 0;
+                dry += pile.Wetness == 0f ? 1 : 0;
+            }
+
+            Assert.GreaterOrEqual(wet, 5, "wet heaps by the water");
+            Assert.GreaterOrEqual(dry, 5, "dry heaps away from the water");
+        }
+
+        [UnityTest]
+        public IEnumerator HairFloatsOnThePoolsWaterAndDriftsSlowly()
+        {
+            yield return _player.Load(Scene);
+            var floating = Object.FindAnyObjectByType<Golden.Presentation.House.PoolFloatingHair>();
+            Assert.IsNotNull(floating, "no floating hair");
+            var water = floating!.GetComponent<Golden.Presentation.House.PoolWater>();
+            var clumps = floating.Clumps;
+            Assert.AreEqual(14, clumps.Length, "clumps");
+            var before = new Vector3[clumps.Length];
+            for (var i = 0; i < clumps.Length; i++)
+            {
+                before[i] = clumps[i].position;
+            }
+
+            var start = Time.time;
+            yield return PlayerTestSupport.Hold(2f, _ => { });
+            var seconds = Time.time - start;
+            var moved = 0;
+            var margin = Golden.Presentation.House.PoolFloatingHair.EdgeMargin - 0.01f;
+            for (var i = 0; i < clumps.Length; i++)
+            {
+                var at = clumps[i].position;
+                Assert.That(at.x, Is.InRange(-31.0f + margin, -23.0f - margin), $"clump {i} x");
+                Assert.That(at.z, Is.InRange(19.5f + margin, 24.0f - margin), $"clump {i} z");
+                var surface = water.transform.position.y + water.SampleHeight(at) + Golden.Presentation.House.PoolFloatingHair.RideHeight;
+                Assert.AreEqual(surface, at.y, 0.02f, $"clump {i} rides the surface");
+                var drift = Vector2.Distance(new Vector2(at.x, at.z), new Vector2(before[i].x, before[i].z));
+                Assert.LessOrEqual(drift, (Golden.Presentation.House.PoolFloatingHair.MaxDriftSpeed * seconds) + 0.01f, $"clump {i} drifts too fast");
+                moved += drift > 0.01f ? 1 : 0;
+            }
+
+            Assert.Greater(moved, clumps.Length / 2, "the clumps drift");
         }
 
         private List<HairZoneDefinition> Piles()

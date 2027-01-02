@@ -150,6 +150,11 @@ Every room's starting hair, laid out with the Great Room's layout (docs/specs/23
 
 5. Cover, the share of each interior under heaps: the garage 70% to 95%, with the car's footprint (x -37.8 to -35.8, z -7.9 to -3.4) at least 90% and the way to the garden door held; the garden 0.5% to 5%; the pool 50% to 75%, with its water (x -31.0 to -23.0, z 19.5 to 24.0) at most 2%; the game room at least 80%, with the door to the weight room held; the weight room 25% to 55%, with its way between doors clear of hair by the player's radius; each bedroom 65% to 95%; the kids' bath 5% to 30%.
 
+### 3.12 Wet and Floating Hair
+
+1. Every pool heap is as wet as `HairWetness.Of` gives for its center and radius beside the water (x -31.0 to -23.0, z 19.5 to 24.0) with a reach of 1.5 m: 1 where the heap reaches the water, falling to 0 as its edge lies 1.5 m away. Every other heap is dry. Wet fur is darker (its color times 1 less 0.55 times the wetness), lies flatter (its shell height times 1 less 0.35 times the wetness), lets little light through (its translucency times 1 less 0.8 times the wetness) and glints with a tight highlight as strong as it is wet. Wetness changes only the look; collecting, blockers and hair counts are as for a dry heap.
+2. Fourteen clumps of 40 loose strands each, 0.08 to 0.22 m long, float on the water. Each rides the surface 4 mm above the wave height at its point, drifts no faster than 0.15 m/s on a slow looping path, turns 3 degrees a second, and keeps its center 0.3 m inside the water's edge. The clumps are no hair zone: no tool collects them and they count toward no total. They share `FloatingHair.mat`, URP Lit in the hair's root color (hex 6B4420) at smoothness 0.75, drawn on both faces, and hide while presentation is hidden.
+
 ## 4. Types
 
 ### 4.1 RHAIR-1, Golden.Runtime
@@ -174,11 +179,32 @@ public sealed class GoToRoomCommand : IDevCommand
 }
 ```
 
-### 4.3 RHAIR-1 and RHAIR-2, Golden.Editor
+### 4.3 RHAIR-3, Golden.Core and Golden.Presentation
+
+```csharp
+public static class HairWetness
+{
+    public static double Of(double x, double z, double radius, double minX, double maxX, double minZ, double maxZ, double reach);
+}
+
+public sealed class PoolFloatingHair : MonoBehaviour
+{
+    public const float EdgeMargin = 0.3f;
+    public const float RideHeight = 0.004f;
+    public const float MaxDriftSpeed = 0.15f;
+    internal void Configure(int clumpCount, int strands, int randomSeed, Material? strandMaterial);
+    internal Transform[] Clumps { get; }
+}
+```
+
+`HairPileVisual` carries its wetness and sends it to the shell shader in its instance's second data value, which no other shader reads. `PoolWater` exposes its rectangle's `Size`.
+
+### 4.4 RHAIR-1 to RHAIR-3, Golden.Editor
 
 1. `HouseHair.KitchenPlan`, the plan of rule 3.2.1, and the room list `HouseHair` builds from: room, plan, furniture root, drape prefix and drapes.
 2. `HouseLandings.Build(Scene scene)`, run after `HouseHair.Build`, and its table of rule 3.3.2.
 3. `HouseRoomPlans`: the plans of rules 3.4 to 3.11 and their room list, which `HouseHair` builds after its own.
+4. `HouseHair` sets each pool heap's wetness (rule 3.12.1); `HousePool` puts `PoolFloatingHair` on the water with `FloatingHair.mat` (rule 3.12.2).
 
 ## 5. Configuration
 
@@ -187,6 +213,7 @@ The plans live in `HouseHair` beside the Great Room's, as docs/specs/23-house-gr
 ## 6. Unity Components
 
 1. `RoomLanding` reads its transform and writes the player's position and aim through `PlayerMotor.Teleport` and `PlayerLook.SetAim`.
+2. `PoolFloatingHair` reads `PoolWater`'s surface height and writes only its clumps' transforms.
 
 ## 7. Playground
 
@@ -196,7 +223,9 @@ The playground has no landings; its `Rooms` buttons log that the scene has no la
 
 | Tier | Test | Checks |
 |---|---|---|
-| Functional (PlayMode) | `HouseRoomHairTests` | Rules 3.4 to 3.11: every room's zones and cover, the buried car, the bare water, the held doors and the weight room's clear way; rule 3.2: the kitchen's zones, the held lanes, the cover, the clear cellar and way in; rule 3.3: one landing per command, each in its room and clear of every heap, and `Go to Kitchen` sets the player down facing west with the kitchen's hair drawn |
+| Functional (PlayMode) | `HouseSkinTests` | The floating clumps draw themselves, as the water does, with no skin |
+| Unit (EditMode) | `HairWetnessTests` | Rule 3.12.1: a heap reaching the water is soaked, wetness falls with its edge's distance, a heap past the reach is dry, a reach that is not positive is refused |
+| Functional (PlayMode) | `HouseRoomHairTests` | Rule 3.12: each pool heap's wetness, every other heap dry, fourteen clumps on the water riding its surface and drifting no faster than the limit; rules 3.4 to 3.11: every room's zones and cover, the buried car, the bare water, the held doors and the weight room's clear way; rule 3.2: the kitchen's zones, the held lanes, the cover, the clear cellar and way in; rule 3.3: one landing per command, each in its room and clear of every heap, and `Go to Kitchen` sets the player down facing west with the kitchen's hair drawn |
 | Functional (PlayMode) | `HouseHairTests` | The Great Room's own zones, with other rooms' zones beside them |
 | Functional (PlayMode) | `DevPanelTests` | The panel's sections end with `Rooms` |
 
@@ -230,3 +259,4 @@ The playground has no landings; its `Rooms` buttons log that the scene has no la
 
 1. 2027-01-01, RHAIR-1: the kitchen and the landings, built for the owner's review. The kitchen holds 22 heaps and 6,820 hair in them, 53% of its floor under heaps, with the table's drape beside them. The landings of the east hall, the master bedroom and the west hall stand 0.8 m to 1.1 m past their doors, clear of the Great Room's gate heaps that reach through the wall. Batch verify: EditMode 1,019 of 1,019, coverage lowest 96.43%, PlayMode 507 of 507, build and smoke pass.
 2. 2027-01-01, RHAIR-2: the kitchen row approved by the owner; the other eight rooms laid out for review. The garden's corner patches stand inside its hedge border, on the paths; the slide's drape covers only its 0.7 m platform, so a second gate heap stands at its ladder. Batch verify: EditMode 1,019 of 1,019, coverage lowest 96.43%, PlayMode 509 of 509, build and smoke pass.
+3. 2027-01-01, RHAIR-3: 23 of the pool's heaps are wet, from 0.09 to 1.0; fourteen clumps float on the water. The first wet look, darkening by 0.45 with a faint glint, read too weakly from the deck and was strengthened to rule 3.12.1's values. `HouseSkinTests` lets the floating clumps draw with no skin, as the water does. Batch verify: EditMode 1,023 of 1,023, coverage lowest 96.43%, PlayMode 511 of 511, build and smoke pass.

@@ -21,6 +21,9 @@ namespace Golden.Editor
         /// <summary>The Great Room's pile density at depth 1, hair per square meter of footprint: three times the playground's, by the owner's request of 2027-01-01 (rule 3.21.1).</summary>
         private const double PileHairPerSquareMeter = 72.0;
 
+        /// <summary>How far from the pool's water a heap's edge may lie and still be wet, in meters (docs/specs/30-room-hair.md rule 3.12.1).</summary>
+        private const double WetReach = 1.5;
+
         /// <summary>A drape's hair per square meter of top (rule 3.21.3).</summary>
         private const double DrapeHairPerSquareMeter = 180.0;
 
@@ -137,6 +140,13 @@ namespace Golden.Editor
                     var authoring = zone.AddComponent<HairZoneAuthoring>();
                     authoring.Configure(pile.Id, room, (float)pile.Radius, (float)pile.Hair, HairZoneShape.PILE);
                     PlaygroundBuilder.AddPileVisual(zone);
+                    if (room == HousePool.Room)
+                    {
+                        // docs/specs/30-room-hair.md rule 3.12.1: heaps beside the water are wet.
+                        zone.GetComponent<Golden.Presentation.Hair.HairPileVisual>().SetWetness((float)HairWetness.Of(
+                            pile.X, pile.Z, pile.Radius, HousePool.PoolWest, HousePool.PoolEast, HousePool.PoolSouth, HousePool.PoolNorth, WetReach));
+                    }
+
                     authored.Add(authoring);
                 }
 
