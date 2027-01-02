@@ -19,6 +19,7 @@ namespace Golden.Runtime.Goldie
         [SerializeField] private Transform? player;
         private readonly List<RoomAuthoring> _rooms = new List<RoomAuthoring>();
         private readonly List<GoldieSpotAuthoring> _spots = new List<GoldieSpotAuthoring>();
+        private readonly List<GoldieRoomArea> _areas = new List<GoldieRoomArea>();
         private GameSession? _session;
 
         /// <summary>The room the player stood in last frame, or null.</summary>
@@ -30,6 +31,8 @@ namespace Golden.Runtime.Goldie
             _session = session;
             _rooms.Clear();
             _rooms.AddRange(FindObjectsByType<RoomAuthoring>(FindObjectsInactive.Exclude));
+            _areas.Clear();
+            _areas.AddRange(FindObjectsByType<GoldieRoomArea>(FindObjectsInactive.Exclude));
             _spots.Clear();
             _spots.AddRange(GetComponentsInChildren<GoldieSpotAuthoring>(true));
             var definitions = new List<Golden.Core.Goldie.GoldieSpotDefinition>();
@@ -59,6 +62,14 @@ namespace Golden.Runtime.Goldie
                 }
             }
 
+            foreach (var area in _areas)
+            {
+                if (area.Holds(point))
+                {
+                    return area.RoomId;
+                }
+            }
+
             return null;
         }
 
@@ -78,7 +89,16 @@ namespace Golden.Runtime.Goldie
             {
                 if (spot.Blocker != null)
                 {
-                    spot.Blocker.enabled = spot.SpotId == current;
+                    spot.Blocker.enabled = false;
+                }
+            }
+
+            // A blocker shared by two spots stands while she is at either.
+            foreach (var spot in _spots)
+            {
+                if (spot.Blocker != null && spot.SpotId == current)
+                {
+                    spot.Blocker.enabled = true;
                 }
             }
         }

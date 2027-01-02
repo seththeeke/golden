@@ -10,5 +10,29 @@ namespace Golden.Core.Goldie
     /// <param name="YawDegrees">The way she faces, clockwise from +z.</param>
     /// <param name="Pose">How she holds herself there.</param>
     /// <param name="Start">True for the spot she is at when a session begins.</param>
-    public sealed record GoldieSpotDefinition(string Id, RoomId Room, Vector3 Position, double YawDegrees, GoldieSpotPose Pose, bool Start);
+    /// <param name="AlsoIn">Other rooms whose entering shows her here, such as the entry for the Great Room's spot; none when null.</param>
+    public sealed record GoldieSpotDefinition(string Id, RoomId Room, Vector3 Position, double YawDegrees, GoldieSpotPose Pose, bool Start, System.Collections.Generic.IReadOnlyList<RoomId>? AlsoIn = null)
+    {
+        /// <summary>True when entering <paramref name="room"/> shows her here.</summary>
+        public bool Covers(RoomId room)
+        {
+            if (Room == room)
+            {
+                return true;
+            }
+
+            if (AlsoIn != null)
+            {
+                foreach (var other in AlsoIn)
+                {
+                    if (other == room)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
 }

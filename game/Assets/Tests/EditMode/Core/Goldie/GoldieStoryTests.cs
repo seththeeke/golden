@@ -25,7 +25,7 @@ namespace Golden.Core.Tests.Goldie
 
         private static GoldieSpotDefinition[] Spots => new[]
         {
-            new GoldieSpotDefinition("great", Great, Vector3.Zero, 135, GoldieSpotPose.STAND, true),
+            new GoldieSpotDefinition("great", Great, Vector3.Zero, 135, GoldieSpotPose.STAND, true, new[] { new RoomId("entry") }),
             new GoldieSpotDefinition("cellar", Kitchen, new Vector3(1, 0, 2), 180, GoldieSpotPose.PRESS_GLASS, false),
             new GoldieSpotDefinition("garage", Garage, new Vector3(3, 2, 1), 0, GoldieSpotPose.HANG_PEEK, false),
         };
@@ -63,6 +63,17 @@ namespace Golden.Core.Tests.Goldie
             _session.Goldie.EnterRoom(Garage);
             Assert.AreEqual(GoldieSpotPose.HANG_PEEK, _session.Goldie.Current!.Pose);
             Assert.AreEqual(new[] { "great", "cellar", "garage" }, _events.Of<GoldieSpotChanged>().ConvertAll(e => e.Spot), "one event per move");
+        }
+
+        [Test]
+        public void ASpotCanCoverMoreThanOneRoom()
+        {
+            _session.Goldie.SetSpots(Spots);
+            _session.Goldie.EnterRoom(Kitchen);
+            _session.Goldie.EnterRoom(new RoomId("entry"));
+            Assert.AreEqual("great", _session.Goldie.Current!.Id, "the entry shows her at the Great Room's spot");
+            Assert.IsTrue(Spots[0].Covers(Great));
+            Assert.IsFalse(Spots[1].Covers(Great));
         }
 
         [Test]

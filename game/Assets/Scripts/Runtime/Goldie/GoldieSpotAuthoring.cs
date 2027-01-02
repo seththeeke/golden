@@ -12,6 +12,7 @@ namespace Golden.Runtime.Goldie
         [SerializeField] private GoldieSpotPose pose;
         [SerializeField] private bool start;
         [SerializeField] private Collider? blocker;
+        [SerializeField] private string[] alsoIn = System.Array.Empty<string>();
 
         /// <summary>The spot's id.</summary>
         public string SpotId => spotId;
@@ -23,12 +24,14 @@ namespace Golden.Runtime.Goldie
         public GoldieSpotDefinition ToDefinition()
         {
             var p = transform.position;
-            return new GoldieSpotDefinition(spotId, new RoomId(roomId), new System.Numerics.Vector3(p.x, p.y, p.z), transform.eulerAngles.y, pose, start);
+            var also = alsoIn.Length == 0 ? null : System.Array.ConvertAll(alsoIn, r => new RoomId(r));
+            return new GoldieSpotDefinition(spotId, new RoomId(roomId), new System.Numerics.Vector3(p.x, p.y, p.z), transform.eulerAngles.y, pose, start, also);
         }
 
         /// <summary>Sets every field; for tests and the builders.</summary>
-        internal void Configure(string spot, string room, GoldieSpotPose spotPose, bool isStart, Collider? body = null)
+        internal void Configure(string spot, string room, GoldieSpotPose spotPose, bool isStart, Collider? body = null, string[]? otherRooms = null)
         {
+            alsoIn = otherRooms ?? System.Array.Empty<string>();
             spotId = spot;
             roomId = room;
             pose = spotPose;

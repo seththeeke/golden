@@ -151,6 +151,36 @@ namespace Golden.Presentation.Boss
                     brows = impatient ? 0f : 1f;
                     look = 1f;
                     break;
+                case Golden.Core.Goldie.GoldieSpotPose.PEEK_OVER:
+                    PawsUp(f, clock, impatient);
+                    look = 0.9f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.SPRAWL:
+                    BellyUp(f, 5f, clock, 1f);
+                    happy = 0.9f;
+                    look = 0.5f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.BOUNCE:
+                    Bounce(f, clock, impatient ? 1.2f : playful ? 1.8f : 1.5f);
+                    look = 0.7f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.MOONWALK:
+                    // Walking backwards: her trot run in reverse, casual, tail up, eyes on the player.
+                    Trot(f, -clock, impatient ? 2.6f : 1.8f, 24f, 38f);
+                    Wag(f, clock, 1.6f, 30f, -30f);
+                    Perk(f, 0.3f);
+                    look = 0.8f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.RUN_ALONG:
+                    Gallop(f, clock);
+                    look = 0.9f;
+                    break;
+                case Golden.Core.Goldie.GoldieSpotPose.PEEK_LEFT:
+                case Golden.Core.Goldie.GoldieSpotPose.PEEK_RIGHT:
+                    Peek(f, clock, pose == Golden.Core.Goldie.GoldieSpotPose.PEEK_RIGHT ? 1f : -1f);
+                    brows = 1f;
+                    look = 1f;
+                    break;
                 default:
                     if (playful)
                     {
@@ -217,6 +247,53 @@ namespace Golden.Presentation.Boss
             f.Rotate(GoldieRig.EarR, -25f, 0f, 20f);
             Wag(f, clock, impatient ? 1.4f : 3f, impatient ? 20f : 48f, -30f);
             f.Breath = Wave(clock, 2.2f) * 0.025f;
+        }
+
+        /// <summary>Reared up with her front paws over a hedge's top and her head above it; impatient, she paws at it.</summary>
+        private static void PawsUp(GoldieRig.Frame f, float clock, bool impatient)
+        {
+            f.Offsets[GoldieRig.Body] = new Vector3(0f, 0.12f, 0.05f);
+            f.Rotate(GoldieRig.Body, -42f);
+            Leg(f, GoldieRig.LegBL, GoldieRig.PawBL, 32f, 35f, -5f);
+            Leg(f, GoldieRig.LegBR, GoldieRig.PawBR, 32f, 35f, 5f);
+            var paw = impatient ? Mathf.Max(0f, Wave(clock, 2.4f)) * 25f : 0f;
+            Leg(f, GoldieRig.LegFL, GoldieRig.PawFL, -70f - paw, 75f);
+            Leg(f, GoldieRig.LegFR, GoldieRig.PawFR, -70f + (paw * 0.5f), 75f);
+            f.Rotate(GoldieRig.Head, 30f, 0f, Mathf.Sin(clock * 1.2f) * 12f);
+            Perk(f, 0.8f);
+            f.Rotate(GoldieRig.Jaw, 10f);
+            Wag(f, clock, 2.4f, 40f, -30f);
+            f.Breath = Wave(clock, 2.5f) * 0.025f;
+        }
+
+        /// <summary>Bouncing on a bed: up and down at <paramref name="hertz"/>, paws tucked in the air, ears flying, tongue out.</summary>
+        private static void Bounce(GoldieRig.Frame f, float clock, float hertz)
+        {
+            var hop = Mathf.Abs(Mathf.Sin(clock * Mathf.PI * hertz));
+            f.Offsets[GoldieRig.Body] = new Vector3(0f, (hop * 0.32f) - 0.04f, 0f);
+            f.Rotate(GoldieRig.Body, Mathf.Sin(clock * Mathf.PI * hertz * 2f) * 5f);
+            Leg(f, GoldieRig.LegFL, GoldieRig.PawFL, -25f * hop, 60f * hop);
+            Leg(f, GoldieRig.LegFR, GoldieRig.PawFR, -25f * hop, 60f * hop);
+            Leg(f, GoldieRig.LegBL, GoldieRig.PawBL, 25f * hop, 55f * hop);
+            Leg(f, GoldieRig.LegBR, GoldieRig.PawBR, 25f * hop, 55f * hop);
+            var fly = 1f - hop;
+            f.Rotate(GoldieRig.EarL, -50f * hop + (30f * fly), 0f, -40f * hop);
+            f.Rotate(GoldieRig.EarR, -50f * hop + (30f * fly), 0f, 40f * hop);
+            f.Rotate(GoldieRig.Jaw, 18f);
+            Wag(f, clock, 3f, 45f, -35f);
+        }
+
+        /// <summary>Peeking around a corner: her body held back behind it, leaning out to one side (<paramref name="side"/> +1 her right), head tilted, ears up.</summary>
+        private static void Peek(GoldieRig.Frame f, float clock, float side)
+        {
+            f.Offsets[GoldieRig.Body] = new Vector3(-side * 0.1f, -0.02f, 0f);
+            f.Rotate(GoldieRig.Body, 0f, side * 18f, side * 8f);
+            f.Offsets[GoldieRig.Head] = new Vector3(side * 0.05f, 0f, 0.02f);
+            f.Rotate(GoldieRig.Head, 6f, side * 30f, -side * (26f + (Mathf.Sin(clock * 1.4f) * 6f)));
+            Leg(f, GoldieRig.LegFL, GoldieRig.PawFL, -6f, 8f, side * 6f);
+            Leg(f, GoldieRig.LegFR, GoldieRig.PawFR, -6f, 8f, side * 6f);
+            Perk(f, 1f);
+            Wag(f, clock, 2f, 25f, -30f);
         }
 
         /// <summary>Hanging upside down (the view turns her over) with her head peering in: paws tucked, ears dangling toward the ground, a slow curious sway.</summary>

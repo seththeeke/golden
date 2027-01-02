@@ -105,7 +105,7 @@ namespace Golden.Editor
             PlaygroundBuilder.WirePlayerInstance(scene);
             PlaygroundBuilder.BuildDevTools(scene);
             HouseGoldie.Build(scene);
-            GoldieStoryBuilder.Build(scene, GoldieStoryBuilder.HouseSpots);
+            GoldieStoryBuilder.Build(scene, GoldieStoryBuilder.HouseSpots, GoldieStoryBuilder.HouseAreas);
             PlaygroundBuilder.WireSaveLifecycle(scene);
             PlaygroundBuilder.WireConsumers(scene, ConsumerRoots);
             EnsureInBuildSettings();

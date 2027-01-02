@@ -59,25 +59,46 @@ The owner answered each on 2027-01-01.
 
 ### 5.1 The Story
 
-1. `GoldieStory` in `Golden.Core` (`GameSession.Goldie`) holds the level's spots, set from the scene at bind, her current spot and her mood. `EnterRoom(room)` moves her to that room's spot if it has one, else keeps her; a move publishes `GoldieSpotChanged`. Past the gate's cleanliness `Current` is null and `GoldieSpotChanged` carries an empty spot.
+1. `GoldieStory` in `Golden.Core` (`GameSession.Goldie`) holds the level's spots, set from the scene at bind, her current spot and her mood. A spot covers its room and any rooms in `AlsoIn`. `EnterRoom(room)` moves her to the spot covering that room if there is one, else keeps her; a move publishes `GoldieSpotChanged`. Past the gate's cleanliness `Current` is null and `GoldieSpotChanged` carries an empty spot.
 2. `GoldieStoryDriver`, on the scene's root `GoldieStory`, hands the story the scene's `GoldieSpotAuthoring` spots and, every frame, the room whose `RoomAuthoring` volume holds the player (0.2 m of margin past its walls), or none. A spot's blocker, the house dog's collider at spot 1, stops the player only while she is there.
-3. The playground's two room volumes carry `RoomAuthoring` as well as `HairRoomVolume`.
+3. The playground's two room volumes carry `RoomAuthoring` as well as `HairRoomVolume`. The outdoor garden, which has no `RoomAuthoring`, is a `GoldieRoomArea` box (x -51 to -35.2, z 2.7 to 29.7) under `GoldieStory`.
+4. Blockers (decision 12): the house dog's collider at spot 1, and a 0.6 by 0.9 by 1.3 m box at the master closet and the east hall, each standing only while she is there. The beds and the treadmill block already.
 
 ### 5.2 Spots Built
 
-| Spot | Id | Position (x, y, z) | Yaw | Pose |
-|---|---|---|---|---|
-| 1 | `goldie-great-room` | (-3.6, 0, -7.6), the house dog's | 135 | `STAND` (start) |
-| 2 | `goldie-wine-cellar` | (-13.4, 0, -3.49), inside the cellar, her skull meeting its south glass at -4.36 | 180 | `PRESS_GLASS` |
-| 3 | `goldie-garage` | (-34.55, 3.38, -9.98), outside the garage door's first glazed panel, the east-most, nearest the kitchen door | 0 | `HANG_PEEK` |
-| Playground | `pg-goldie-main` | (-11, 0, -6) | 45 | `STAND` (start) |
-| Playground | `pg-goldie-north` | (-6, 3.95, 22.5), under the north room's ceiling | 180 | `HANG_PEEK` |
+| Spot | Id | Position (x, y, z) | Yaw | Pose | Moves |
+|---|---|---|---|---|---|
+| 1 | `goldie-great-room` (also the entry) | (-3.6, 0, -7.6), the house dog's | 135 | `STAND` (start) | |
+| 2 | `goldie-wine-cellar` | (-13.4, 0, -3.49), her skull meeting the south glass at -4.36 | 180 | `PRESS_GLASS` | |
+| 3 | `goldie-garage` | (-34.55, 3.38, -9.98), outside the garage door's first glazed panel | 0 | `HANG_PEEK` | |
+| 4 | `goldie-garden` | Over the hedges at (-47, 0.95, 2.75) south, (-51, 0.95, 10) and (-51, 0.95, 19) west, (-44, 0.95, 29.7) north | 0, 90, 90, 180 | `PEEK_OVER` | Gates at z 8, 15 and 22: each crossed flashes her to the next place |
+| 5 | `goldie-pool` | (-18.05, 3.5, 18), outside the first east window | 270 | `HANG_PEEK` | |
+| 6 | `goldie-kid-girl` | (27.2, 0.58, 14.7), on the girl's bed | 0 | `SPRAWL` | |
+| 7 | `goldie-kid-boy` | (25.3, 0.58, 8.6), on the boy's bed | 90 | `BOUNCE` | |
+| 8 | `goldie-gym` | (4.4, 0.2, 19.9), on the first treadmill | 180 | `MOONWALK` | |
+| 9 | `goldie-game-room` | Outside the north windows, from (-18, 0, 14.6) to (-2.6, 0, 14.6) | 180 at rest | `RUN_ALONG` | Runs at 7 m/s to stay level with the player; galloping while she moves, standing watch when level |
+| 10 | `goldie-master-closet` (also the master bedroom) | (25.2, 0, -7.95), inside the closet beside the way in, facing its opening | 290 | `STAND` | |
+| 11 | `goldie-hall-east` | (33.6, 0, 3.6), beside her door | 270 | `STAND` | |
+| 12 | `goldie-hall-west` | (-21.9, 0, 4.2), round the turn into the pool hall | 180 | `PEEK_LEFT` | Gone once the player is within 3 m, for the rest of the visit |
+| 12 | `goldie-hall-pool` | (-21.35, 0, 13.0), beside the pool door's frame | 180 | `PEEK_RIGHT` | As above |
+| 12 | `goldie-hall-kids` | (19.85, 0, 11.3), round the turn into the north hall | 180 | `PEEK_LEFT` | As above |
+| 12 | `goldie-hall-north` | (8.75, 0, 12.9), beside the gym door's frame at the hall's end | 90 | `PEEK_RIGHT` | As above |
+| Playground | `pg-goldie-main` | (-11, 0, -6) | 45 | `STAND` (start) | |
+| Playground | `pg-goldie-north` | (-6, 3.95, 22.5), under the north room's ceiling | 180 | `HANG_PEEK` | |
+
+The master closet's door and the pool and gym doors are closed at the start of a game: she is behind them until they open.
 
 ### 5.3 Poses
 
 1. `STAND`: playful, she sits back and pants with her tail sweeping; curious, she stands with ears perked, tilting her head; impatient, she stands with knitted brows, huffing and stamping a paw every few seconds.
 2. `PRESS_GLASS`: on all fours with her head bowed, the flat top of her skull pushed against the glass, leaning into it and rubbing it slowly side to side, her eyes rolled up at the player, tail going hard; impatient, she shoves harder and stamps. She never jumps up on the glass, and her skull stops at its face.
 3. `HANG_PEEK`: turned upside down over the window, paws tucked, her ears dangling toward the floor, her head swaying as she peers in and down at the player.
+4. `PEEK_OVER`: reared up behind the hedge, front paws over its top, head above it, tail going; impatient, she paws at it.
+5. `SPRAWL`: on her back, paws paddling lazily, tongue out, tail thumping, lids happy.
+6. `BOUNCE`: bouncing on the bed, paws tucked in the air, ears flying, tongue out; faster when playful.
+7. `MOONWALK`: her trot run backwards on the treadmill, casual, tail up, eyes on the player; brisker when impatient.
+8. `RUN_ALONG`: her gallop while she runs level with the player, `STAND` while she waits.
+9. `PEEK_LEFT`, `PEEK_RIGHT`: her body held back behind the corner, leaning out to that side, head tilted, ears up.
 
 ### 5.4 Her Face
 
@@ -89,7 +110,8 @@ The owner answered each on 2027-01-01.
 
 | Tier | Class | Cases |
 |---|---|---|
-| Unit (EditMode) | `GoldieStoryTests` | A session begins at the start spot or the first; entering a room with a spot moves her and one without keeps her, with one event per move; the mood bands; past the gate she is nowhere, and with no hair in the level she never leaves; spots must be given and unique |
+| Unit (EditMode) | `GoldieStoryTests` | A session begins at the start spot or the first; a spot covers more than one room; entering a room with a spot moves her and one without keeps her, with one event per move; the mood bands; past the gate she is nowhere, and with no hair in the level she never leaves; spots must be given and unique |
+| Functional (PlayMode) | `HouseGoldieStoryTests` | Every room but the bathrooms shows her at its spot, the entry at the Great Room's and the master bedroom at the closet's, and a bathroom keeps her last; the garden's gates flash her to the west hedge; the game room run keeps her level with the player; a hall's corner empties once the player reaches it and stays empty that visit |
 | Functional (PlayMode) | `GoldieStoryTests` | She starts at the playground's spot, rigged with shaped lids, and takes the north room's spot when the player enters, keeping it in the doorway; her head turns to the player on either side |
 
 ## 7. Legs
@@ -111,3 +133,4 @@ The owner answered each on 2027-01-01.
 
 1. 2027-01-01, GSTORY-1: `GoldieStory`, `GoldieSpotAuthoring`, `GoldieStoryDriver`, `GoldieStoryView` and `GoldieFace`; spots 1 to 3 in the house and two in the playground. Goldie's lids became shape-keyed lids in Blender, replacing the rotating caps of `GART-1`. The garage has no window but its door's glazed top row, so spot 3 hangs at its west-most panel, the one farthest from the kitchen door.
 2. 2027-01-01, GSTORY-1: on the owner's review, the cellar pose no longer rears up: she stands and presses the top of her skull on the glass, placed so its front stops at the pane (measured -4.36 against the glass at -4.375); and the garage spot moved to the door's first window.
+3. 2027-01-01, GSTORY-2: spots 4 to 12 and the rooms of section 3, the garden's area, the moving spots and the blockers, with `HouseGoldieStoryTests`. The garden's skinned hedges stand taller than their 1.8 m boxes, so she rears from 0.95 m to clear them. The pool hall and the north hall end in doors with no corner, so there she peeks from beside the door frame.

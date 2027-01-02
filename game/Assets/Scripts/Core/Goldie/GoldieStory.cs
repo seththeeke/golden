@@ -80,7 +80,7 @@ namespace Golden.Core.Goldie
             var was = Current;
             if (room != null)
             {
-                var spot = _spots.Find(s => s.Room == room.Value);
+                var spot = _spots.Find(s => s.Covers(room.Value));
                 if (spot != null)
                 {
                     _current = spot;
