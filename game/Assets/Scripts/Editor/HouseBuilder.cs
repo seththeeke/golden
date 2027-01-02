@@ -97,6 +97,7 @@ namespace Golden.Editor
             EnsurePlayer(scene);
             HouseStations.Build(scene);
             HouseHair.Build(scene);
+            HouseLandings.Build(scene);
             HouseDoors.Build(scene);
             HouseSkins.Build(scene);
             PlaygroundBuilder.BuildHud(scene);

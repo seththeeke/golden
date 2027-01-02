@@ -101,9 +101,16 @@ namespace Golden.Runtime.Tests.House
             }
 
             var heaps = 0;
+            var inRoom = 0;
             foreach (var zone in zones.Items)
             {
-                Assert.AreEqual(new RoomId(GreatRoom), zone.RoomId, zone.Id.Value);
+                if (zone.RoomId != new RoomId(GreatRoom))
+                {
+                    Assert.IsFalse(zone.Id.Value.StartsWith("house-gr-", System.StringComparison.Ordinal), $"{zone.Id.Value} lies outside the Great Room");
+                    continue;
+                }
+
+                inRoom++;
                 if (zone.Shape == HairZoneShape.PILE && zone.Id.Value.StartsWith(HeapPrefix, System.StringComparison.Ordinal))
                 {
                     heaps++;
@@ -112,7 +119,7 @@ namespace Golden.Runtime.Tests.House
             }
 
             Assert.Greater(heaps, 20, "generated heaps");
-            Assert.AreEqual(Gates.Length + heaps + Drapes.Length, zones.Count, "zones");
+            Assert.AreEqual(Gates.Length + heaps + Drapes.Length, inRoom, "the Great Room's zones");
             foreach (var id in Drapes)
             {
                 Assert.IsTrue(zones.TryGet(new ZoneId(id), out var zone), $"no zone {id}");

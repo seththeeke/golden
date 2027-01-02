@@ -1,0 +1,222 @@
+using System.Collections;
+using System.Collections.Generic;
+using Golden.Core.Hair;
+using Golden.Core.Ids;
+using Golden.DevTools.Commands;
+using Golden.DevTools.Panel;
+using Golden.Presentation.Hair;
+using Golden.Runtime.Hair;
+using Golden.Runtime.Player;
+using Golden.Runtime.Tests.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+
+namespace Golden.Runtime.Tests.House
+{
+    /// <summary>docs/specs/30-room-hair.md leg RHAIR-1: the kitchen's hair (rule 3.2) and the room landings with their developer commands (rule 3.3).</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public sealed class HouseRoomHairTests : InputTestFixture
+    {
+        private const string Scene = "House";
+        private const string Kitchen = "house-kitchen";
+
+        /// <summary>The kitchen's interior, west wall to east wall and south wall to the cabinet fronts on the north wall (rule 3.2.1).</summary>
+        private const float MinX = -30.48f;
+        private const float MaxX = -10.87f;
+        private const float MinZ = -9.144f;
+        private const float MaxZ = -1.4f;
+
+        /// <summary>The island's footprint on x, and its north and the stools' south faces (rule 3.2.2).</summary>
+        private const float IslandWest = -23.9f;
+        private const float IslandEast = -19.1f;
+        private const float IslandNorth = -4.2f;
+        private const float StoolsSouth = -6.3f;
+
+        /// <summary>A gap narrower than the player's capsule does not let the player through.</summary>
+        private static readonly float PlayerWidth = 2f * HairZoneRegistry.PlayerRadius;
+
+        private PlayerTestSupport _player = new PlayerTestSupport();
+
+        public override void Setup()
+        {
+            base.Setup();
+            InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Mouse>();
+            _player = new PlayerTestSupport();
+        }
+
+        public override void TearDown()
+        {
+            PlayerTestSupport.RestoreTime();
+            base.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator TheKitchensHeapsGatesAndTableDrapeLoadInTheKitchen()
+        {
+            yield return _player.Load(Scene);
+            var zones = _player.Session.Definition.Level.Zones;
+            foreach (var id in new[] { "house-kt-pile-island-north", "house-kt-pile-island-south", "house-kt-pile-table" })
+            {
+                Assert.IsTrue(zones.TryGet(new ZoneId(id), out var gate), $"no zone {id}");
+                Assert.AreEqual(HairZoneShape.PILE, gate.Shape, id);
+            }
+
+            Assert.IsTrue(zones.TryGet(new ZoneId("house-kt-drape-kitchentable"), out var drape), "no table drape");
+            Assert.AreEqual(HairZoneShape.DRAPE, drape.Shape);
+            var heaps = 0;
+            foreach (var zone in zones.Items)
+            {
+                if (!zone.Id.Value.StartsWith("house-kt-", System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                Assert.AreEqual(new RoomId(Kitchen), zone.RoomId, zone.Id.Value);
+                if (zone.Id.Value.StartsWith("house-kt-heap-", System.StringComparison.Ordinal))
+                {
+                    heaps++;
+                    Assert.GreaterOrEqual(zone.RadiusMeters, HairLayout.MinRadius - 1e-6, zone.Id.Value);
+                }
+            }
+
+            Assert.Greater(heaps, 10, "generated heaps");
+        }
+
+        [UnityTest]
+        public IEnumerator BothLanesBesideTheIslandAreHeldTheAppliancesSideIsFullAndTheWineCellarAndTheWayInAreClear()
+        {
+            yield return _player.Load(Scene);
+            var piles = Piles();
+            Assert.IsTrue(Held(piles, IslandNorth, MaxZ), "the lane north of the island lets the player through");
+            Assert.IsTrue(Held(piles, MinZ, StoolsSouth), "the lane south of the island lets the player through");
+            Assert.GreaterOrEqual(Coverage(piles, (x, z) => x < -17f && z > IslandNorth), 0.7f, "the appliances' side");
+            Assert.AreEqual(0f, Coverage(piles, (x, z) => x > -15.9f && z > -4.4f), "the wine cellar");
+            Assert.AreEqual(0f, Coverage(piles, (x, z) => x > -16.5f && Mathf.Abs(z + 5.5f) < 0.45f), "the way in");
+            Assert.GreaterOrEqual(Coverage(piles, (x, z) => Vector2.Distance(new Vector2(x, z), new Vector2(-13.2f, -7.5f)) < 1.6f), 0.6f, "round the table");
+            var all = Coverage(piles, (x, z) => true);
+            Assert.That(all, Is.InRange(0.4f, 0.7f), "the kitchen's cover");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryLandingStandsInItsRoomClearOfEveryHeap()
+        {
+            yield return _player.Load(Scene);
+            var landings = Object.FindObjectsByType<RoomLanding>(FindObjectsInactive.Exclude);
+            var rooms = new Dictionary<string, HairRoomVolume>();
+            foreach (var volume in Object.FindObjectsByType<HairRoomVolume>(FindObjectsInactive.Exclude))
+            {
+                rooms[volume.RoomId] = volume;
+            }
+
+            var commands = new HashSet<string>();
+            foreach (var command in DevCommandCatalog.All)
+            {
+                if (command is GoToRoomCommand room)
+                {
+                    commands.Add(room.Room);
+                }
+            }
+
+            Assert.AreEqual(commands.Count, landings.Length, "one landing per room command");
+            foreach (var landing in landings)
+            {
+                Assert.IsTrue(commands.Contains(landing.RoomId), $"{landing.RoomId} has no command");
+                Assert.IsTrue(_player.Session.Definition.Level.Rooms.TryGet(new RoomId(landing.RoomId), out _), $"{landing.RoomId} is no level room");
+                var at = landing.transform.position;
+                if (rooms.TryGetValue(landing.RoomId, out var volume))
+                {
+                    Assert.IsTrue(at.x > volume.InteriorMin.x && at.x < volume.InteriorMax.x && at.z > volume.InteriorMin.z && at.z < volume.InteriorMax.z, $"{landing.RoomId}'s landing {at} lies outside its room");
+                }
+
+                foreach (var pile in Piles())
+                {
+                    var distance = Vector2.Distance(new Vector2(at.x, at.z), new Vector2(pile.Center.X, pile.Center.Z));
+                    Assert.Greater(distance, pile.RadiusMeters + HairZoneRegistry.PlayerRadius, $"{landing.RoomId}'s landing stands in {pile.Id.Value}");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GoingToTheKitchenSetsThePlayerDownInsideItAndShowsItsHair()
+        {
+            yield return _player.Load(Scene);
+            var command = new GoToRoomCommand(Kitchen, "Go to Kitchen");
+            command.Execute(new DevContext(_player.Session, Camera.main!, Object.FindAnyObjectByType<Golden.Runtime.Root.GameRoot>()!, null!));
+            yield return null;
+            yield return null;
+            var at = _player.Motor.transform.position;
+            Assert.AreEqual(-11.7f, at.x, 0.05f, "x");
+            Assert.AreEqual(-5.5f, at.z, 0.05f, "z");
+            var forward = Camera.main!.transform.forward;
+            Assert.Less(Vector3.Angle(new Vector3(forward.x, 0f, forward.z), Vector3.left), 2f, "facing west into the kitchen");
+            var revealer = Object.FindAnyObjectByType<HairRevealer>();
+            Assert.IsNotNull(revealer);
+            Assert.AreEqual(Kitchen, revealer!.CurrentRoom);
+            Assert.IsTrue(Object.FindAnyObjectByType<HairField>()!.IsRevealed(Kitchen), "the kitchen's hair does not draw");
+        }
+
+        private List<HairZoneDefinition> Piles()
+        {
+            var piles = new List<HairZoneDefinition>();
+            foreach (var zone in _player.Session.Definition.Level.Zones.Items)
+            {
+                if (zone.Shape == HairZoneShape.PILE)
+                {
+                    piles.Add(zone);
+                }
+            }
+
+            return piles;
+        }
+
+        /// <summary>Whether some line across the island's length, from <paramref name="south"/> to <paramref name="north"/>, lies under piles with no gap the player fits through.</summary>
+        private static bool Held(List<HairZoneDefinition> piles, float south, float north)
+        {
+            for (var x = IslandWest; x <= IslandEast; x += 0.1f)
+            {
+                var gap = 0f;
+                var widest = 0f;
+                for (var z = south; z <= north; z += 0.02f)
+                {
+                    gap = Under(piles, x, z) ? 0f : gap + 0.02f;
+                    widest = Mathf.Max(widest, gap);
+                }
+
+                if (widest < PlayerWidth)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool Under(List<HairZoneDefinition> piles, float x, float z) =>
+            piles.Exists(p => ((p.Center.X - x) * (p.Center.X - x)) + ((p.Center.Z - z) * (p.Center.Z - z)) < p.RadiusMeters * p.RadiusMeters);
+
+        /// <summary>The share of the kitchen's floor cells where <paramref name="inside"/> holds that lie under a pile, on a 0.1 m grid.</summary>
+        private static float Coverage(List<HairZoneDefinition> piles, System.Func<float, float, bool> inside)
+        {
+            var cells = 0;
+            var covered = 0;
+            for (var x = MinX + 0.05f; x < MaxX; x += 0.1f)
+            {
+                for (var z = MinZ + 0.05f; z < MaxZ; z += 0.1f)
+                {
+                    if (!inside(x, z))
+                    {
+                        continue;
+                    }
+
+                    cells++;
+                    covered += Under(piles, x, z) ? 1 : 0;
+                }
+            }
+
+            return cells == 0 ? 0f : (float)covered / cells;
+        }
+    }
+}
