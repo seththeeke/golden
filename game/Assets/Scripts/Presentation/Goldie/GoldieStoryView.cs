@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Golden.Presentation.Goldie
 {
     /// <summary>
-    /// Goldie around the house (docs/specs/20-goldie-store.md): the rigged Blender Goldie at <see cref="GoldieStory.Current"/>, posed for the
+    /// Goldie around the house (docs/specs/20-goldie-story.md): the rigged Blender Goldie at <see cref="GoldieStory.Current"/>, posed for the
     /// spot and her mood, her head and eyes following the player wherever they walk in the room, blinking, her lids happy or cross with
     /// her mood. A spot that hangs her upside down turns her over. While she is seen nowhere she draws nothing. The house's static dog
     /// skin gives way to her.

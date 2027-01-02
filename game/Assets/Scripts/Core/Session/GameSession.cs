@@ -58,7 +58,7 @@ namespace Golden.Core.Session
         /// <summary>Hair in zones.</summary>
         public HairWorld Hair { get; }
 
-        /// <summary>Where Goldie is seen around the house and her mood (docs/specs/20-goldie-store.md).</summary>
+        /// <summary>Where Goldie is seen around the house and her mood (docs/specs/20-goldie-story.md).</summary>
         public Golden.Core.Goldie.GoldieStory Goldie { get; }
 
         /// <summary>The final battle's piles of boss hair (docs/specs/27-final-boss.md rule 3.3).</summary>

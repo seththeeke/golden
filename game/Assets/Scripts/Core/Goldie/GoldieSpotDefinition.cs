@@ -3,7 +3,7 @@ using Golden.Core.Ids;
 
 namespace Golden.Core.Goldie
 {
-    /// <summary>One place Goldie is seen (docs/specs/20-goldie-store.md section 2): its id, its room, where she stands and faces, and her pose there.</summary>
+    /// <summary>One place Goldie is seen (docs/specs/20-goldie-story.md section 2): its id, its room, where she stands and faces, and her pose there.</summary>
     /// <param name="Id">The spot's id.</param>
     /// <param name="Room">The room whose entering shows her here.</param>
     /// <param name="Position">Her origin, on the floor under her body, in meters.</param>

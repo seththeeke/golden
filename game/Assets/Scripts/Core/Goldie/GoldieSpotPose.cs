@@ -1,6 +1,6 @@
 namespace Golden.Core.Goldie
 {
-    /// <summary>How Goldie holds herself at a spot (docs/specs/20-goldie-store.md section 2).</summary>
+    /// <summary>How Goldie holds herself at a spot (docs/specs/20-goldie-story.md section 2).</summary>
     public enum GoldieSpotPose
     {
         /// <summary>Standing or sitting in the open, watching the player.</summary>

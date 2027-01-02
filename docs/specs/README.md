@@ -57,7 +57,7 @@ Written with `docs/playbooks/write-a-spec.md` after Phase 1 sign-off, in this or
 
 | Spec | Phase | Contents |
 |---|---|---|
-| `20-goldie-store.md` | 2 | Where Goldie is seen (one spot per room, by the room the player stands in) and how she reacts (by house cleanliness), as pure simulation; the stub lists her nine spots and the open decisions the owner answers before it is written |
+| `20-goldie-story.md` | 2 | Where Goldie is seen (one spot per room, by the room the player stands in) and how she reacts (by house cleanliness), as pure simulation; the stub lists her nine spots and the open decisions the owner answers before it is written |
 | `21-menus-and-settings.md` | 2 | Main menu and settings; the owner redesigns the menus before it is written, and the tools may be found through the house rather than only sold |
 | `22-balance-simulator.md` | 2 | A headless campaign simulator on `Golden.Core` that plays a level with a greedy strategy and reports time per phase, so balance is tuned in configuration with numbers |
 | `24-house-dressing.md` | 3 | Licensed furniture and props, final hair pile meshes from Blender, cleanliness transitions, on the `art-source/` pipeline |

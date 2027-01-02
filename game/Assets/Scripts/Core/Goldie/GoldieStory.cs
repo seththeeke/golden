@@ -8,7 +8,7 @@ using Golden.Core.Ids;
 namespace Golden.Core.Goldie
 {
     /// <summary>
-    /// Where Goldie is seen around the house before her boss fight, and her mood (docs/specs/20-goldie-store.md). Deterministic: the room
+    /// Where Goldie is seen around the house before her boss fight, and her mood (docs/specs/20-goldie-story.md). Deterministic: the room
     /// the player stands in picks her spot, and the house's cleanliness picks her mood. She takes a room's spot the moment the player
     /// enters it and stays at her last spot in a room without one; a session begins at the start spot and her spot is never saved. Once
     /// the house reaches the boss gate's cleanliness she leaves for her barn and is seen nowhere in the house.

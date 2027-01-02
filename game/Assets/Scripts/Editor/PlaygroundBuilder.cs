@@ -979,7 +979,7 @@ namespace Golden.Editor
             var go = new GameObject($"Volume-{roomId}");
             go.transform.SetParent(parent, false);
             go.AddComponent<Golden.Presentation.Hair.HairRoomVolume>().Configure(roomId, min, max);
-            // The same box tells Goldie's story which room the player stands in (docs/specs/20-goldie-store.md).
+            // The same box tells Goldie's story which room the player stands in (docs/specs/20-goldie-story.md).
             var authoring = new SerializedObject(go.AddComponent<Golden.Runtime.Architecture.RoomAuthoring>());
             authoring.FindProperty("roomId").stringValue = roomId;
             authoring.FindProperty("interiorMin").vector3Value = min;

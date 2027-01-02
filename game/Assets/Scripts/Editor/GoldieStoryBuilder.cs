@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace Golden.Editor
 {
     /// <summary>
-    /// Builds the root <see cref="RootName"/> (docs/specs/20-goldie-store.md): Goldie's spots as <c>GoldieSpotAuthoring</c>, the
+    /// Builds the root <see cref="RootName"/> (docs/specs/20-goldie-story.md): Goldie's spots as <c>GoldieSpotAuthoring</c>, the
     /// <c>GoldieStoryDriver</c> that tells the story where the player stands, and the dressed Goldie of <c>GoldieStoryView</c>.
     /// </summary>
     internal static class GoldieStoryBuilder

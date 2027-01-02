@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Golden.Runtime.Goldie
 {
-    /// <summary>One of Goldie's spots in the scene (docs/specs/20-goldie-store.md section 2): its transform is where she stands and faces; a blocker, if any, stops the player only while she is here.</summary>
+    /// <summary>One of Goldie's spots in the scene (docs/specs/20-goldie-story.md section 2): its transform is where she stands and faces; a blocker, if any, stops the player only while she is here.</summary>
     public sealed class GoldieSpotAuthoring : MonoBehaviour
     {
         [SerializeField] private string spotId = "";

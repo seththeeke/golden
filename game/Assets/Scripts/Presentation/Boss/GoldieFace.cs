@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Goldie's eyelids (docs/specs/29-goldie-art.md rule 3.3.5, docs/specs/20-goldie-store.md rule 4.2): the shape keys of her lids,
+    /// Goldie's eyelids (docs/specs/29-goldie-art.md rule 3.3.5, docs/specs/20-goldie-story.md rule 4.2): the shape keys of her lids,
     /// <c>Blink</c>, <c>Happy</c>, <c>Angry</c> and <c>Sleepy</c>, driven each frame from a pose's face and her own blinking: a blink every
     /// 1.6 to 4.8 s, quick to close and slower to open, and now and then a double blink.
     /// </summary>

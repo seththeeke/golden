@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Golden.Core.Tests.Goldie
 {
-    /// <summary>docs/specs/20-goldie-store.md: her spots by the player's room, her mood by the house's cleanliness, and her leaving at the gate.</summary>
+    /// <summary>docs/specs/20-goldie-story.md: her spots by the player's room, her mood by the house's cleanliness, and her leaving at the gate.</summary>
     public sealed class GoldieStoryTests
     {
         private GameSession _session = null!;

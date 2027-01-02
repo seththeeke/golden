@@ -1,6 +1,6 @@
-# Goldie Store
+# Goldie Story
 
-Status: In progress, 2027-01-01. Pivotal to the campaign. On 2027-01-01 the owner asked for the first spots to be built with the best information at hand: the kitchen and the garage, Goldie's head following the player, and her blinking. Section 4 records the provisional answers used, each marked for the owner's confirmation; section 5 holds the rules built so far.
+Status: Approved, 2027-01-01. Pivotal to the campaign. `GSTORY-1` built the story, spots 1 to 3, her gaze and her blinking; the owner then answered every open decision and set every spot (sections 2 to 4), which `GSTORY-2` builds.
 
 Goldie, the golden retriever, appears around the house before her boss fight. Where she is seen depends only on the room the player stands in; how she reacts depends on the house's cleanliness. Both are deterministic: the same room and the same cleanliness always give the same spot and the same reaction.
 
@@ -12,48 +12,48 @@ Goldie, the golden retriever, appears around the house before her boss fight. Wh
 
 ## 2. Spots
 
-Each spot belongs to one room. On entering that room, the player sees Goldie at its spot.
+Each spot belongs to one room. On entering that room, the player sees Goldie at its spot. The owner set every spot on 2027-01-01.
 
 | Spot | Room | Goldie |
 |---|---|---|
-| 1 | `house-great-room` | At her current starting point, past the entry on the left (`docs/specs/23-house-graybox.md` rule 3.14.8) |
-| 2 | `house-kitchen` | Inside the wine cellar, behind its glass front |
-| 3 | `house-garage` | Her head peeking through the high glazed panels of the garage door, from outside |
-| 4 | `house-garden` | Looking over the hedges as the player walks the garden |
-| 5 | `house-pool` | Outside the pool room, peering in through a window on the inner side of the building |
-| 6 | `house-kid-girl` | On the bed in the girl's bedroom |
-| 7 | `house-kid-boy` | On the bed in the boy's bedroom |
-| 8 | `house-gym` | Walking backwards on a treadmill, facing into the weight room |
-| 9 | `house-game-room` | Outside the game room, peering in through one of its north windows |
+| 1 | `house-great-room` | At her starting point, past the entry on the left (`docs/specs/23-house-graybox.md` rule 3.14.8), standing watch; the entry shows her here too |
+| 2 | `house-kitchen` | Inside the wine cellar, the flat top of her skull pushed against its glass front |
+| 3 | `house-garage` | Upside down outside the garage door's first glazed panel, peering in and down |
+| 4 | `house-garden` | Her head and paws over the hedges at one of four fixed places; crossing a gate line in the garden flashes her to the next place along |
+| 5 | `house-pool` | Upside down outside a window on the building's inner side, peering in |
+| 6 | `house-kid-girl` | Sprawled belly up on the girl's bed, legs in the air, tongue out, tail thumping |
+| 7 | `house-kid-boy` | Bouncing on the boy's bed, ears flying |
+| 8 | `house-gym` | Walking backwards on a running treadmill, a casual moonwalk, facing into the weight room |
+| 9 | `house-game-room` | Outside the north windows, running back and forth behind the glass to stay level with the player |
+| 10 | `house-master-bedroom`, `house-master-closet` | Waiting in the master closet, seen from the bedroom through its door |
+| 11 | `house-hall-east` | Waiting by her own door (`house-door-goldie`) |
+| 12 | `house-hall-west`, `house-hall-pool`, `house-hall-kids`, `house-hall-north` | Peeking around a corner of the hall, one corner per hall; once the player passes that corner she is gone from it |
 
 ## 3. Rooms Without a Spot
 
-| Room | Spot |
+| Room | Goldie |
 |---|---|
-| `house-entry` | None |
-| `house-master-bedroom` | None |
-| `house-master-bath` | None |
-| `house-master-closet` | None |
-| `house-hall-west` | None |
-| `house-hall-pool` | None |
-| `house-hall-east` | None |
-| `house-hall-kids` | None |
-| `house-hall-north` | None |
-| `house-kids-bath` | None |
+| `house-entry` | Spot 1: the entry opens into the Great Room, where she stands |
+| `house-master-bath` | Her last spot, out of sight |
+| `house-kids-bath` | Her last spot, out of sight |
 
 ## 4. Decisions
 
-Each answer is provisional until the owner confirms it; `GSTORY-1` builds on the recommended rules.
+The owner answered each on 2027-01-01.
 
-1. Rooms without a spot: she stays at her last spot and never snaps back to the Great Room. Provisional.
-2. When she moves: she takes a room's spot the moment the player enters the room; her previous spot empties in the same frame. Provisional.
-3. Line of sight: not enforced yet. The wine cellar's glass faces into the kitchen and the garage spot hangs outside the garage door, facing in. Open for the owner.
-4. Repeat visits: she appears at a room's spot every time the player enters it. Provisional.
-5. Cleanliness levels: three moods, `PLAYFUL` below 30% clean, `CURIOUS` from 30% to 60%, `IMPATIENT` from 60% up to the gate. Provisional.
-6. Reactions: each spot's pose loops while the player stays; her mood shades it (rule 5.4). No barks yet. Provisional.
-7. After the boss gate: once the house reaches the gate's cleanliness (80%) she leaves every spot and waits in her barn; a level with no hair (the hair switch off) never reaches it. Provisional.
-8. Playground: the south room (`playground`) holds a standing spot and the north room (`north-room`) a hanging spot under its ceiling. Provisional.
-9. Saving: her spot is never saved; a session begins at the start spot (spot 1) and the player's room moves her from there. Provisional.
+1. Every room has a spot but the bathrooms (sections 2 and 3). In a bathroom she stays at her last spot.
+2. She takes a room's spot the moment the player enters the room; her previous spot empties in the same frame, in view or not.
+3. Line of sight: no rule beyond her being at one spot at a time.
+4. She appears at a room's spot on every visit, however clean the room is.
+5. Three moods by the house's cleanliness: `PLAYFUL` below 30%, `CURIOUS` from 30% to 60%, `IMPATIENT` from 60% to the gate.
+6. No entry reaction and no sounds: she is simply at her spot, in its pose.
+7. At the gate's cleanliness (80%) she leaves every spot, the east hall's too, and waits in her barn.
+8. The playground keeps its two spots: standing in the south room, hanging in the north room.
+9. Her spot is not saved: a session begins at the spot of the room the player stands in, or at spot 1.
+10. Mood shows in her face and energy only: lids, brows, tail and pace; a spot's pose never changes with mood.
+11. She is look only: no prompt and no interaction.
+12. She blocks the player only where they could walk into her: spot 1, the beds, the treadmill, the closet and the east hall. Windows, glass and hedges need no blocker.
+13. She never sheds hair at her spots.
 
 ## 5. Rules
 
@@ -102,10 +102,10 @@ Each answer is provisional until the owner confirms it; `GSTORY-1` builds on the
 4. Done when: `node scripts/unity.mjs verify` passes and both scenes are rebuilt.
 5. Playground check: walk the south room and watch her head follow; walk into the north room and find her hanging from its ceiling. In the house, walk into the kitchen and find her squashed against the wine cellar's glass; walk into the garage and find her upside down in the garage door's first window.
 
-### GSTORY-2: Spots 4 to 9
+### GSTORY-2: Every other spot
 
-1. Requires: `GSTORY-1` and the owner's answers to section 4.
-2. Build: the garden, pool, bedrooms, gym and game room spots, their poses, and any barks and entry reactions.
+1. Requires: `GSTORY-1`.
+2. Build: spots 4 to 12 of section 2, the rooms of section 3, the moving spots (the garden's gates, the game room's run, the halls' corners), the outdoor rooms' volumes and the blockers of decision 12.
 
 ## Appendix: Implementation Progress
 

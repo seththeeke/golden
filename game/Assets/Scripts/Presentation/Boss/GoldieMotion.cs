@@ -128,7 +128,7 @@ namespace Golden.Presentation.Boss
             return Finish(f, ctx, lids, brows, angry, look, action is GoldieAction.PANT or GoldieAction.BELLY_UP ? 0.8f : 0f);
         }
 
-        /// <summary>Writes Goldie's pose at a story spot (docs/specs/20-goldie-store.md section 2) in <paramref name="mood"/>; returns her face.</summary>
+        /// <summary>Writes Goldie's pose at a story spot (docs/specs/20-goldie-story.md section 2) in <paramref name="mood"/>; returns her face.</summary>
         public static Face EvaluateSpot(Golden.Core.Goldie.GoldieSpotPose pose, Golden.Core.Goldie.GoldieMood mood, float t, float clock, Context ctx, GoldieRig.Frame f)
         {
             f.Clear();

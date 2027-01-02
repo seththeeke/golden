@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Golden.Runtime.Goldie
 {
     /// <summary>
-    /// Feeds <see cref="Golden.Core.Goldie.GoldieStory"/> (docs/specs/20-goldie-store.md): hands it the scene's spots at bind, and every frame
+    /// Feeds <see cref="Golden.Core.Goldie.GoldieStory"/> (docs/specs/20-goldie-story.md): hands it the scene's spots at bind, and every frame
     /// the room the player stands in, read from the scene's <see cref="RoomAuthoring"/> volumes. Outside every volume, or in a doorway between
     /// two, the player stands in no room and she stays put. A spot's blocker stops the player only while she is there.
     /// </summary>

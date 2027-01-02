@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Goldie
 {
-    /// <summary>docs/specs/20-goldie-store.md section 6: Goldie at her spots in the playground, her head following the player, her lids shaped.</summary>
+    /// <summary>docs/specs/20-goldie-story.md section 6: Goldie at her spots in the playground, her head following the player, her lids shaped.</summary>
     public sealed class GoldieStoryTests : InputTestFixture
     {
         private PlayerTestSupport _player = new PlayerTestSupport();
