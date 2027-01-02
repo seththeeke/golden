@@ -121,7 +121,7 @@ namespace Golden.Editor
             var root = new GameObject(PlaygroundBuilder.HairZonesName);
             SceneManager.MoveGameObjectToScene(root, scene);
             var authored = new List<HairZoneAuthoring>();
-            foreach (var (room, plan, furnitureRoot, drapePrefix, drapes) in Rooms)
+            foreach (var (room, plan, furnitureRoot, drapePrefix, drapes) in Rooms.Concat(HouseRoomPlans.Rooms))
             {
                 var furniture = scene.GetRootGameObjects().FirstOrDefault(go => go.name == furnitureRoot);
                 if (furniture == null)

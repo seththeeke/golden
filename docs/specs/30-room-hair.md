@@ -17,7 +17,8 @@ Every room's starting hair, laid out with the Great Room's layout (docs/specs/23
 1. The room table: each room's brief and its approval.
 2. The kitchen's layout.
 3. One landing per room and a developer command per landing.
-4. Out of scope until their rows are laid out: the garage, the garden, the pool, the game room, the weight room, the girl's room, the boy's room and the kids' bath, and the pool's wet and floating hair.
+4. The layouts of the garage, the garden, the pool, the game room, the weight room, the girl's room, the boy's room and the kids' bath.
+5. The pool's wet hair and the hair floating on its water.
 
 ## 3. Rules
 
@@ -29,15 +30,15 @@ Every room's starting hair, laid out with the Great Room's layout (docs/specs/23
 | Room | Brief | Status |
 |---|---|---|
 | Great Room | An ocean of hair in the east that holds the master bedroom and east hall doors and leads toward the pantry; about half full across the room, thinning toward the kitchen door; extra-large heaps at the west hall door (docs/specs/23-house-graybox.md rule 3.21) | Approved, 2027-01-01 |
-| Kitchen | Both lanes beside the island held by hair and cleared to pass; fuller toward the appliances; a large share on and round the table; an easy way in from the Great Room; the wine cellar left clear for Goldie (rule 3.2) | In review |
-| Garage | A good share blocking; the car mostly covered; the way to the garden door mostly held | Pending |
-| Garden | Light hair, mostly in small patches in corners and on a few benches | Pending |
-| Pool | Fairly covered; large heaps on one lounger more than the others, a lot on the slide, the diving board and the bar; light hair on the other chairs; some hair by the pool reads as wet, and hair floats on the water | Pending |
-| Game room | Covered heavily, so the player weighs another way round; a long task to get through | Pending |
-| Weight room | A lot of hair, gathered on the equipment; an easy way to the next door | Pending |
-| Girl's room | A lot of hair, hard to move through | Pending |
-| Boy's room | A lot of hair, hard to move through | Pending |
-| Kids' bath | A little hair | Pending |
+| Kitchen | Both lanes beside the island held by hair and cleared to pass; fuller toward the appliances; a large share on and round the table; an easy way in from the Great Room; the wine cellar left clear for Goldie (rule 3.2) | Approved, 2027-01-01 |
+| Garage | A good share blocking (rule 3.4); the car mostly covered; the way to the garden door mostly held | In review |
+| Garden | Light hair, mostly in small patches in corners and on a few benches (rule 3.5) | In review |
+| Pool | Fairly covered; large heaps on one lounger more than the others, a lot on the slide, the diving board and the bar; light hair on the other chairs; some hair by the pool reads as wet, and hair floats on the water (rules 3.6 and 3.12) | In review |
+| Game room | Covered heavily, so the player weighs another way round; a long task to get through (rule 3.7) | In review |
+| Weight room | A lot of hair, gathered on the equipment; an easy way to the next door (rule 3.8) | In review |
+| Girl's room | A lot of hair, hard to move through (rule 3.9) | In review |
+| Boy's room | A lot of hair, hard to move through (rule 3.10) | In review |
+| Kids' bath | A little hair (rule 3.11) | In review |
 
 ### 3.2 The Kitchen
 
@@ -89,6 +90,66 @@ Every room's starting hair, laid out with the Great Room's layout (docs/specs/23
 
 3. The developer panel's `Rooms` section holds one `Go to <room>` button per landing, in the table's order. A button moves the player to the landing at rest, facing its yaw, level, whatever the doors and the hair; the room's hair then draws, as it does for any room the player stands in. In a scene with no landing for the room, the panel logs the failure.
 
+### 3.4 to 3.11 The Other Rooms
+
+1. Every plan below uses spacing 2.0 m and 72 hair per square meter at depth 1, and lives in `HouseRoomPlans`. Drape densities: light 90, usual 180, heavy 360 and very heavy 540 hair per square meter of top. A way in runs from each room's first door to past its landing (rule 3.3).
+
+| Rule | Room | Prefix | Interior (x; z) | Seed | Base fill | Shore | Deepening | Tapers |
+|---|---|---|---|---|---|---|---|---|
+| 3.4 | `house-garage` | `house-ga-` | -43.0 to -30.68; -9.144 to 2.5 | 2029 | 0.55 | +z from -3.0 to 0.5, 0.5 m every 5.0 m | +z from -3.0 to 0.0, 1.4 | None |
+| 3.5 | `house-garden` | `house-gd-` | -51.0 to -35.2; 2.7 to 29.7 | 2036 | 0 | None | None | None |
+| 3.6 | `house-pool` | `house-pl-` | -35.0 to -19.0; 13.8 to 29.7 | 2030 | 0.6 | None | None | None |
+| 3.7 | `house-game-room` | `house-gm-` | -20.8 to 6.4; 6.6 to 13.4 | 2031 | 0.85 | None | +x from -18.0 to -12.0, 1.6 | None |
+| 3.8 | `house-gym` | `house-gy-` | -1.4 to 12.0; 13.6 to 21.2 | 2032 | 0.25 | None | None | Scale 3.0, 0.8 to 2.4 m, at (0.9, 19.6), (5.1, 19.85), (8.3, 19.9), (0.0, 16.8) and (4.6, 14.15) |
+| 3.9 | `house-kid-girl` | `house-kg-` | 15.4 to 33.3; 13.6 to 21.0 | 2033 | 0.75 | None | +x from 18.0 to 22.0, 1.4 | None |
+| 3.10 | `house-kid-boy` | `house-kb-` | 24.2 to 33.3; 4.4 to 13.4 | 2034 | 0.75 | None | +z from 5.5 to 8.0, 1.4 | None |
+| 3.11 | `house-kids-bath` | `house-kk-` | 33.5 to 39.5; 9.6 to 17.2 | 2035 | 0.2 | None | None | None |
+
+2. Lanes:
+
+| Room | Lane | Half width (m) | Purpose |
+|---|---|---|---|
+| Garage | (-30.5, -6.0) to (-32.6, -6.0) | 0.7 | The way in from the kitchen |
+| Pool | (-30.5, z) to (-23.5, z) for z 20.0, 21.75 and 23.5 | 0.75 | The water stays bare |
+| Pool | (-22.2, 13.8) to (-22.2, 15.8) | 0.6 | The way in from the pool hall |
+| Game room | (-20.9, 11.6) to (-19.3, 11.6) | 0.6 | The way in from the pool hall |
+| Weight room | (9.75, 13.6) to (8.2, 15.6) to (2.0, 15.6) to (0.4, 13.6) | 0.7 | The easy way from the north hall door to the game room door |
+| Girl's room | (17.5, 13.6) to (17.5, 15.2) | 0.6 | The way in from the north hall |
+| Boy's room | (26.0, 4.4) to (26.0, 6.0) | 0.6 | The way in from the east hall |
+| Kids' bath | (33.5, 11.5) to (34.8, 11.5) and (33.5, 15.3) to (34.8, 15.3) | 0.6 | The ways in from both bedrooms |
+
+3. Gates:
+
+| Gate | Center | Radius (m) | Depth | Purpose |
+|---|---|---|---|---|
+| `house-ga-pile-car-south` | (-36.8, -6.7) | 1.8 | 1.3 | Buries the car |
+| `house-ga-pile-car-north` | (-36.8, -4.6) | 1.8 | 1.3 | Buries the car |
+| `house-ga-pile-garden-door` | (-39.0, 1.3) | 1.6 | 1.6 | Holds the way to the garden door |
+| `house-gd-pile-north-west` | (-49.2, 25.6) | 0.9 | 0.8 | A corner patch |
+| `house-gd-pile-south-west` | (-49.1, 4.6) | 1.0 | 0.8 | A corner patch |
+| `house-gd-pile-north-east` | (-37.0, 27.8) | 1.0 | 0.8 | A corner patch |
+| `house-gd-pile-south-east` | (-37.0, 7.2) | 0.9 | 0.8 | A corner patch |
+| `house-pl-pile-lounger` | (-30.05, 16.0) | 1.2 | 1.8 | The heaped lounger |
+| `house-pl-pile-slide` | (-23.6, 25.2) | 1.3 | 1.5 | The slide |
+| `house-pl-pile-slide-ladder` | (-22.3, 26.4) | 1.0 | 1.8 | The slide's ladder |
+| `house-pl-pile-diving-board` | (-33.0, 21.75) | 1.3 | 1.5 | The diving board |
+| `house-pl-pile-bar` | (-21.8, 28.0) | 1.4 | 1.5 | The bar |
+| `house-gm-pile-gym-door` | (0.4, 12.2) | 1.6 | 1.8 | Holds the game room's door to the weight room |
+| `house-gy-pile-squat-rack` | (0.9, 19.6) | 1.3 | 1.6 | The squat rack |
+
+4. Drapes, each id the room prefix, `drape-` and the piece's name in lower case:
+
+| Room | Root | Very heavy | Heavy | Usual | Light |
+|---|---|---|---|---|---|
+| Garden | `Garden` | None | None | `BenchWestNook`, `BenchNorthWalk`, `BenchSouthNook` | None |
+| Pool | `PoolFurniture` | `PoolLounger2`, `PoolSlide`, `PoolDivingBoard`, `PoolBarCounter` | None | None | `PoolLounger1`, `PoolLounger3`, `PoolLounger4`, `PoolChair1` to `PoolChair4` |
+| Game room | `GameRoomFurniture` | None | `PoolTable`, `PingPongTable`, `SectionalMain`, `SectionalReturn`, `LoungeCoffeeTable` | None | None |
+| Weight room | `GymFurniture` | `GymBench`, `GymTreadmill1`, `GymTreadmill2`, `GymRower`, `GymElliptical`, `GymExerciseBike`, `GymDumbbellRack` | None | None | None |
+| Girl's room | `KidGirlFurniture` | `GirlBed` | `CraftTable` | None | None |
+| Boy's room | `KidBoyFurniture` | `BoyBed` | `BoyDesk` | None | None |
+
+5. Cover, the share of each interior under heaps: the garage 70% to 95%, with the car's footprint (x -37.8 to -35.8, z -7.9 to -3.4) at least 90% and the way to the garden door held; the garden 0.5% to 5%; the pool 50% to 75%, with its water (x -31.0 to -23.0, z 19.5 to 24.0) at most 2%; the game room at least 80%, with the door to the weight room held; the weight room 25% to 55%, with its way between doors clear of hair by the player's radius; each bedroom 65% to 95%; the kids' bath 5% to 30%.
+
 ## 4. Types
 
 ### 4.1 RHAIR-1, Golden.Runtime
@@ -113,10 +174,11 @@ public sealed class GoToRoomCommand : IDevCommand
 }
 ```
 
-### 4.3 RHAIR-1, Golden.Editor
+### 4.3 RHAIR-1 and RHAIR-2, Golden.Editor
 
 1. `HouseHair.KitchenPlan`, the plan of rule 3.2.1, and the room list `HouseHair` builds from: room, plan, furniture root, drape prefix and drapes.
 2. `HouseLandings.Build(Scene scene)`, run after `HouseHair.Build`, and its table of rule 3.3.2.
+3. `HouseRoomPlans`: the plans of rules 3.4 to 3.11 and their room list, which `HouseHair` builds after its own.
 
 ## 5. Configuration
 
@@ -134,7 +196,7 @@ The playground has no landings; its `Rooms` buttons log that the scene has no la
 
 | Tier | Test | Checks |
 |---|---|---|
-| Functional (PlayMode) | `HouseRoomHairTests` | Rule 3.2: the kitchen's zones, the held lanes, the cover, the clear cellar and way in; rule 3.3: one landing per command, each in its room and clear of every heap, and `Go to Kitchen` sets the player down facing west with the kitchen's hair drawn |
+| Functional (PlayMode) | `HouseRoomHairTests` | Rules 3.4 to 3.11: every room's zones and cover, the buried car, the bare water, the held doors and the weight room's clear way; rule 3.2: the kitchen's zones, the held lanes, the cover, the clear cellar and way in; rule 3.3: one landing per command, each in its room and clear of every heap, and `Go to Kitchen` sets the player down facing west with the kitchen's hair drawn |
 | Functional (PlayMode) | `HouseHairTests` | The Great Room's own zones, with other rooms' zones beside them |
 | Functional (PlayMode) | `DevPanelTests` | The panel's sections end with `Rooms` |
 
@@ -148,10 +210,23 @@ The playground has no landings; its `Rooms` buttons log that the scene has no la
 4. Done when: every gate passes and the kitchen row is In review.
 5. Playground check: the developer panel shows the `Rooms` section.
 
-### RHAIR-2 onward
+### RHAIR-2: The other rooms
 
-Each later leg lays out one Pending row of rule 3.1 from its brief, in the table's order, with its own rule, tests and landing check, and moves its row to In review.
+1. Requires: `RHAIR-1`.
+2. Build: rules 3.4 to 3.11; `HouseRoomPlans`.
+3. Tests: `HouseRoomHairTests` for rules 3.4 to 3.11.
+4. Done when: every gate passes and each row of rule 3.1 but the pool's wet and floating hair is In review.
+5. Playground check: unchanged.
+
+### RHAIR-3: Wet and floating hair
+
+1. Requires: `RHAIR-2`.
+2. Build: rule 3.12.
+3. Tests: rule 3.12's tests.
+4. Done when: every gate passes and the pool row is In review in full.
+5. Playground check: unchanged.
 
 ## Appendix: Implementation Progress
 
 1. 2027-01-01, RHAIR-1: the kitchen and the landings, built for the owner's review. The kitchen holds 22 heaps and 6,820 hair in them, 53% of its floor under heaps, with the table's drape beside them. The landings of the east hall, the master bedroom and the west hall stand 0.8 m to 1.1 m past their doors, clear of the Great Room's gate heaps that reach through the wall. Batch verify: EditMode 1,019 of 1,019, coverage lowest 96.43%, PlayMode 507 of 507, build and smoke pass.
+2. 2027-01-01, RHAIR-2: the kitchen row approved by the owner; the other eight rooms laid out for review. The garden's corner patches stand inside its hedge border, on the paths; the slide's drape covers only its 0.7 m platform, so a second gate heap stands at its ladder. Batch verify: EditMode 1,019 of 1,019, coverage lowest 96.43%, PlayMode 509 of 509, build and smoke pass.

@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/30-room-hair.md leg RHAIR-1: the kitchen's hair (rule 3.2) and the room landings with their developer commands (rule 3.3).</summary>
+    /// <summary>docs/specs/30-room-hair.md legs RHAIR-1 and RHAIR-2: the kitchen's hair (rule 3.2), the room landings with their developer commands (rule 3.3), and every other room's hair (rules 3.4 to 3.11).</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HouseRoomHairTests : InputTestFixture
     {
@@ -158,6 +158,75 @@ namespace Golden.Runtime.Tests.House
             Assert.IsTrue(Object.FindAnyObjectByType<HairField>()!.IsRevealed(Kitchen), "the kitchen's hair does not draw");
         }
 
+        /// <summary>Rules 3.4 to 3.11: each room's level room, id prefix, interior, fewest generated heaps, cover range, gates and drapes.</summary>
+        private static readonly (string Room, string Prefix, float MinX, float MaxX, float MinZ, float MaxZ, int Heaps, float LeastCover, float MostCover, string[] Gates, string[] Drapes)[] Rooms =
+        {
+            ("house-garage", "house-ga-", -43.0f, -30.68f, -9.144f, 2.5f, 15, 0.7f, 0.95f, new[] { "house-ga-pile-car-south", "house-ga-pile-car-north", "house-ga-pile-garden-door" }, new string[0]),
+            ("house-garden", "house-gd-", -51.0f, -35.2f, 2.7f, 29.7f, 0, 0.005f, 0.05f, new[] { "house-gd-pile-north-west", "house-gd-pile-south-west", "house-gd-pile-north-east", "house-gd-pile-south-east" }, new[] { "house-gd-drape-benchwestnook", "house-gd-drape-benchnorthwalk", "house-gd-drape-benchsouthnook" }),
+            ("house-pool", "house-pl-", -35.0f, -19.0f, 13.8f, 29.7f, 20, 0.5f, 0.75f, new[] { "house-pl-pile-lounger", "house-pl-pile-slide", "house-pl-pile-slide-ladder", "house-pl-pile-diving-board", "house-pl-pile-bar" }, new[] { "house-pl-drape-poollounger2", "house-pl-drape-poolslide", "house-pl-drape-pooldivingboard", "house-pl-drape-poolbarcounter", "house-pl-drape-poolchair1" }),
+            ("house-game-room", "house-gm-", -20.8f, 6.4f, 6.6f, 13.4f, 20, 0.8f, 1f, new[] { "house-gm-pile-gym-door" }, new[] { "house-gm-drape-pooltable", "house-gm-drape-pingpongtable", "house-gm-drape-sectionalmain" }),
+            ("house-gym", "house-gy-", -1.4f, 12.0f, 13.6f, 21.2f, 5, 0.25f, 0.55f, new[] { "house-gy-pile-squat-rack" }, new[] { "house-gy-drape-gymbench", "house-gy-drape-gymtreadmill1", "house-gy-drape-gymrower" }),
+            ("house-kid-girl", "house-kg-", 15.4f, 33.3f, 13.6f, 21.0f, 15, 0.65f, 0.95f, new string[0], new[] { "house-kg-drape-girlbed", "house-kg-drape-crafttable" }),
+            ("house-kid-boy", "house-kb-", 24.2f, 33.3f, 4.4f, 13.4f, 10, 0.65f, 0.95f, new string[0], new[] { "house-kb-drape-boybed", "house-kb-drape-boydesk" }),
+            ("house-kids-bath", "house-kk-", 33.5f, 39.5f, 9.6f, 17.2f, 1, 0.05f, 0.3f, new string[0], new string[0]),
+        };
+
+        [UnityTest]
+        public IEnumerator EveryRoomsHairLoadsInItsRoomAndCoversWhatItsBriefAsks()
+        {
+            yield return _player.Load(Scene);
+            var zones = _player.Session.Definition.Level.Zones;
+            var piles = Piles();
+            foreach (var room in Rooms)
+            {
+                var heaps = 0;
+                foreach (var zone in zones.Items)
+                {
+                    if (zone.Id.Value.StartsWith(room.Prefix, System.StringComparison.Ordinal))
+                    {
+                        Assert.AreEqual(new RoomId(room.Room), zone.RoomId, zone.Id.Value);
+                        heaps += zone.Id.Value.StartsWith(room.Prefix + "heap-", System.StringComparison.Ordinal) ? 1 : 0;
+                    }
+                }
+
+                Assert.GreaterOrEqual(heaps, room.Heaps, $"{room.Room}'s generated heaps");
+                foreach (var id in room.Gates)
+                {
+                    Assert.IsTrue(zones.TryGet(new ZoneId(id), out var gate), $"no zone {id}");
+                    Assert.AreEqual(HairZoneShape.PILE, gate.Shape, id);
+                }
+
+                foreach (var id in room.Drapes)
+                {
+                    Assert.IsTrue(zones.TryGet(new ZoneId(id), out var drape), $"no zone {id}");
+                    Assert.AreEqual(HairZoneShape.DRAPE, drape.Shape, id);
+                }
+
+                var cover = Coverage(piles, room.MinX, room.MaxX, room.MinZ, room.MaxZ, (x, z) => true);
+                Assert.That(cover, Is.InRange(room.LeastCover, room.MostCover), $"{room.Room}'s cover");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheCarIsBuriedTheWaterIsBareTheGymsWayIsClearAndTheDoorsBeyondAreHeld()
+        {
+            yield return _player.Load(Scene);
+            var piles = Piles();
+            Assert.GreaterOrEqual(Coverage(piles, -37.8f, -35.8f, -7.9f, -3.4f, (x, z) => true), 0.9f, "the car");
+            Assert.IsTrue(Under(piles, -39.0f, 2.2f), "the way to the garden door");
+            Assert.LessOrEqual(Coverage(piles, -31.0f, -23.0f, 19.5f, 24.0f, (x, z) => true), 0.02f, "the pool's water");
+            Assert.IsTrue(Under(piles, 0.4f, 13.0f), "the game room's door to the weight room");
+            foreach (var (ax, az, bx, bz) in new[] { (9.75f, 14.2f, 8.2f, 15.6f), (8.2f, 15.6f, 2.0f, 15.6f), (2.0f, 15.6f, 0.8f, 14.1f) })
+            {
+                for (var t = 0f; t <= 1f; t += 0.05f)
+                {
+                    var x = Mathf.Lerp(ax, bx, t);
+                    var z = Mathf.Lerp(az, bz, t);
+                    Assert.IsFalse(piles.Exists(p => Vector2.Distance(new Vector2(x, z), new Vector2(p.Center.X, p.Center.Z)) < p.RadiusMeters + HairZoneRegistry.PlayerRadius), $"the weight room's way between its doors meets hair at ({x:F2}, {z:F2})");
+                }
+            }
+        }
+
         private List<HairZoneDefinition> Piles()
         {
             var piles = new List<HairZoneDefinition>();
@@ -198,13 +267,16 @@ namespace Golden.Runtime.Tests.House
             piles.Exists(p => ((p.Center.X - x) * (p.Center.X - x)) + ((p.Center.Z - z) * (p.Center.Z - z)) < p.RadiusMeters * p.RadiusMeters);
 
         /// <summary>The share of the kitchen's floor cells where <paramref name="inside"/> holds that lie under a pile, on a 0.1 m grid.</summary>
-        private static float Coverage(List<HairZoneDefinition> piles, System.Func<float, float, bool> inside)
+        private static float Coverage(List<HairZoneDefinition> piles, System.Func<float, float, bool> inside) => Coverage(piles, MinX, MaxX, MinZ, MaxZ, inside);
+
+        /// <summary>The share of the floor cells in the rectangle where <paramref name="inside"/> holds that lie under a pile, on a 0.1 m grid.</summary>
+        private static float Coverage(List<HairZoneDefinition> piles, float minX, float maxX, float minZ, float maxZ, System.Func<float, float, bool> inside)
         {
             var cells = 0;
             var covered = 0;
-            for (var x = MinX + 0.05f; x < MaxX; x += 0.1f)
+            for (var x = minX + 0.05f; x < maxX; x += 0.1f)
             {
-                for (var z = MinZ + 0.05f; z < MaxZ; z += 0.1f)
+                for (var z = minZ + 0.05f; z < maxZ; z += 0.1f)
                 {
                     if (!inside(x, z))
                     {
