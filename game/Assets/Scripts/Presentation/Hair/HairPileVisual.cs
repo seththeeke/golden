@@ -39,6 +39,8 @@ namespace Golden.Presentation.Hair
         private uint _seed;
         private float _lumpiness;
         private float _normalization = 1f;
+        private Func<float>? _external;
+        private bool _growing;
 
         /// <summary>The id of the room the pile lies in.</summary>
         public string Room { get; private set; } = "";
@@ -154,19 +156,34 @@ namespace Golden.Presentation.Hair
             }
 
             _session = session;
-            Room = zone.RoomId.Value;
+            Setup(zone.RoomId.Value, (float)zone.RadiusMeters, (float)zone.InitialHair);
+        }
+
+        /// <summary>Binds the pile to hair that is not a level zone, such as the boss's (docs/specs/29-goldie-art.md rule 3.4.1): <paramref name="fraction"/> gives the hair shown, 0 to 1; a <paramref name="growing"/> pile's rising hair is growth, not a refill.</summary>
+        internal void BindExternal(HairVisualConfig visuals, string id, string room, float radius, float fullHair, Func<float> fraction, bool growing)
+        {
+            config = visuals;
+            zoneId = id;
+            _external = fraction;
+            _growing = growing;
+            Setup(room, radius, fullHair);
+        }
+
+        private void Setup(string room, float radius, float initialHair)
+        {
+            Room = room;
             _seed = unchecked((uint)StableHash.Fnv1a32(zoneId));
             _lumpiness = 0.6f + (0.4f * HairHeap.Rand(_seed, 40u));
             _normalization = HairHeap.Normalization(_seed % 65521u, _lumpiness);
-            _tierHeights = new float[config.PileModels.Count];
+            _tierHeights = new float[config!.PileModels.Count];
             for (var i = 0; i < _tierHeights.Length; i++)
             {
                 // Each model stands at least as tall as the one below it.
                 _tierHeights[i] = Mathf.Max(TierHeight(config.PileModels[i].Model), i > 0 ? _tierHeights[i - 1] : 0f);
             }
 
-            _radius = (float)zone.RadiusMeters;
-            _initialHair = (float)zone.InitialHair;
+            _radius = radius;
+            _initialHair = initialHair;
             _yaw = (float)(new SeededRandom(StableHash.Fnv1a32(zoneId)).NextDouble() * FullTurnDegrees);
             _displayed = Actual();
             _lastActual = _displayed;
@@ -273,11 +290,11 @@ namespace Golden.Presentation.Hair
             return (top > 0f ? top : 0.6f) * HeapFlattening;
         }
 
-        private float Actual() => _session == null ? 0f : (float)_session.Hair.RemainingFraction(_zone);
+        private float Actual() => _external != null ? Mathf.Clamp01(_external()) : _session == null ? 0f : (float)_session.Hair.RemainingFraction(_zone);
 
         private void Update()
         {
-            if (_session == null || config == null)
+            if ((_session == null && _external == null) || config == null)
             {
                 return;
             }
@@ -289,7 +306,7 @@ namespace Golden.Presentation.Hair
                 {
                     _removed += _lastActual - actual;
                 }
-                else if (actual > _lastActual + 1e-4f)
+                else if (actual > _lastActual + 1e-4f && !_growing)
                 {
                     ClearBites();
                     Generation++;
@@ -329,7 +346,7 @@ namespace Golden.Presentation.Hair
 
         private void Apply()
         {
-            var visible = enabled && _session != null && config != null && _displayed >= HairEase.HiddenBelow;
+            var visible = enabled && (_session != null || _external != null) && config != null && _displayed >= HairEase.HiddenBelow;
             _shown = visible ? ModelFor(_displayed * _initialHair) : -1;
         }
 

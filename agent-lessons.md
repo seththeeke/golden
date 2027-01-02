@@ -581,3 +581,18 @@ The first capture of the strands showed shards across the whole room and cost a 
 
 1. Take projection terms as magnitudes (`abs(UNITY_MATRIX_P._m11)`) wherever a shader sizes something by pixels.
 2. Before writing a component, check which assemblies its file may reference (`*.asmdef` `references`). Presentation code that needs scene data from a Runtime component gets its own Presentation component, written by the builders beside the Runtime one.
+
+# 39. A capture script that outlives Play Mode moves the scene itself
+
+## Problem Statement
+
+Capture scripts run with `script eval` teleported the player with `PlayerMotor.Teleport` while awaiting delays. When one outlived Play Mode (a timeout, an exception, or a `playmode stop` racing it), its last teleports ran in Edit Mode and moved the scene's own Player into Goldie's barn, 200 m under the playground. The next `PlaygroundBuilder.Rebuild`, which keeps the Player where it stands, saved the scene that way, and three hair tests failed because the player started outside every room.
+
+## Why it was bad
+
+A round of debugging went to the room reveal and the save files before the scene's Player turned out to be the cause.
+
+## What to do instead
+
+1. Start every capture script with `if (!Application.isPlaying) return "not playing";` and check it again after each await.
+2. Before committing a rebuilt scene, check that the Player stands at its spawn: the playground's at (0, 0, -8), the house's at (0, 0, -11.7).

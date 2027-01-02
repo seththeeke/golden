@@ -14,6 +14,9 @@ namespace Golden.Presentation.Boss
         private const float ArcPerMeter = 0.25f;
 
         [SerializeField] private Material? hairMaterial;
+        [SerializeField] private Material[] furLayers = Array.Empty<Material>();
+        [SerializeField] private Material? trailMaterial;
+        [SerializeField] private Golden.Presentation.Hair.HairVisualConfig? hairConfig;
 
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
         private readonly List<Flight> _flights = new List<Flight>();
@@ -35,6 +38,14 @@ namespace Golden.Presentation.Boss
         /// <summary>Sets the material; for tests and the builders.</summary>
         internal void Configure(Material? hair) => hairMaterial = hair;
 
+        /// <summary>Sets the fur, the trail and the hair the balls burst into; for the builders (docs/specs/29-goldie-art.md rule 3.4.2).</summary>
+        internal void ConfigureFur(Material[] fur, Material? trail, Golden.Presentation.Hair.HairVisualConfig? hair)
+        {
+            furLayers = fur;
+            trailMaterial = trail;
+            hairConfig = hair;
+        }
+
         private void OnLaunched(HairballLaunched launched)
         {
             var from = new Vector3(launched.From.X, launched.From.Y, launched.From.Z);
@@ -50,6 +61,27 @@ namespace Golden.Presentation.Boss
         {
             var renderer = PrimitiveFactory.Create(PrimitiveType.Sphere, "Hairball", transform, hairMaterial, true);
             renderer.transform.localScale = Vector3.one * BallDiameter;
+            if (furLayers.Length > 0)
+            {
+                // A ball of her fur: the sphere grows shell fur, one material per layer.
+                var materials = new Material[1 + furLayers.Length];
+                materials[0] = hairMaterial!;
+                Array.Copy(furLayers, 0, materials, 1, furLayers.Length);
+                renderer.sharedMaterials = materials;
+            }
+
+            if (trailMaterial != null)
+            {
+                var trail = renderer.gameObject.AddComponent<TrailRenderer>();
+                trail.sharedMaterial = trailMaterial;
+                trail.time = 0.35f;
+                trail.widthCurve = new AnimationCurve(new Keyframe(0f, BallDiameter * 0.7f), new Keyframe(1f, 0f));
+                trail.startColor = new Color(1.4f, 1.0f, 0.45f, 0.8f);
+                trail.endColor = new Color(1f, 0.7f, 0.3f, 0f);
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trail.minVertexDistance = 0.1f;
+            }
+
             return renderer.transform;
         }
 
@@ -61,6 +93,10 @@ namespace Golden.Presentation.Boss
                 flight.Seconds += Time.deltaTime;
                 var t = Mathf.Clamp01(flight.Seconds / flight.Duration);
                 flight.Ball.position = Vector3.Lerp(flight.From, flight.To, t) + (Vector3.up * (4f * flight.Arc * t * (1f - t)));
+                // It tumbles as it flies, and wobbles like a wad of fur.
+                flight.Ball.Rotate(new Vector3(540f, 220f, 90f) * Time.deltaTime, Space.Self);
+                var wobble = 1f + (0.12f * Mathf.Sin(flight.Seconds * 31f));
+                flight.Ball.localScale = new Vector3(BallDiameter * wobble, BallDiameter / wobble, BallDiameter * wobble);
                 if (t >= 1f)
                 {
                     Release(i);
@@ -91,6 +127,17 @@ namespace Golden.Presentation.Boss
         {
             var ball = _flights[index].Ball;
             _flights.RemoveAt(index);
+            if (hairConfig != null)
+            {
+                // It bursts where it lands, fur tumbling out over the new mound.
+                Golden.Presentation.Hair.HairField.For(gameObject).EmitAt(ball.position, 0.18f, 9, hairConfig, null, 0.5f);
+            }
+
+            if (ball.TryGetComponent<TrailRenderer>(out var trail))
+            {
+                trail.Clear();
+            }
+
             ball.gameObject.SetActive(false);
             _pool.Push(ball);
         }

@@ -14,17 +14,24 @@ namespace Golden.Presentation.Boss
         public const float HeightMeters = 20f;
 
         private const float FadePerSecond = 0.5f;
-        private const float ColumnAlpha = 0.35f;
+        private const float ColumnAlpha = 0.1f;
         private const float ParticleLifetime = 4f;
-        private const float ParticleRate = 90f;
+        private const float ParticleRate = 150f;
         private const float ParticleRise = 4f;
         private const float ParticleSwirl = 0.6f;
-        private const float ParticleSizeMin = 2f;
-        private const float ParticleSizeMax = 4.5f;
-        private const int MaxParticles = 500;
+        private const float ParticleSizeMin = 3.5f;
+        private const float ParticleSizeMax = 7.5f;
+        private const int MaxParticles = 900;
 
         [SerializeField] private Material? columnMaterial;
         [SerializeField] private Material? particleMaterial;
+        [SerializeField] private Material? boltMaterial;
+        private const int Bolts = 4;
+        private const int BoltPoints = 9;
+        private readonly LineRenderer?[] _bolts = new LineRenderer?[Bolts];
+        private readonly float[] _boltLife = new float[Bolts];
+        private readonly float[] _boltNext = new float[Bolts];
+        private float _radius = 6f;
 
         private GameSession? _session;
         private MeshRenderer? _column;
@@ -63,6 +70,24 @@ namespace Golden.Presentation.Boss
             particleMaterial = particles;
         }
 
+        /// <summary>Sets the lightning's material; for the builders (docs/specs/29-goldie-art.md rule 3.4.3).</summary>
+        internal void ConfigureBolts(Material? bolt) => boltMaterial = bolt;
+
+        /// <summary>Bolts lit now, for tests.</summary>
+        public int BoltsLit
+        {
+            get
+            {
+                var lit = 0;
+                foreach (var bolt in _bolts)
+                {
+                    lit += bolt != null && bolt.enabled ? 1 : 0;
+                }
+
+                return lit;
+            }
+        }
+
         private void Update()
         {
             if (_session == null || _column == null)
@@ -74,6 +99,59 @@ namespace Golden.Presentation.Boss
             IsShowing = step == BossStep.RAGE || step == BossStep.STORM;
             _opacity = Mathf.MoveTowards(_opacity, IsShowing ? 1f : 0f, FadePerSecond * Time.deltaTime);
             Apply();
+            Lightning(Time.deltaTime);
+        }
+
+        /// <summary>Lightning in the cloud: jagged bolts from its crown down toward Goldie, each for a blink, at random.</summary>
+        private void Lightning(float deltaSeconds)
+        {
+            if (boltMaterial == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < Bolts; i++)
+            {
+                var bolt = _bolts[i];
+                if (bolt == null)
+                {
+                    var host = new GameObject("Bolt" + i);
+                    host.transform.SetParent(transform, false);
+                    bolt = host.AddComponent<LineRenderer>();
+                    bolt.sharedMaterial = boltMaterial;
+                    bolt.positionCount = BoltPoints;
+                    bolt.useWorldSpace = false;
+                    bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    bolt.receiveShadows = false;
+                    bolt.enabled = false;
+                    _bolts[i] = bolt;
+                    _boltNext[i] = Random.Range(0.2f, 1.2f);
+                }
+
+                _boltLife[i] -= deltaSeconds;
+                _boltNext[i] -= deltaSeconds;
+                if (_opacity > 0.5f && _boltNext[i] <= 0f)
+                {
+                    _boltLife[i] = Random.Range(0.06f, 0.16f);
+                    _boltNext[i] = Random.Range(0.35f, 1.4f);
+                    var angle = Random.Range(0f, Mathf.PI * 2f);
+                    var top = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (_radius * Random.Range(0.2f, 0.8f)) + (Vector3.up * Random.Range(15f, 19f));
+                    var bottom = new Vector3(Random.Range(-1f, 1f), Random.Range(5f, 9f), Random.Range(-1f, 1f)) * 1f;
+                    for (var k = 0; k < BoltPoints; k++)
+                    {
+                        var t = k / (float)(BoltPoints - 1);
+                        var jag = k == 0 || k == BoltPoints - 1 ? Vector3.zero : Random.insideUnitSphere * 1.1f;
+                        bolt.SetPosition(k, Vector3.Lerp(top, bottom, t) + jag);
+                    }
+
+                    var width = Random.Range(0.12f, 0.3f);
+                    bolt.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, width * 0.3f));
+                    bolt.startColor = new Color(2.2f, 1.6f, 3.2f, 1f);
+                    bolt.endColor = new Color(1.4f, 0.8f, 2.6f, 1f);
+                }
+
+                bolt.enabled = _boltLife[i] > 0f && _opacity > 0.5f;
+            }
         }
 
         private void Apply()
@@ -104,6 +182,7 @@ namespace Golden.Presentation.Boss
             }
 
             _block = new MaterialPropertyBlock();
+            _radius = radius;
             _column = PrimitiveFactory.Create(PrimitiveType.Cylinder, "Column", transform, columnMaterial, false);
             _column.transform.localPosition = new Vector3(0f, HeightMeters / 2f, 0f);
             _column.transform.localScale = new Vector3(2f * radius, HeightMeters / 2f, 2f * radius);
@@ -117,7 +196,8 @@ namespace Golden.Presentation.Boss
             main.startLifetime = ParticleLifetime;
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(ParticleSizeMin, ParticleSizeMax);
-            main.startColor = new Color(CloudColor.r, CloudColor.g, CloudColor.b, 0.5f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.32f, 0.14f, 0.5f, 0.55f), new Color(0.55f, 0.28f, 0.78f, 0.4f));
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.maxParticles = MaxParticles;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             var emission = _particles.emission;

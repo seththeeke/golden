@@ -4,7 +4,9 @@
 // length, so the shells read as thousands of fine strands; occlusion darkens the roots, the
 // tips let light through, and the coat sags, sways, leans to suction and thins in bites.
 // Vertex color R is the envelope's baked occlusion. A pile's body is a flat disc lifted into its
-// heap (HairHeap.hlsl), its occlusion from the heap's height.
+// heap (HairHeap.hlsl), its occlusion from the heap's height. Outside the field, a renderer lists one shell
+// material per layer after its own (Unity draws the last submesh again for each extra material), each
+// material's _ShellLayer its layer: the dog bed's fleece and Goldie's coat grow fur this way.
 Shader "Golden/HairShell"
 {
     Properties
@@ -19,6 +21,9 @@ Shader "Golden/HairShell"
         _Curl ("Curl", Float) = 0.35
         _WindStrength ("Wind Sway", Float) = 0.02
         _SuctionResponse ("Suction Response", Range(0, 1)) = 1
+        _ShellLayer ("Shell Layer (renderer stacks)", Range(0, 1)) = 0
+        _UseVertexOcclusion ("Use Vertex Occlusion", Range(0, 1)) = 1
+        _UseVertexMask ("Use Vertex Mask (B shortens the fur)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -40,6 +45,9 @@ Shader "Golden/HairShell"
             float _Curl;
             float _WindStrength;
             half _SuctionResponse;
+            float _ShellLayer;
+            float _UseVertexOcclusion;
+            float _UseVertexMask;
         CBUFFER_END
 
         #include "HairField.hlsl"
@@ -70,6 +78,10 @@ Shader "Golden/HairShell"
         {
             float4 data = HairInstanceData();
             layer = data.x;
+#if !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            // Outside the hair field a renderer draws its fur as a stack of materials, one per layer: the layer is the material's.
+            layer = _ShellLayer;
+#endif
             float thickness = data.w > 0 ? data.w : 1.0;
             if (HairInstanceHeap().x > 0)
             {
@@ -83,10 +95,12 @@ Shader "Golden/HairShell"
             {
                 rootOS = HairBite(input.positionOS.xyz, eaten);
                 normalOS = normalize(input.normalOS);
-                occlusion = input.color.r;
+                occlusion = lerp(1.0, input.color.r, _UseVertexOcclusion);
             }
 
             float height = _ShellHeight * (0.55 + 0.45 * occlusion) * (1.0 - eaten) * thickness;
+            // A mask baked into vertex color B keeps fur short where a face must read: eyes, nose, mouth.
+            height *= 1.0 - saturate(input.color.b * _UseVertexMask) * 0.9;
             // Fur lies down: each strand rises off the surface, then is combed along it by gravity and sags at the tip.
             float3 down = float3(0, -1, 0);
             float3 comb = down - normalOS * dot(down, normalOS);

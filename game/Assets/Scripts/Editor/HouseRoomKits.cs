@@ -154,6 +154,12 @@ namespace Golden.Editor
             var names = new HashSet<string>();
             foreach (var (piece, path) in Pieces(scene, kit))
             {
+                // Goldie's sign is built after the skins and keeps its placeholder (docs/specs/27-final-boss.md leg BOSS-6).
+                if (piece.GetComponentInChildren<Golden.Runtime.Boss.GoldieDoorSign>(true) != null && piece.GetComponent<Golden.Runtime.Doors.DoorStation>() == null)
+                {
+                    continue;
+                }
+
                 var parts = PartsOf(piece, skinned, kit == "Garden");
                 if (parts.Count == 0)
                 {

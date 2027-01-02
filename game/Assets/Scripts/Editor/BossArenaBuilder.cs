@@ -177,17 +177,23 @@ namespace Golden.Editor
 
             var goldie = new GameObject("Goldie");
             goldie.transform.SetParent(arena, false);
-            goldie.AddComponent<GoldieView>().Configure(DogCoat(), bedMaterial);
+            var goldieView = goldie.AddComponent<GoldieView>();
+            goldieView.Configure(DogCoat(), bedMaterial);
+            GoldieSkin.Apply(goldieView, AssetDatabase.LoadAssetAtPath<Golden.Presentation.Hair.HairVisualConfig>("Assets/Art/Placeholder/HairVisuals.asset"));
 
             var cloud = new GameObject("StormCloud");
             cloud.transform.SetParent(arena, false);
-            cloud.AddComponent<StormCloudView>().Configure(CloudColumnMaterial(), CloudParticleMaterial());
+            var cloudView = cloud.AddComponent<StormCloudView>();
+            cloudView.Configure(CloudColumnMaterial(), CloudParticleMaterial());
+            cloudView.ConfigureBolts(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Fx/FxStreak.mat"));
             var blockerObject = new GameObject("CloudBlocker") { layer = PlaygroundBuilder.EnvironmentLayer };
             blockerObject.transform.SetParent(cloud.transform, false);
             var blocker = blockerObject.AddComponent<CapsuleCollider>();
             blocker.direction = 1;
             blocker.enabled = false;
 
+            // The Blender barn over the gray-box shell (docs/specs/29-goldie-art.md section 3.1).
+            BossArenaSkins.Apply(arena, inward);
             return new BossArena(arena, entrance, passageReturn, passagePortal, exitPortal, gate, bed, blocker, inward);
         }
 
@@ -218,7 +224,9 @@ namespace Golden.Editor
             var fader = Overlay(systems.transform, "ScreenFader", 18).gameObject.AddComponent<ScreenFader>();
             fader.Configure(fader.GetComponent<UIDocument>());
             var splatDocument = Overlay(systems.transform, "SplatOverlay", 5);
-            splatDocument.gameObject.AddComponent<SplatOverlay>().Configure(splatDocument);
+            var splat = splatDocument.gameObject.AddComponent<SplatOverlay>();
+            splat.Configure(splatDocument);
+            splat.ConfigureFur(AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/HairTuftCard.png"), AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/HairWispCard.png"));
             var endDocument = Overlay(systems.transform, "EndSequence", 16);
 
             var finalShot = new GameObject("FinalShot");
@@ -232,7 +240,10 @@ namespace Golden.Editor
             var registry = systems.AddComponent<BossPileRegistry>();
             registry.Configure(player != null ? player.transform : null);
             systems.AddComponent<BossPileView>().Configure(PlaygroundBuilder.HairVisuals(), HoleMaterial());
-            systems.AddComponent<HairballView>().Configure(PlaygroundBuilder.LitMaterial("Hair", PlaygroundBuilder.Hex(0xD9A441)));
+            var hairballs = systems.AddComponent<HairballView>();
+            hairballs.Configure(PlaygroundBuilder.LitMaterial("Hair", PlaygroundBuilder.Hex(0xD9A441)));
+            hairballs.ConfigureFur(GoldieSkin.HairballFur(), AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Fx/FxStreak.mat"),
+                AssetDatabase.LoadAssetAtPath<Golden.Presentation.Hair.HairVisualConfig>("Assets/Art/Placeholder/HairVisuals.asset"));
             systems.AddComponent<BossHudPanel>().Configure(hud);
             endDocument.gameObject.AddComponent<EndSequence>().Configure(endDocument, input, look, fader, camera);
 
@@ -599,8 +610,10 @@ namespace Golden.Editor
                 spot.innerSpotAngle = 30f;
             }
 
-            var fill = PlaygroundBuilder.Fixture(lights.transform, "Fill", Vector3.up * 5f);
-            PlaygroundBuilder.AddLight(fill, Vector3.zero, LightType.Point, 45f, 18f, LightShadows.None);
+            // The fill hangs under the ridge and reaches every wall, warm as the hay (docs/specs/29-goldie-art.md rule 3.1.6).
+            var fill = PlaygroundBuilder.Fixture(lights.transform, "Fill", Vector3.up * 12f);
+            var fillLight = PlaygroundBuilder.AddLight(fill, Vector3.zero, LightType.Point, 48f, 140f, LightShadows.None);
+            fillLight.color = new Color(1f, 0.82f, 0.6f);
         }
 
         /// <summary>The bed: an oval 8 by 6 m and 1.2 m high at the center, whose convex collider on layer Station blocks movement and takes focus, with a cushion on top.</summary>
@@ -717,9 +730,11 @@ namespace Golden.Editor
                 material.shader = shader;
             }
 
-            var color = PlaygroundBuilder.Hex(0x9A5CE8);
-            color.a = 0.5f;
+            var color = PlaygroundBuilder.Hex(0xFFFFFF);
+            color.a = 1f;
             material.SetColor("_BaseColor", color);
+            // Soft puffs, tinted by each particle's color (docs/specs/29-goldie-art.md rule 3.4.3).
+            material.SetTexture("_BaseMap", BossArenaSkins.SoftPuff());
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
