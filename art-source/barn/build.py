@@ -1,4 +1,4 @@
-"""Builds Goldie's barn (docs/specs/29-goldie-art.md section 3.1): the modular pieces that skin the arena of
+"""Builds Goldie's barn (docs/specs/31-goldie-art.md section 3.1): the modular pieces that skin the arena of
 docs/specs/27-final-boss.md rule 3.2, its props and its textures.
 
 Run: blender -b --factory-startup --python art-source/barn/build.py [-- --preview <folder>]

@@ -157,6 +157,12 @@ namespace Golden.Runtime.Collection
                 return target != null && distance <= range && Remaining(target.Value) > 0;
             }
 
+            // The zone under the crosshair within range counts, as the area rule counts it.
+            if (target != null && distance <= range && Remaining(target.Value) > 0)
+            {
+                return true;
+            }
+
             var radius = _session.Collection.EffectiveRadiusMeters;
             hair.ZonesIntersecting(center, radius, _nearby);
             foreach (var zone in _nearby)

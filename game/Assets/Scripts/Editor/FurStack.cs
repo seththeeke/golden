@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Golden.Editor
 {
-    /// <summary>Shell fur on an ordinary renderer (docs/specs/29-goldie-art.md rule 3.3.3): one <c>Golden/HairShell</c> material per layer, appended after the renderer's own, so Unity draws its last submesh once more per layer.</summary>
+    /// <summary>Shell fur on an ordinary renderer (docs/specs/31-goldie-art.md rule 3.3.3): one <c>Golden/HairShell</c> material per layer, appended after the renderer's own, so Unity draws its last submesh once more per layer.</summary>
     internal static class FurStack
     {
         /// <summary>Writes or updates <paramref name="count"/> layer materials <c>&lt;prefix&gt;1</c>..<c>&lt;prefix&gt;N</c> under <paramref name="folder"/>, each configured by <paramref name="configure"/> and then given its layer.</summary>

@@ -51,7 +51,7 @@ namespace Golden.Presentation.Boss
         /// <summary>Sets the document; for tests and the builders.</summary>
         internal void Configure(UIDocument? overlay) => document = overlay;
 
-        /// <summary>Sets the fur the splat is drawn with; for the builders (docs/specs/29-goldie-art.md rule 3.4.4).</summary>
+        /// <summary>Sets the fur the splat is drawn with; for the builders (docs/specs/31-goldie-art.md rule 3.4.4).</summary>
         internal void ConfigureFur(Texture2D? tuft, Texture2D? wisp)
         {
             tuftTexture = tuft;

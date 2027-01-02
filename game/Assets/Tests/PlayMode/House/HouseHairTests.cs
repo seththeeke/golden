@@ -12,40 +12,38 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.House
 {
-    /// <summary>docs/specs/23-house-graybox.md leg HOUSE-14: the Great Room's starting hair (rule 3.21), with hair on.</summary>
+    /// <summary>docs/specs/23-house-graybox.md legs HOUSE-14 and HOUSE-20: the Great Room's starting hair (rule 3.21), with hair on.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HouseHairTests : InputTestFixture
     {
         private const string Scene = "House";
         private const string GreatRoom = "house-great-room";
         private const string KitchenPile = "house-gr-kitchen-door";
-        private const string Drift = "house-gr-drift-northeast";
+        private const string WestHall = "house-gr-pile-west-hall";
+        private const string HeapPrefix = "house-gr-heap-";
 
-        /// <summary>The drift's full pile reaches at least this high (rule 3.21.2: to the upper windows).</summary>
-        private const float DriftMinHeight = 3.0f;
+        /// <summary>The Great Room's interior (rule 3.2).</summary>
+        private const float MinX = -10.668f;
+        private const float MaxX = 10.668f;
+        private const float MinZ = -9.144f;
+        private const float MaxZ = 5.4864f;
+
+        /// <summary>The west hall door's largest heap reaches at least this high (rule 3.21.2: extra-large heaps at the west hall door).</summary>
+        private const float WestHallMinHeight = 4.5f;
 
         // The player's capsule: radius as the CharacterController, from just above the floor to head height.
         private const float CapsuleLow = 0.4f;
         private const float CapsuleHigh = 1.4f;
 
-        /// <summary>Rule 3.21.2's piles: id and radius.</summary>
-        private static readonly (string Id, float Radius)[] Piles =
+        /// <summary>Rule 3.21.2's gate heaps: id, center, radius and depth.</summary>
+        private static readonly (string Id, float X, float Z, float Radius, double Depth)[] Gates =
         {
-            (Drift, 4.9f),
-            ("house-gr-pile-master", 2.3f),
-            ("house-gr-pile-southeast", 1.7f),
-            ("house-gr-pile-west-hall", 2.25f),
-            ("house-gr-pile-dining-north", 3.55f),
-            ("house-gr-pile-hearth", 2.4f),
-            ("house-gr-pile-dining-west", 1.3f),
-            ("house-gr-pile-seating", 1.4f),
-            (KitchenPile, 0.7f),
-            ("house-gr-pile-long-table-east", 1.5f),
-            ("house-gr-pile-entry-east", 1.0f),
-            ("house-gr-pile-seating-south", 1.4f),
-            ("house-gr-pile-dining-south", 1.0f),
-            ("house-gr-pile-hearth-east", 1.3f),
-            ("house-gr-pile-couch-nook", 0.9f),
+            (KitchenPile, -9.9f, -5.5f, 0.8f, 1.0),
+            (WestHall, -8.9f, 2.6f, 3.0f, 1.7),
+            ("house-gr-pile-west-hall-north", -6.6f, 4.2f, 2.3f, 1.5),
+            ("house-gr-pile-west-hall-south", -9.2f, -0.1f, 2.0f, 1.4),
+            ("house-gr-ocean-master", 9.2f, -3.9f, 2.4f, 1.6),
+            ("house-gr-ocean-east-hall", 9.2f, 3.05f, 2.4f, 1.6),
         };
 
         /// <summary>Rule 3.21.3's drapes.</summary>
@@ -87,20 +85,41 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator ThePilesAndDrapesLoadInTheGreatRoom()
+        public IEnumerator TheGatesHeapsAndDrapesLoadInTheGreatRoom()
         {
             yield return _player.Load(Scene);
             var zones = _player.Session.Definition.Level.Zones;
-            Assert.AreEqual(Piles.Length + Drapes.Length, zones.Count, "zones");
-            foreach (var (id, radius) in Piles)
+            foreach (var (id, x, z, radius, depth) in Gates)
             {
                 Assert.IsTrue(zones.TryGet(new ZoneId(id), out var zone), $"no zone {id}");
                 Assert.AreEqual(new RoomId(GreatRoom), zone.RoomId, id);
                 Assert.AreEqual(HairZoneShape.PILE, zone.Shape, id);
                 Assert.AreEqual(radius, zone.RadiusMeters, 1e-6, id);
-                Assert.AreEqual(System.Math.Round(72.0 * System.Math.PI * radius * radius, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1e-6, $"{id} hair");
+                Assert.AreEqual(x, zone.Center.X, 1e-4, id);
+                Assert.AreEqual(z, zone.Center.Z, 1e-4, id);
+                Assert.AreEqual(System.Math.Round(72.0 * System.Math.PI * radius * radius * depth, System.MidpointRounding.AwayFromZero), zone.InitialHair, 1.0, $"{id} hair");
             }
 
+            var heaps = 0;
+            var inRoom = 0;
+            foreach (var zone in zones.Items)
+            {
+                if (zone.RoomId != new RoomId(GreatRoom))
+                {
+                    Assert.IsFalse(zone.Id.Value.StartsWith("house-gr-", System.StringComparison.Ordinal), $"{zone.Id.Value} lies outside the Great Room");
+                    continue;
+                }
+
+                inRoom++;
+                if (zone.Shape == HairZoneShape.PILE && zone.Id.Value.StartsWith(HeapPrefix, System.StringComparison.Ordinal))
+                {
+                    heaps++;
+                    Assert.GreaterOrEqual(zone.RadiusMeters, HairLayout.MinRadius - 1e-6, zone.Id.Value);
+                }
+            }
+
+            Assert.Greater(heaps, 20, "generated heaps");
+            Assert.AreEqual(Gates.Length + heaps + Drapes.Length, inRoom, "the Great Room's zones");
             foreach (var id in Drapes)
             {
                 Assert.IsTrue(zones.TryGet(new ZoneId(id), out var zone), $"no zone {id}");
@@ -115,15 +134,39 @@ namespace Golden.Runtime.Tests.House
         }
 
         [UnityTest]
-        public IEnumerator TheDriftsFullPileStandsAtLeastThreeMetersTall()
+        public IEnumerator TheEastIsAnOceanTheRoomIsHalfFullAndItThinsTowardTheKitchenDoor()
+        {
+            yield return _player.Load(Scene);
+            var piles = new System.Collections.Generic.List<HairZoneDefinition>();
+            foreach (var zone in _player.Session.Definition.Level.Zones.Items)
+            {
+                if (zone.Shape == HairZoneShape.PILE)
+                {
+                    piles.Add(zone);
+                }
+            }
+
+            var east = Coverage(piles, (x, z) => x > 4f);
+            var westAndMiddle = Coverage(piles, (x, z) => x <= 4f);
+            var kitchen = Coverage(piles, (x, z) => Vector2.Distance(new Vector2(x, z), new Vector2(MinX, -5.5f)) < 4f);
+            Assert.GreaterOrEqual(east, 0.85f, "the east ocean's cover");
+            Assert.That(westAndMiddle, Is.InRange(0.35f, 0.65f), "the rest of the room's cover");
+            Assert.Less(kitchen, 0.3f, "the cover within 4 m of the kitchen door");
+        }
+
+        [UnityTest]
+        public IEnumerator TheOceanHoldsTheMasterAndEastHallDoorsAndTheWestHallHeapTowers()
         {
             yield return _player.Load(Scene);
             yield return null;
-            var visual = Zone(Drift).GetComponent<HairPileVisual>();
-            Assert.IsNotNull(visual, "the drift has no HairPileVisual");
-            Assert.AreEqual("HairDrift", visual.ShownModel, "a full drift shows the drift model");
-            var top = visual.TopMeters;
-            Assert.GreaterOrEqual(top, DriftMinHeight, "the drift's top");
+            foreach (var id in new[] { "house-door-master", "house-door-east-hall", "house-door-west-hall" })
+            {
+                Assert.AreEqual(DoorRefusal.BLOCKED_BY_HAIR, _player.Session.Doors.Check(new DoorId(id)), id);
+            }
+
+            var visual = Zone(WestHall).GetComponent<HairPileVisual>();
+            Assert.IsNotNull(visual, "the west hall heap has no HairPileVisual");
+            Assert.GreaterOrEqual(visual.TopMeters, WestHallMinHeight, "the west hall heap's top");
         }
 
         [UnityTest]
@@ -179,6 +222,31 @@ namespace Golden.Runtime.Tests.House
             Assert.IsTrue(blocker!.enabled, "the kitchen door pile's blocker is off");
             Assert.IsTrue(Cast(end, Vector3.left, 1f, out var hit), "the cast west from the path's end meets no blocker");
             Assert.AreSame(blocker, hit.collider, $"the cast west met {hit.collider.name}");
+        }
+
+        /// <summary>The share of the floor cells where <paramref name="inside"/> holds that lie under a pile, on a 0.1 m grid.</summary>
+        private static float Coverage(System.Collections.Generic.List<HairZoneDefinition> piles, System.Func<float, float, bool> inside)
+        {
+            var cells = 0;
+            var covered = 0;
+            for (var x = MinX + 0.05f; x < MaxX; x += 0.1f)
+            {
+                for (var z = MinZ + 0.05f; z < MaxZ; z += 0.1f)
+                {
+                    if (!inside(x, z))
+                    {
+                        continue;
+                    }
+
+                    cells++;
+                    if (piles.Exists(p => ((p.Center.X - x) * (p.Center.X - x)) + ((p.Center.Z - z) * (p.Center.Z - z)) < p.RadiusMeters * p.RadiusMeters))
+                    {
+                        covered++;
+                    }
+                }
+            }
+
+            return cells == 0 ? 0f : (float)covered / cells;
         }
 
         private static void AssertClear(Vector3[] path, string goal)

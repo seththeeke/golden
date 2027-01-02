@@ -38,7 +38,7 @@ namespace Golden.Presentation.Boss
         /// <summary>Sets the material; for tests and the builders.</summary>
         internal void Configure(Material? hair) => hairMaterial = hair;
 
-        /// <summary>Sets the fur, the trail and the hair the balls burst into; for the builders (docs/specs/29-goldie-art.md rule 3.4.2).</summary>
+        /// <summary>Sets the fur, the trail and the hair the balls burst into; for the builders (docs/specs/31-goldie-art.md rule 3.4.2).</summary>
         internal void ConfigureFur(Material[] fur, Material? trail, Golden.Presentation.Hair.HairVisualConfig? hair)
         {
             furLayers = fur;

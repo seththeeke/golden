@@ -98,8 +98,9 @@ namespace Golden.Runtime.Tests.House
         private static (string Door, string Zone)[] Blockers() => new[]
         {
             ("house-door-kitchen", "house-gr-kitchen-door"),
+            ("house-door-master", "house-gr-ocean-master"),
             ("house-door-west-hall", "house-gr-pile-west-hall"),
-            ("house-door-east-hall", "house-gr-drift-northeast"),
+            ("house-door-east-hall", "house-gr-ocean-east-hall"),
         };
 
         /// <summary>

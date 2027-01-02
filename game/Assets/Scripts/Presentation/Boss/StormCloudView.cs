@@ -70,7 +70,7 @@ namespace Golden.Presentation.Boss
             particleMaterial = particles;
         }
 
-        /// <summary>Sets the lightning's material; for the builders (docs/specs/29-goldie-art.md rule 3.4.3).</summary>
+        /// <summary>Sets the lightning's material; for the builders (docs/specs/31-goldie-art.md rule 3.4.3).</summary>
         internal void ConfigureBolts(Material? bolt) => boltMaterial = bolt;
 
         /// <summary>Bolts lit now, for tests.</summary>

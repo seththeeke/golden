@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Pantry
 {
-    /// <summary>docs/specs/08-pantry-and-upgrades.md section 8: the development market in the playground pantry.</summary>
+    /// <summary>docs/specs/29-pantry-menu.md section 8: the development market in the playground pantry grid.</summary>
     public sealed class DevMarketPantryTests : InputTestFixture
     {
         private PlayerTestSupport _player = new PlayerTestSupport();
@@ -50,11 +50,13 @@ namespace Golden.Runtime.Tests.Pantry
         {
             yield return LoadAndOpen(true);
             Assert.IsTrue(_player.Session.Market.DevMarketEnabled);
-            Assert.AreEqual("Utensils", _panel.SelectedCategory);
-            CollectionAssert.AreEqual(new[] { "Utensils", "Bags", "Upgrades" }, _panel.TabNames);
-            StringAssert.Contains("Mjolnir", _panel.RowText(Mjolnir));
-            StringAssert.Contains("Free", _panel.RowText(Mjolnir));
-            StringAssert.Contains("1 coin", _panel.RowText(LintRoller));
+            CollectionAssert.AreEqual(new[] { "Utensils", "Bags", "Comfy Slippers", "Long Reach", "Wide Sweep" }, _panel.ColumnTitles);
+            Assert.AreEqual(Mjolnir, _panel.Selected!.OfferId, "Mjolnir is not at the top of Utensils");
+            StringAssert.StartsWith("Mjolnir | ", _panel.DetailText);
+            StringAssert.Contains("Free", _panel.DetailText);
+            _panel.Navigate(0, 1);
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId);
+            StringAssert.Contains("1 coin", _panel.DetailText);
             var offers = _player.Session.Market.DescribeAll();
             Assert.AreEqual(Mjolnir, offers[0].Id, "Mjolnir is not listed first");
             foreach (var offer in offers)
@@ -70,7 +72,7 @@ namespace Golden.Runtime.Tests.Pantry
             Assert.AreEqual(0m, _player.Session.Economy.BalanceCoins);
             _panel.ClickBuy(Mjolnir);
             Assert.AreEqual(new EquipmentId("mjolnir"), _player.Session.Loadout.Equipped.Id);
-            StringAssert.Contains("Owned", _panel.RowText(Mjolnir));
+            Assert.AreEqual(Golden.Core.Market.MarketCellState.OWNED, _panel.CellState(Mjolnir, 1));
             Assert.AreEqual("0.0 coins", _panel.BalanceText);
         }
 
@@ -79,9 +81,10 @@ namespace Golden.Runtime.Tests.Pantry
         {
             yield return LoadAndOpen(false);
             Assert.IsFalse(_player.Session.Market.DevMarketEnabled);
-            Assert.AreEqual(string.Empty, _panel.RowText(Mjolnir));
+            Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => _panel.CellState(Mjolnir, 1));
+            Assert.AreEqual(LintRoller, _panel.Selected!.OfferId);
             Assert.IsFalse(_player.Session.Market.DescribeAll().Any(offer => offer.Id == Mjolnir));
-            StringAssert.Contains("1 coin", _panel.RowText(LintRoller));
+            StringAssert.Contains("1 coin", _panel.DetailText);
             Assert.IsFalse(_player.Session.Loadout.Owns(new EquipmentId("mjolnir")));
         }
 

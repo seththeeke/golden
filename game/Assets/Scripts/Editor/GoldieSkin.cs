@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace Golden.Editor
 {
     /// <summary>
-    /// Puts the Blender Goldie of art-source/goldenretriever/goldie.py under the arena's <see cref="GoldieView"/> (docs/specs/29-goldie-art.md
+    /// Puts the Blender Goldie of art-source/goldenretriever/goldie.py under the arena's <see cref="GoldieView"/> (docs/specs/31-goldie-art.md
     /// section 3.3): her materials from the house dog's coat, shell fur grown on every coat part, her bandana, the small bed she sleeps in,
     /// the hair she sheds and her effects' materials.
     /// </summary>
@@ -98,7 +98,7 @@ namespace Golden.Editor
                 AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Fx/FxSparkle.mat"));
         }
 
-        /// <summary>The hairballs' fur: long shaggy layers on the ball, independent of vertex colors (docs/specs/29-goldie-art.md rule 3.4.2).</summary>
+        /// <summary>The hairballs' fur: long shaggy layers on the ball, independent of vertex colors (docs/specs/31-goldie-art.md rule 3.4.2).</summary>
         internal static Material[] HairballFur() => FurStack.Layers(MaterialsFolder, "HairballFur", 6, m =>
         {
             m.SetColor("_RootColor", PlaygroundBuilder.Hex(0x8F5A22));

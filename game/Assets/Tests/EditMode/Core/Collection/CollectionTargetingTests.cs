@@ -47,6 +47,39 @@ namespace Golden.Core.Tests.Collection
         }
 
         [Test]
+        public void AnAreaToolTakesTheZoneUnderTheCrosshairWithinRangeHoweverFarItsCenter()
+        {
+            // A tall heap: the crosshair meets it 2.5 m above the floor, far from its center's sphere.
+            var session = NewSession(TestDefinitions.Zone("tall", 100, x: 10));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
+            var aimed = new CollectionRequest(RequestKind.USE, 0, new ZoneId("tall"), 2.0, new Vector3(0, 2.5f, 0));
+            var result = session.Collection.Collect(aimed);
+            Assert.AreEqual(CollectionOutcome.COLLECTED, result.Outcome);
+            Assert.AreEqual(6, result.CollectedHair, 1e-9);
+            CollectionAssert.AreEqual(new[] { new ZoneId("tall") }, session.Collection.LastTouchedZones);
+        }
+
+        [Test]
+        public void AnAreaToolLeavesTheZoneUnderTheCrosshairPastItsRange()
+        {
+            var session = NewSession(TestDefinitions.Zone("tall", 100, x: 10));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
+            var aimed = new CollectionRequest(RequestKind.USE, 0, new ZoneId("tall"), 3.1, new Vector3(0, 2.5f, 0));
+            Assert.AreEqual(CollectionOutcome.NO_TARGET, session.Collection.Collect(aimed).Outcome);
+        }
+
+        [Test]
+        public void AnAreaToolCountsTheZoneUnderTheCrosshairOnceWhenItsSphereAlsoMeetsIt()
+        {
+            var session = NewSession(TestDefinitions.Zone("small", 100, x: -1), TestDefinitions.Zone("large", 300, x: 1));
+            session.Loadout.Grant(new EquipmentId("lint-roller"));
+            var result = session.Collection.Collect(new CollectionRequest(RequestKind.USE, 0, new ZoneId("large"), 1.0, Vector3.Zero));
+            Assert.AreEqual(6, result.CollectedHair, 1e-9);
+            Assert.AreEqual(98.5, session.Hair.Remaining(new ZoneId("small")), 1e-9);
+            Assert.AreEqual(295.5, session.Hair.Remaining(new ZoneId("large")), 1e-9);
+        }
+
+        [Test]
         public void AnEmptiedTargetIsNoTarget()
         {
             var session = NewSession();

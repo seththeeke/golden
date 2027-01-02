@@ -2,13 +2,31 @@
     <Style src="PantryPanel.uss" />
     <ui:VisualElement name="pantry-screen" class="pantry-screen" picking-mode="Ignore">
         <ui:VisualElement name="pantry" class="pantry">
-            <ui:VisualElement name="header" class="pantry-header">
-                <ui:Label name="title" class="pantry-text pantry-title" />
-                <ui:Label name="balance" class="pantry-text pantry-balance" />
+            <ui:VisualElement name="window" class="pantry-window">
+                <ui:VisualElement name="header" class="pantry-header">
+                    <ui:Label name="title" class="pantry-text pantry-title" />
+                    <ui:Label name="balance" class="pantry-text pantry-balance" />
+                </ui:VisualElement>
+                <ui:VisualElement name="body" class="pantry-body">
+                    <ui:ScrollView name="grid" class="pantry-grid" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" />
+                    <ui:VisualElement name="detail" class="pantry-detail">
+                        <ui:VisualElement name="detail-stage" class="pantry-detail-stage">
+                            <ui:VisualElement name="detail-glow" class="pantry-detail-glow" picking-mode="Ignore" />
+                            <ui:VisualElement name="detail-image" class="pantry-detail-image" picking-mode="Ignore" />
+                            <ui:Label name="detail-letter" class="pantry-text pantry-detail-letter" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="detail-name" class="pantry-text pantry-detail-name" />
+                        <ui:Label name="detail-level" class="pantry-text pantry-detail-secondary" />
+                        <ui:Label name="detail-description" class="pantry-text pantry-detail-description" />
+                        <ui:Label name="detail-status" class="pantry-text pantry-detail-status" />
+                        <ui:Label name="detail-price" class="pantry-text pantry-detail-price" />
+                        <ui:VisualElement class="pantry-detail-spacer" />
+                        <ui:Button name="buy" class="pantry-text pantry-buy" focusable="false" />
+                        <ui:Label name="detail-failure" class="pantry-text pantry-detail-failure" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="footer" class="pantry-text pantry-footer" />
             </ui:VisualElement>
-            <ui:VisualElement name="tabs" class="pantry-tabs" />
-            <ui:ScrollView name="rows" class="pantry-rows" mode="Vertical" horizontal-scroller-visibility="Hidden" />
-            <ui:Label name="footer" class="pantry-footer" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

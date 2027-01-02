@@ -80,12 +80,16 @@ namespace Golden.Runtime.Tests.Goldie
             Assert.Greater(Vector3.Distance(first, view.ShownPosition), 5f, "crossing two gates did not move her along the hedges");
             Assert.AreEqual(-51f, view.ShownPosition.x, 0.01f, "she is not over the west hedge");
 
+            // The game room is buried in hair (docs/specs/30-room-hair.md), so the player stands where the heaps let them: she runs level with that.
             yield return StandAt(new Vector3(-16f, 0f, 9f));
             yield return new WaitForSeconds(2f);
-            Assert.AreEqual(-16f, view.ShownPosition.x, 0.3f, "she did not run level with the player");
+            var levelA = Mathf.Clamp(Camera.main.transform.position.x, -18f, -2.6f);
+            Assert.AreEqual(levelA, view.ShownPosition.x, 0.3f, "she did not run level with the player");
             _player.Motor.Teleport(new Vector3(-5f, 0f, 9f));
             yield return new WaitForSeconds(2.5f);
-            Assert.AreEqual(-5f, view.ShownPosition.x, 0.3f, "she did not follow the player along the windows");
+            var levelB = Mathf.Clamp(Camera.main.transform.position.x, -18f, -2.6f);
+            Assert.Greater(Mathf.Abs(levelB - levelA), 3f, "the player did not move along the room");
+            Assert.AreEqual(levelB, view.ShownPosition.x, 0.3f, "she did not follow the player along the windows");
         }
 
         [UnityTest]

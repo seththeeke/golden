@@ -60,7 +60,7 @@ Builds hair as quantities in logical zones: each zone has a center, a radius and
 
 1. A zone in a scene is a GameObject with `HairZoneAuthoring`. Its position is the zone center. Its serialized fields are the zone id, room id, radius, initial hair and shape.
 2. In `Awake`, `HairZoneAuthoring` creates two children from `PrismMeshFactory.Create(radius, height, 16)`:
-   1. `Target` on layer `Hair`: a convex `MeshCollider`, height `max(0.2, 0.6 x radius)` for `PILE` and 0.2 m for `CARPET`, its base at the zone center's y. It never shrinks.
+   1. `Target` on layer `Hair`: a convex `MeshCollider`, height `max(0.2, 0.6 x radius)` for `PILE` and 0.2 m for `CARPET`, its base at the zone center's y. Once the zone's consumers are bound, a `PILE` zone whose heap (`IHairHeapTop`) peaks higher raises its target to that peak, so aiming anywhere on the heap the player sees hits it (revised 2027-01-01, when the house's denser heaps stood taller than their targets). It never shrinks.
    2. `Blocker` on layer `HairBlocker`: a convex `MeshCollider` of height 4.0 m from y = 0.
 3. `HairZoneRegistry` holds a serialized array of every `HairZoneAuthoring` in the scene and the player transform. The Editor menu item `Golden/Refresh Zone Registry` and `PlaygroundBuilder.Rebuild()` fill the array; gameplay code never searches the scene.
 4. `GameRoot` calls `registry.CollectDefinitions()` in its step 2 and passes the list to `DefinitionBuilder.Build(level, zones)`. A scene with no registry passes an empty list.

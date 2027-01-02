@@ -1,4 +1,4 @@
-// A shaft of sunlight through a window (docs/specs/29-goldie-art.md rule 3.1.5): additive, brightest at the
+// A shaft of sunlight through a window (docs/specs/31-goldie-art.md rule 3.1.5): additive, brightest at the
 // window (vertex color alpha 1) and fading to the floor (alpha 0), soft at its edges (uv.x 0 and 1) and
 // thinner where the view runs along it, with a slow drift of brighter bands like dust in the beam.
 Shader "Golden/LightShaft"

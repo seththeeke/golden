@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Golden.Presentation.Hair
 {
     /// <summary>One hair pile (docs/specs/04-hair-world.md rule 3.8, docs/specs/28-hair-at-scale.md section 3): it holds no renderers; the scene's <see cref="HairField"/> draws it. It eases its displayed fraction toward the zone's, picks its model by the hair it shows, sizes its footprint, and keeps up to four bites where hair was taken.</summary>
-    public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer
+    public sealed class HairPileVisual : MonoBehaviour, IGameRootConsumer, Golden.Core.Hair.IHairHeapTop
     {
         private const string LogCategory = "Hair";
         private const double FullTurnDegrees = 360.0;
@@ -21,6 +21,8 @@ namespace Golden.Presentation.Hair
 
         [SerializeField] private string zoneId = "";
         [SerializeField] private HairVisualConfig? config;
+        [Tooltip("How wet the heap is, 0 dry to 1 soaked (docs/specs/30-room-hair.md rule 3.12.1): darker, glossier, flatter fur.")]
+        [SerializeField, Range(0f, 1f)] private float wetness;
 
         private readonly Vector4[] _bites = new Vector4[HairField.MaxBites];
         private readonly float[] _depths = new float[HairField.MaxBites];
@@ -159,7 +161,7 @@ namespace Golden.Presentation.Hair
             Setup(zone.RoomId.Value, (float)zone.RadiusMeters, (float)zone.InitialHair);
         }
 
-        /// <summary>Binds the pile to hair that is not a level zone, such as the boss's (docs/specs/29-goldie-art.md rule 3.4.1): <paramref name="fraction"/> gives the hair shown, 0 to 1; a <paramref name="growing"/> pile's rising hair is growth, not a refill.</summary>
+        /// <summary>Binds the pile to hair that is not a level zone, such as the boss's (docs/specs/31-goldie-art.md rule 3.4.1): <paramref name="fraction"/> gives the hair shown, 0 to 1; a <paramref name="growing"/> pile's rising hair is growth, not a refill.</summary>
         internal void BindExternal(HairVisualConfig visuals, string id, string room, float radius, float fullHair, Func<float> fraction, bool growing)
         {
             config = visuals;
@@ -250,6 +252,12 @@ namespace Golden.Presentation.Hair
         internal Matrix4x4 ModelMatrix(Matrix4x4 part) =>
             transform.localToWorldMatrix * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, _yaw, 0f), Vector3.one * FootprintRadius) * part;
 
+        /// <summary>How wet the heap is, 0 to 1.</summary>
+        internal float Wetness => wetness;
+
+        /// <summary>Sets how wet the heap is, clamped to 0 to 1; for builders.</summary>
+        internal void SetWetness(float value) => wetness = Mathf.Clamp01(value);
+
         /// <summary>The pile's instance for the field: <paramref name="matrix"/>, its shell layer and count, and its bites in the part's space.</summary>
         internal HairField.Instance Instance(Matrix4x4 matrix, Matrix4x4 inverse, float layer, int shells)
         {
@@ -257,7 +265,7 @@ namespace Golden.Presentation.Hair
             {
                 ObjectToWorld = matrix,
                 WorldToObject = inverse,
-                Data = new Vector4(layer, StableHash.Fnv1a32(zoneId) % 997, shells, 0f),
+                Data = new Vector4(layer, wetness, shells, 0f),
                 Bite0 = _bites[0],
                 Bite1 = _bites[1],
                 Bite2 = _bites[2],

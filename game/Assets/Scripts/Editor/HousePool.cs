@@ -34,6 +34,14 @@ namespace Golden.Editor
         private const string PrefabFolder = "Assets/Prefabs/House";
 
         private const string WaterMaterialName = "PoolWater";
+
+        // Rule 3.12.2 of docs/specs/30-room-hair.md: the floating hair's clumps, strands per clump, seed and material.
+        private const int FloatingClumps = 14;
+        private const int FloatingStrands = 40;
+        private const int FloatingSeed = 2030;
+        private const string FloatingHairMaterialName = "FloatingHair";
+        private const int FloatingHairColor = 0x6B4420;
+        private const float FloatingHairSmoothness = 0.75f;
         private const int WaterColor = 0x2FA6B4;
         private const float WaterAlpha = 0.55f;
         private const float WaterSmoothness = 0.95f;
@@ -70,10 +78,10 @@ namespace Golden.Editor
 
         // Rule 3.26.2: the 8 by 4.5 m pool centered at (-27.0, 21.75) with 4 m or more of deck on every side, its surface 0.15 m below
         // the deck, 2.7 m deep at the west end and 1.2 m at the east end.
-        private const float PoolWest = -31.0f;
-        private const float PoolEast = -23.0f;
-        private const float PoolSouth = 19.5f;
-        private const float PoolNorth = 24.0f;
+        internal const float PoolWest = -31.0f;
+        internal const float PoolEast = -23.0f;
+        internal const float PoolSouth = 19.5f;
+        internal const float PoolNorth = 24.0f;
 
         /// <summary>The basin's plan, x <see cref="PoolWest"/> to <see cref="PoolEast"/> and z <see cref="PoolSouth"/> to <see cref="PoolNorth"/>; the exterior ground leaves it open.</summary>
         internal static (float MinX, float MaxX, float MinZ, float MaxZ) Basin => (PoolWest, PoolEast, PoolSouth, PoolNorth);
@@ -412,6 +420,9 @@ namespace Golden.Editor
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             water.AddComponent<PoolWater>().Configure(
                 new Vector2(PoolEast - PoolWest, PoolNorth - PoolSouth), WaterColumns, WaterRows, WaveSpeed, WaveDamping, DripsPerSecond);
+
+            // docs/specs/30-room-hair.md rule 3.12.2: clumps of hair float on the water.
+            water.AddComponent<PoolFloatingHair>().Configure(FloatingClumps, FloatingStrands, FloatingSeed, FloatingHairMaterial());
 
             // The stop: an Environment box from the surface to 2.5 m over the water, with no renderer, so the player stops at the edge.
             var stop = new GameObject("WaterStop") { layer = PlaygroundBuilder.EnvironmentLayer };
@@ -990,6 +1001,26 @@ namespace Golden.Editor
             material.renderQueue = (int)RenderQueue.Transparent;
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetFloat("_Smoothness", WaterSmoothness);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// <c>FloatingHair.mat</c>, created only when missing: URP Lit in the hair's root color, smoothness 0.75 for wet hair, drawn on
+        /// both faces so a strand shows whichever way it curls (docs/specs/30-room-hair.md rule 3.12.2).
+        /// </summary>
+        private static Material FloatingHairMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>($"{PlaygroundBuilder.ArtFolder}/{FloatingHairMaterialName}.mat");
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var material = PlaygroundBuilder.LitMaterial(FloatingHairMaterialName, PlaygroundBuilder.Hex(FloatingHairColor));
+            material.SetFloat("_Smoothness", FloatingHairSmoothness);
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.doubleSidedGI = true;
             EditorUtility.SetDirty(material);
             return material;
         }

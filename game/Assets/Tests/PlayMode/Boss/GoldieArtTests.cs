@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace Golden.Runtime.Tests.Boss
 {
-    /// <summary>docs/specs/29-goldie-art.md section 5: the skinned barn, the bed, the rigged Goldie and the battle's hair.</summary>
+    /// <summary>docs/specs/31-goldie-art.md section 5: the skinned barn, the bed, the rigged Goldie and the battle's hair.</summary>
     public sealed class GoldieArtTests : InputTestFixture
     {
         private PlayerTestSupport _player = new PlayerTestSupport();

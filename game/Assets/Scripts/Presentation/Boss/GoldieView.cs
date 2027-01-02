@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Goldie (docs/specs/27-final-boss.md rule 7.5, docs/specs/29-goldie-art.md section 3.3): posed each frame from
+    /// Goldie (docs/specs/27-final-boss.md rule 7.5, docs/specs/31-goldie-art.md section 3.3): posed each frame from
     /// <see cref="BossEncounter.Goldie"/>, position, facing and scale, and animated by <see cref="GoldieMotion"/>, each action blending into the
     /// next, her eyes on the player, her lids blinking, and <see cref="GoldieFx"/> throwing dust, dirt and fur as she moves. With no Blender
     /// model configured she is the house's placeholder dog of boxes. Once the campaign is complete she lies asleep in a small bed at the
@@ -187,7 +187,7 @@ namespace Golden.Presentation.Boss
                 return;
             }
 
-            // Over her bed she stands, rolls and sleeps on its cushion, not inside it (docs/specs/29-goldie-art.md rule 3.3.6).
+            // Over her bed she stands, rolls and sleeps on its cushion, not inside it (docs/specs/31-goldie-art.md rule 3.3.6).
             var lift = 0f;
             if (boss != null && !_session.State.Boss.CampaignComplete)
             {

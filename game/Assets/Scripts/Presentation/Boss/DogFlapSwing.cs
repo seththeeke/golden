@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Golden.Presentation.Boss
 {
-    /// <summary>Goldie's dog flap (docs/specs/29-goldie-art.md rule 3.1.3): swings up on its top hinge as she nears it, the farther the closer she is, and flaps shut behind her with a little bounce.</summary>
+    /// <summary>Goldie's dog flap (docs/specs/31-goldie-art.md rule 3.1.3): swings up on its top hinge as she nears it, the farther the closer she is, and flaps shut behind her with a little bounce.</summary>
     public sealed class DogFlapSwing : MonoBehaviour
     {
         private const float OpenDegrees = 75f;

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Draws every boss pile as a heap of the hair field (docs/specs/27-final-boss.md section 6, docs/specs/29-goldie-art.md rule 3.4.1),
+    /// Draws every boss pile as a heap of the hair field (docs/specs/27-final-boss.md section 6, docs/specs/31-goldie-art.md rule 3.4.1),
     /// with shell fur and, near the player, strands the tools pluck: a clump or a mound sinks and is bitten as it is cleaned, and a hole
     /// is a dark ring of dug earth with a heap welling up inside toward its overflow.
     /// </summary>

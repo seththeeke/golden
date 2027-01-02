@@ -55,8 +55,8 @@ namespace Golden.Editor
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         internal static readonly Spot[] HouseSpots =
         {
-            // 1: her starting point past the entry on the left, where the house dog stood; the entry shows her here.
-            new Spot("goldie-great-room", HouseBuilder.GreatRoom, new Vector3(-3.6f, 0f, -7.6f), 135f, GoldieSpotPose.STAND, true) { AlsoIn = new[] { "house-entry" }, HouseDog = true },
+            // 1: her starting point, where the house dog stands facing the front door; the entry shows her here.
+            new Spot("goldie-great-room", HouseBuilder.GreatRoom, new Vector3(0f, 0f, -5.6f), 180f, GoldieSpotPose.STAND, true) { AlsoIn = new[] { "house-entry" }, HouseDog = true },
             // 2: inside the wine cellar, the top of her skull on its south glass.
             new Spot("goldie-wine-cellar", HouseKitchen.Room, new Vector3(-13.4f, 0f, -3.49f), 180f, GoldieSpotPose.PRESS_GLASS),
             // 3: upside down outside the garage door's first glazed panel, the east-most.
@@ -147,7 +147,10 @@ namespace Golden.Editor
             {
                 var go = new GameObject(spot.Id) { layer = PlaygroundBuilder.EnvironmentLayer };
                 go.transform.SetParent(spotsRoot.transform, false);
-                go.transform.SetPositionAndRotation(spot.Position, Quaternion.Euler(0f, spot.Yaw, 0f));
+                // The start spot follows the house dog, wherever the house places her (docs/specs/23-house-graybox.md rule 3.14.8).
+                var place = spot.HouseDog && decorDog != null ? decorDog.transform.position : spot.Position;
+                var yaw = spot.HouseDog && decorDog != null ? decorDog.transform.eulerAngles.y : spot.Yaw;
+                go.transform.SetPositionAndRotation(place, Quaternion.Euler(0f, yaw, 0f));
                 Collider? body = spot.HouseDog ? blocker : null;
                 if (spot.Body != Vector3.zero)
                 {

@@ -16,7 +16,7 @@ Each spot belongs to one room. On entering that room, the player sees Goldie at 
 
 | Spot | Room | Goldie |
 |---|---|---|
-| 1 | `house-great-room` | At her starting point, past the entry on the left (`docs/specs/23-house-graybox.md` rule 3.14.8), standing watch; the entry shows her here too |
+| 1 | `house-great-room` | At her starting point, where the house dog stands facing the front door (`docs/specs/23-house-graybox.md` rule 3.14.8, moved by `HOUSE-20`), standing watch; the entry shows her here too |
 | 2 | `house-kitchen` | Inside the wine cellar, the flat top of her skull pushed against its glass front |
 | 3 | `house-garage` | Upside down outside the garage door's first glazed panel, peering in and down |
 | 4 | `house-garden` | Her head and paws over the hedges at one of four fixed places; crossing a gate line in the garden flashes her to the next place along |
@@ -68,7 +68,7 @@ The owner answered each on 2027-01-01.
 
 | Spot | Id | Position (x, y, z) | Yaw | Pose | Moves |
 |---|---|---|---|---|---|
-| 1 | `goldie-great-room` (also the entry) | (-3.6, 0, -7.6), the house dog's | 135 | `STAND` (start) | |
+| 1 | `goldie-great-room` (also the entry) | The house dog's, (0, 0, -5.6) on the entry's center line | 180, facing the front door | `STAND` (start) | |
 | 2 | `goldie-wine-cellar` | (-13.4, 0, -3.49), her skull meeting the south glass at -4.36 | 180 | `PRESS_GLASS` | |
 | 3 | `goldie-garage` | (-34.55, 3.38, -9.98), outside the garage door's first glazed panel | 0 | `HANG_PEEK` | |
 | 4 | `goldie-garden` | Over the hedges at (-47, 0.95, 2.75) south, (-51, 0.95, 10) and (-51, 0.95, 19) west, (-44, 0.95, 29.7) north | 0, 90, 90, 180 | `PEEK_OVER` | Gates at z 8, 15 and 22: each crossed flashes her to the next place |
@@ -102,7 +102,7 @@ The master closet's door and the pool and gym doors are closed at the start of a
 
 ### 5.4 Her Face
 
-1. `GoldieStoryView` draws the rigged Goldie of `docs/specs/29-goldie-art.md` at her current spot, and nothing while she is seen nowhere; the house dog's static skin gives way to her.
+1. `GoldieStoryView` draws the rigged Goldie of `docs/specs/31-goldie-art.md` at her current spot, and nothing while she is seen nowhere; the house dog's static skin gives way to her.
 2. Her head and eyes follow the player around the room, easing after them at 4 per second: the eyes to 28 degrees, the head the rest of the way up to 60.
 3. Her lids are Blender shape keys (`art-source/goldenretriever/goldie.py`): an upper and a lower lid on each eye, open in the base shape, with `Blink`, `Happy` (a squinting smile), `Angry` (slanted toward the nose) and `Sleepy`. `GoldieFace` blinks her every 1.6 to 4.8 s, closing in 0.06 s and opening in 0.11 s, one blink in five a double; her mood sets her lids (playful happy, impatient angry). The boss fight's Goldie blinks and squints the same way.
 
@@ -134,3 +134,4 @@ The master closet's door and the pool and gym doors are closed at the start of a
 1. 2027-01-01, GSTORY-1: `GoldieStory`, `GoldieSpotAuthoring`, `GoldieStoryDriver`, `GoldieStoryView` and `GoldieFace`; spots 1 to 3 in the house and two in the playground. Goldie's lids became shape-keyed lids in Blender, replacing the rotating caps of `GART-1`. The garage has no window but its door's glazed top row, so spot 3 hangs at its west-most panel, the one farthest from the kitchen door.
 2. 2027-01-01, GSTORY-1: on the owner's review, the cellar pose no longer rears up: she stands and presses the top of her skull on the glass, placed so its front stops at the pane (measured -4.36 against the glass at -4.375); and the garage spot moved to the door's first window.
 3. 2027-01-01, GSTORY-2: spots 4 to 12 and the rooms of section 3, the garden's area, the moving spots and the blockers, with `HouseGoldieStoryTests`. The garden's skinned hedges stand taller than their 1.8 m boxes, so she rears from 0.95 m to clear them. The pool hall and the north hall end in doors with no corner, so there she peeks from beside the door frame.
+4. 2027-01-01, merge of `HOUSE-20` and `RHAIR-1` to `RHAIR-3`: spot 1 takes the house dog's place and facing at build time, so it follows `HOUSE-20`'s move to the entry's center line facing the front door.

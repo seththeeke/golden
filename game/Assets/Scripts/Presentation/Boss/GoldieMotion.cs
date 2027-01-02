@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Goldie's procedural animation (docs/specs/29-goldie-art.md rule 3.3.4): a pose per action at its running time, in degrees and
+    /// Goldie's procedural animation (docs/specs/31-goldie-art.md rule 3.3.4): a pose per action at its running time, in degrees and
     /// model meters over her rest pose. Legs swing positive to send a paw back; a jaw, a lid or a head opens, closes or dips by a positive
     /// pitch. <see cref="GoldieView"/> blends each action's pose into the next and adds the eyes, the blinks and the impulses.
     /// </summary>

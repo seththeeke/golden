@@ -123,6 +123,12 @@ namespace Golden.Runtime.Tests.House
                         continue;
                     }
 
+                    if (renderer.GetComponentInParent<Golden.Presentation.House.PoolFloatingHair>(true) != null)
+                    {
+                        // The hair floating on the water draws itself, as hair does (docs/specs/30-room-hair.md rule 3.12.2).
+                        continue;
+                    }
+
                     if (renderer.GetComponentInParent<Golden.Runtime.Boss.GoldieDoorSign>(true) != null)
                     {
                         // Goldie's sign is a primitive placeholder until its Blender model (docs/specs/27-final-boss.md section 2).

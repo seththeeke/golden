@@ -1,4 +1,4 @@
-"""Builds Goldie, the boss (docs/specs/29-goldie-art.md section 3.3): the golden retriever cut into the parts her rig
+"""Builds Goldie, the boss (docs/specs/31-goldie-art.md section 3.3): the golden retriever cut into the parts her rig
 poses, with the face that gives her personality.
 
 Run: blender -b --factory-startup --python art-source/goldenretriever/goldie.py [-- --preview <png>]

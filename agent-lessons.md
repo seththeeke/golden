@@ -582,7 +582,23 @@ The first capture of the strands showed shards across the whole room and cost a 
 1. Take projection terms as magnitudes (`abs(UNITY_MATRIX_P._m11)`) wherever a shader sizes something by pixels.
 2. Before writing a component, check which assemblies its file may reference (`*.asmdef` `references`). Presentation code that needs scene data from a Runtime component gets its own Presentation component, written by the builders beside the Runtime one.
 
-# 39. A capture script that outlives Play Mode moves the scene itself
+# 39. Editor Play Mode plays on the owner's save
+
+## Problem Statement
+
+To capture the new pantry menu, an agent entered Play Mode in the owner's Editor and ran `script eval` to add coins and buy offers before opening the menu. The open scene was the house, so the session had loaded the owner's `house.json`; stopping Play Mode saved the changed coins, offer levels and bag into both `house.json` and `house.json.bak`.
+
+## Why it was bad
+
+The owner's own save changed without their knowledge, and the backup held the same change, so it could not be restored from the file beside it.
+
+## What to do instead
+
+1. Before entering Play Mode to look at something, set `Golden.Editor.HairSwitchMenu.HairInPlayMode = false` through `script eval`: with hair off, the session saves to memory only. Set it back to true after stopping Play Mode.
+2. Record the save file's checksum before and compare after, and report any change.
+3. Change session state in Play Mode only with the owner's go-ahead; a PlayMode test, which uses its own storage, is the place for state a check needs.
+
+# 40. A capture script that outlives Play Mode moves the scene itself
 
 ## Problem Statement
 

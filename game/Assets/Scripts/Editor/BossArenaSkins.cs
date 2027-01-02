@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace Golden.Editor
 {
     /// <summary>
-    /// Skins Goldie's barn (docs/specs/29-goldie-art.md section 3.1) over the arena that <see cref="BossArenaBuilder"/> builds:
+    /// Skins Goldie's barn (docs/specs/31-goldie-art.md section 3.1) over the arena that <see cref="BossArenaBuilder"/> builds:
     /// the Blender wall bays, gables, roof and trusses of art-source/barn/build.py tiled around the arena, the gray-box walls, gables,
     /// roof, rafters and flap left as colliders with no renderers; a straw floor; hay, lanterns, bowls and toys along the walls; and a
     /// shaft of sunlight through each gable window. Both arenas share it, whichever walls hold the entrance and the dog flap.
@@ -142,7 +142,7 @@ namespace Golden.Editor
             SkinBed(arena);
         }
 
-        /// <summary>The Blender dog bed over the gray-box oval (docs/specs/29-goldie-art.md section 3.2), its sherpa lining grown into fleece; the oval keeps its collider and the bed's station.</summary>
+        /// <summary>The Blender dog bed over the gray-box oval (docs/specs/31-goldie-art.md section 3.2), its sherpa lining grown into fleece; the oval keeps its collider and the bed's station.</summary>
         private static void SkinBed(Transform arena)
         {
             var bed = arena.Find("DogBed");
@@ -506,7 +506,7 @@ namespace Golden.Editor
             particles.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        /// <summary>A soft round puff of cloud with a ragged edge, for the storm's particles (docs/specs/29-goldie-art.md rule 3.4.3).</summary>
+        /// <summary>A soft round puff of cloud with a ragged edge, for the storm's particles (docs/specs/31-goldie-art.md rule 3.4.3).</summary>
         internal static Texture2D SoftPuff()
         {
             const string path = "Assets/Art/Textures/Fx/SoftPuff.png";

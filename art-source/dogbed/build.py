@@ -1,4 +1,4 @@
-"""Builds Goldie's dog bed (docs/specs/29-goldie-art.md section 3.2): the giant oval bolster bed at the arena's center,
+"""Builds Goldie's dog bed (docs/specs/31-goldie-art.md section 3.2): the giant oval bolster bed at the arena's center,
 8 by 6 m and 1.2 m high (docs/specs/27-final-boss.md rule 3.2.4), and its textures.
 
 Run: blender -b --factory-startup --python art-source/dogbed/build.py [-- --preview <png>]

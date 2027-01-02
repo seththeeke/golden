@@ -192,7 +192,7 @@ namespace Golden.Editor
             blocker.direction = 1;
             blocker.enabled = false;
 
-            // The Blender barn over the gray-box shell (docs/specs/29-goldie-art.md section 3.1).
+            // The Blender barn over the gray-box shell (docs/specs/31-goldie-art.md section 3.1).
             BossArenaSkins.Apply(arena, inward);
             return new BossArena(arena, entrance, passageReturn, passagePortal, exitPortal, gate, bed, blocker, inward);
         }
@@ -610,7 +610,7 @@ namespace Golden.Editor
                 spot.innerSpotAngle = 30f;
             }
 
-            // The fill hangs under the ridge and reaches every wall, warm as the hay (docs/specs/29-goldie-art.md rule 3.1.6).
+            // The fill hangs under the ridge and reaches every wall, warm as the hay (docs/specs/31-goldie-art.md rule 3.1.6).
             var fill = PlaygroundBuilder.Fixture(lights.transform, "Fill", Vector3.up * 12f);
             var fillLight = PlaygroundBuilder.AddLight(fill, Vector3.zero, LightType.Point, 48f, 140f, LightShadows.None);
             fillLight.color = new Color(1f, 0.82f, 0.6f);
@@ -733,7 +733,7 @@ namespace Golden.Editor
             var color = PlaygroundBuilder.Hex(0xFFFFFF);
             color.a = 1f;
             material.SetColor("_BaseColor", color);
-            // Soft puffs, tinted by each particle's color (docs/specs/29-goldie-art.md rule 3.4.3).
+            // Soft puffs, tinted by each particle's color (docs/specs/31-goldie-art.md rule 3.4.3).
             material.SetTexture("_BaseMap", BossArenaSkins.SoftPuff());
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);

@@ -117,8 +117,34 @@ namespace Golden.Runtime.Hair
 
             var targetHeight = shape == HairZoneShape.PILE ? Mathf.Max(MinPileTargetHeight, PileTargetHeightPerRadius * radius) : CarpetTargetHeight;
             _target = Child("Target", HairLayer, targetHeight, 0f);
+            TargetHeight = targetHeight;
             _blocker = Child("Blocker", HairBlockerLayer, BlockerHeight, -transform.position.y);
         }
+
+        /// <summary>
+        /// Raises a <c>PILE</c> zone's target to the peak of the heap drawn for it, when its <see cref="IHairHeapTop"/> stands higher
+        /// than the target; the target keeps its prism and its collider, and never shrinks (docs/specs/04-hair-world.md rule 3.6.2.1).
+        /// </summary>
+        internal void FitTargetToHeap()
+        {
+            Build();
+            if (shape != HairZoneShape.PILE || _target is not MeshCollider target || !TryGetComponent<IHairHeapTop>(out var heap))
+            {
+                return;
+            }
+
+            var height = heap.TopMeters - transform.position.y;
+            if (!(height > TargetHeight))
+            {
+                return;
+            }
+
+            TargetHeight = height;
+            target.sharedMesh = PrismMeshFactory.Create(radius, height, PrismSides);
+        }
+
+        /// <summary>The target's height above the zone's center, in meters.</summary>
+        internal float TargetHeight { get; private set; }
 
         private MeshCollider Child(string childName, int layer, float height, float localY)
         {

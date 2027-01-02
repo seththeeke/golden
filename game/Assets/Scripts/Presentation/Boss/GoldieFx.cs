@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// What Goldie throws around (docs/specs/29-goldie-art.md rule 3.3.5): dust at her feet, shockwaves when she barks and roars, fur
+    /// What Goldie throws around (docs/specs/31-goldie-art.md rule 3.3.5): dust at her feet, shockwaves when she barks and roars, fur
     /// shed as she runs and shakes, dirt and hair flung from her digging, hair puffs as she hurls, and sparkles when she gives up. Hair
     /// is the hair field's own chunks, so what she sheds is the fur the player collects; the rest are three particle systems in world space.
     /// </summary>

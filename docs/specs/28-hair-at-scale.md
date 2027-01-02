@@ -89,7 +89,7 @@ Draws the world's hair so that it looks like fur, gives way where it is taken, a
 |---|---|---|
 | Functional (PlayMode) | `HairVisualTests` | A full pile shows its model, covers its zone, holds no renderer and draws through the field with `Golden/HairShell` and `Golden/HairStrand`; half its hair shrinks its footprint by rule 3.4.4 and swaps its model; the heap falls as hair goes, never rising and never dropping more than 0.08 in a step; hair taken toward a pull bites the pile and sheds strands or chunks; strands in a bite are plucked while the rest hold; the north room's hair shows once a door into it opens; 209 piles draw in no more than 4 draws over 9; a cleared pile is not drawn |
 | Functional (PlayMode) | `DrapeTests` | Tufts leave from the side the tool pulls |
-| Functional (PlayMode) | `HouseHairTests` | The drift's heap stands at least 3 m tall; the Great Room's drapes grow strands and draw no cards |
+| Functional (PlayMode) | `HouseHairTests` | The west hall heap stands at least 4.5 m tall (`docs/specs/23-house-graybox.md` rule 3.21); the Great Room's drapes grow strands and draw no cards |
 
 ## 7. Legs
 

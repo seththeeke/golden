@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Golden.Presentation.Boss
 {
     /// <summary>
-    /// Goldie's skeleton (docs/specs/29-goldie-art.md rule 3.3.2): the parts of art-source/goldenretriever/goldie.py nested by their
+    /// Goldie's skeleton (docs/specs/31-goldie-art.md rule 3.3.2): the parts of art-source/goldenretriever/goldie.py nested by their
     /// <c>__</c> paths under the model, each joint's rest rotation kept, and a <see cref="Frame"/> of joint rotations and body offsets
     /// applied on top of the rest pose.
     /// </summary>
