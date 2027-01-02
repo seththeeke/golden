@@ -13,22 +13,23 @@ namespace Golden.Core.Tests.Boss
     {
         private static JObject V1() => SaveJson.Parse(SaveFixtures.ReadFixture("v1.json"));
 
-        private static JObject V2() => SaveJson.Parse(SaveFixtures.ReadFixture("v2.json"));
+        /// <summary>The current schema's fixture, which keeps schema 2's boss values.</summary>
+        private static JObject V2() => SaveJson.Parse(SaveFixtures.ReadFixture("v3.json"));
 
         private static SaveValidation Validate(JObject document) => SaveValidator.Validate(SaveJson.ToSaveData(document), SaveFixtures.Definition());
 
         [Test]
-        public void TheCurrentSchemaIsTwo()
+        public void TheCurrentSchemaIsThreeWhichKeepsTheBossValues()
         {
-            Assert.AreEqual(2, SaveMigrations.CurrentSchemaVersion);
-            Assert.AreEqual(2, SaveMapper.ToSave(SaveFixtures.PlayedState(), SaveFixtures.SavedAt).SchemaVersion);
+            Assert.AreEqual(3, SaveMigrations.CurrentSchemaVersion);
+            Assert.AreEqual(3, SaveMapper.ToSave(SaveFixtures.PlayedState(), SaveFixtures.SavedAt).SchemaVersion);
         }
 
         [Test]
         public void SchemaOneMigratesWithDefaults()
         {
             var migrated = SaveMigrations.Migrate(V1());
-            Assert.AreEqual(2, (int)migrated["schemaVersion"]!);
+            Assert.AreEqual(3, (int)migrated["schemaVersion"]!);
             Assert.AreEqual(0, (int)migrated["boss"]!["attempts"]!);
             Assert.AreEqual(false, (bool)migrated["boss"]!["campaignComplete"]!);
             Assert.AreEqual(0.0, (double)migrated["lifetime"]!["bossHairCollected"]!);

@@ -33,6 +33,7 @@ namespace Golden.Runtime.Tests.Root
             var persistence = ScriptableObject.CreateInstance<PersistenceConfig>();
             persistence.Configure(60);
             balance.ConfigurePersistence(persistence);
+            balance.ConfigureFinds(ScriptableObject.CreateInstance<FindsConfig>());
 
             var buyRoller = ScriptableObject.CreateInstance<EquipmentOfferConfig>();
             buyRoller.ConfigureCommon("lint-roller", "Lint Roller", "Rolls up hair from every pile under it.", "Utensils", 1, new[] { 1 });

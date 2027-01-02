@@ -48,5 +48,8 @@ namespace Golden.Core.Persistence
 
         /// <summary>Campaign totals.</summary>
         [JsonProperty("lifetime")] public LifetimeSave Lifetime { get; set; } = new();
+
+        /// <summary>The finds in the hair (docs/specs/31-hair-finds.md).</summary>
+        [JsonProperty("finds")] public FindsSave Finds { get; set; } = new();
     }
 }

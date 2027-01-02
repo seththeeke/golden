@@ -87,6 +87,13 @@ namespace Golden.Core.Economy
             return true;
         }
 
+        /// <summary>Adds the coins of a find picked up to the balance and to <c>Lifetime.CoinsEarned</c> (docs/specs/31-hair-finds.md rule 3.3.4); the caller publishes the events.</summary>
+        internal void AddFound(decimal coins)
+        {
+            _state.Wallet.BalanceCoins += coins;
+            _state.Lifetime.CoinsEarned += coins;
+        }
+
         /// <summary>Adds a non-negative amount rounded down to 0.01.</summary>
         public void DevAddCoins(decimal amount) => SetBalance(BalanceCoins + Cents(amount));
 

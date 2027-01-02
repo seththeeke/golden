@@ -109,6 +109,43 @@ namespace Golden.Core.Persistence
                     writer.WriteValue(bossHair);
                 }
 
+                writer.WritePropertyName("coinsFound");
+                writer.WriteValue(data.Lifetime.CoinsFound);
+                writer.WritePropertyName("findsCollected");
+                writer.WriteValue(data.Lifetime.FindsCollected);
+                writer.WriteEndObject();
+
+                writer.WritePropertyName("finds");
+                writer.WriteStartObject();
+                writer.WritePropertyName("progressHair");
+                writer.WriteValue(data.Finds.ProgressHair);
+                writer.WritePropertyName("firstCoinProgressHair");
+                writer.WriteValue(data.Finds.FirstCoinProgressHair);
+                writer.WritePropertyName("firstCoinGiven");
+                writer.WriteValue(data.Finds.FirstCoinGiven);
+                writer.WritePropertyName("nextId");
+                writer.WriteValue(data.Finds.NextId);
+                writer.WritePropertyName("pending");
+                writer.WriteStartArray();
+                foreach (var find in data.Finds.Pending)
+                {
+                    writer.WriteStartObject();
+                    writer.WritePropertyName("id");
+                    writer.WriteValue(find.Id);
+                    writer.WritePropertyName("kind");
+                    writer.WriteValue(find.Kind);
+                    writer.WritePropertyName("zone");
+                    writer.WriteValue(find.Zone);
+                    writer.WritePropertyName("x");
+                    writer.WriteValue(find.X);
+                    writer.WritePropertyName("y");
+                    writer.WriteValue(find.Y);
+                    writer.WritePropertyName("z");
+                    writer.WriteValue(find.Z);
+                    writer.WriteEndObject();
+                }
+
+                writer.WriteEndArray();
                 writer.WriteEndObject();
 
                 writer.WriteEndObject();
@@ -155,6 +192,7 @@ namespace Golden.Core.Persistence
             var container = Object(document, "container");
             var lifetime = Object(document, "lifetime");
             var boss = Object(document, "boss");
+            var finds = Object(document, "finds");
             return new SaveData
             {
                 SchemaVersion = Int(document, "schemaVersion"),
@@ -194,8 +232,40 @@ namespace Golden.Core.Persistence
                     CoinsSpent = Decimal(lifetime, "lifetime.coinsSpent"),
                     Deposits = Int(lifetime, "lifetime.deposits"),
                     BossHairCollected = Optional(lifetime, "lifetime.bossHairCollected", ParseDouble),
+                    CoinsFound = Decimal(lifetime, "lifetime.coinsFound"),
+                    FindsCollected = Int(lifetime, "lifetime.findsCollected"),
+                },
+                Finds = new FindsSave
+                {
+                    ProgressHair = Double(finds, "finds.progressHair"),
+                    FirstCoinProgressHair = Double(finds, "finds.firstCoinProgressHair"),
+                    FirstCoinGiven = Bool(finds, "finds.firstCoinGiven"),
+                    NextId = Int(finds, "finds.nextId"),
+                    Pending = Pending(finds),
                 },
             };
+        }
+
+        /// <summary>The finds waiting on the floor; each needs every field of <see cref="FindSave"/>.</summary>
+        private static List<FindSave> Pending(JObject finds)
+        {
+            var array = Required(finds, "finds.pending") as JArray ?? throw WrongType("finds.pending", "an array");
+            var result = new List<FindSave>();
+            foreach (var item in array)
+            {
+                var find = item as JObject ?? throw WrongType("finds.pending", "an array of objects");
+                result.Add(new FindSave
+                {
+                    Id = Int(find, "finds.pending.id"),
+                    Kind = String(find, "finds.pending.kind"),
+                    Zone = String(find, "finds.pending.zone"),
+                    X = Double(find, "finds.pending.x"),
+                    Y = Double(find, "finds.pending.y"),
+                    Z = Double(find, "finds.pending.z"),
+                });
+            }
+
+            return result;
         }
 
         private static string FormatDate(DateTimeOffset value) => value.ToUniversalTime().ToString(DateFormat, CultureInfo.InvariantCulture);

@@ -20,5 +20,11 @@ namespace Golden.Core.State
 
         /// <summary>Number of deposits.</summary>
         public int Deposits { get; internal set; }
+
+        /// <summary>Coins added by finds picked up (docs/specs/31-hair-finds.md rule 3.3.4).</summary>
+        public decimal CoinsFound { get; internal set; }
+
+        /// <summary>Finds picked up.</summary>
+        public int FindsCollected { get; internal set; }
     }
 }

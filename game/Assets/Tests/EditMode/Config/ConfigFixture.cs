@@ -41,6 +41,8 @@ namespace Golden.Config.Tests
             var persistence = Create<PersistenceConfig>(created, "PlaygroundPersistence");
             persistence.Configure(60);
             balance.ConfigurePersistence(persistence);
+            var finds = Create<FindsConfig>(created, "PlaygroundFinds");
+            balance.ConfigureFinds(finds);
             balance.ConfigureMarket(PlaygroundOffers(roller, sack, created));
         }
 

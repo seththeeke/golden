@@ -32,6 +32,7 @@ namespace Golden.Core.State
             CreatedAtUtc = createdAtUtc;
             Lifetime = new LifetimeStats();
             Boss = new BossState();
+            Finds = new Golden.Core.Finds.FindsState();
             _offerLevels = offerLevels;
             _openDoors = openDoors;
         }
@@ -65,6 +66,9 @@ namespace Golden.Core.State
 
         /// <summary>The final battle's attempts and the campaign's completion (docs/specs/27-final-boss.md rule 3.10).</summary>
         public BossState Boss { get; }
+
+        /// <summary>The finds in the hair: roll progress, the first coin and the finds waiting on the floor.</summary>
+        public Golden.Core.Finds.FindsState Finds { get; }
 
         /// <summary>Each market offer's level, by id: the number of times it was bought.</summary>
         public IReadOnlyDictionary<CatalogItemId, int> OfferLevels => _offerLevels;

@@ -63,8 +63,8 @@ Builds finds: coins and coin bundles hidden in the hair. Level hair that a tool 
 1. `FindSpawner` reacts to `FindSpawned` in the same frame. The launch point is above the zone's center at the heap's drawn peak (`IHairHeapTop.TopMeters`), or 0.3 m above the center when the zone draws no heap.
 2. The landing direction is horizontal from the zone's center toward the player's feet, turned by a random angle within `LandingSpreadDegrees` (30) either way. With the player at the center, the direction is +Z.
 3. The landing distance is `zone radius + LandingMarginMeters` (0.6) from the center, or the player's horizontal distance from the center when that is smaller and at least the zone radius.
-4. A sphere cast of radius 0.1 m from 0.4 m above the center to 0.4 m above the landing point, against layers `Environment` and `Furniture`, stops the landing 0.2 m before the first hit.
-5. A ray down from 2 m above the landing point against `Environment` and `Furniture` sets its height: the find rests on the hit point. With no hit it rests at the zone center's height.
+4. A sphere cast of radius 0.1 m from 0.4 m above the center to 0.4 m above the landing point, against layers `Environment` (6) and `Station` (7), where walls and furniture colliders lie, stops the landing 0.2 m before the first hit.
+5. A ray down from 2 m above the landing point against the same layers sets its height: the find rests on the hit point. With no hit it rests at the zone center's height.
 6. The spawner calls `Land(id, position)` with the resting point.
 
 ### 3.5 Pickup
@@ -174,7 +174,8 @@ public sealed class FindSave
 | `LifetimeStats`, `LifetimeSave` | Add `CoinsFound: decimal` (`coinsFound`) and `FindsCollected: int` (`findsCollected`) |
 | `SaveData` | Adds `[JsonProperty("finds")] public FindsSave Finds` |
 | `SaveMigrations` | `CurrentSchemaVersion` 3; `MigrationV2ToV3` adds an empty `finds` with `nextId` 1 and `coinsFound` 0 and `findsCollected` 0 to `lifetime` |
-| `SaveValidator` | Rejects a pending find with an unknown kind, a zone not in the level, a non-finite coordinate, an id at or above `nextId`, or a duplicate id; rejects negative or non-finite progress |
+| `SaveJson` | Writes and reads `finds` after `lifetime`, and `coinsFound` and `findsCollected` at the end of `lifetime`; each is required, as every other field is |
+| `SaveValidator` | Repairs finds and never rejects a save for them, because a room's layout may drop the zone a find came from: progress that is negative or not finite becomes 0; a find with an unknown kind, a zone not in the level, a coordinate that is not finite, an id below 1 or an id seen before is dropped; `nextId` rises above every id kept; missing finds become none; negative `coinsFound` and `findsCollected` become 0. Each repair adds a line to the fix log |
 | `ConfigValidator` | `HairPerRoll`, `FirstCoinHair`, `PopSeconds` and `MagnetMeters` finite and above 0; each chance in `[0, 1]` and their sum at most 1; values above 0 and multiples of 0.01 |
 | `TestDefinitions` | `Finds()` is `(50, 0.04, 0.01, 1m, 10m, 30, 0.9, 1.5)`; `Game()` holds it |
 
@@ -275,7 +276,7 @@ The root `Finds` in `Playground.unity` and `House.unity` holds `FindSpawner`, `F
 | Unit (EditMode) | `FindRollTests` | 49 hair rolls nothing and 50 rolls once; 120 hair in one call rolls twice and keeps 20; below 0.01 gives a bundle, below 0.05 a coin, at 0.05 nothing; 0, negative, NaN and infinite amounts do nothing; `DevClear` and boss hair never roll; a tool's use and a black hole both roll |
 | Unit (EditMode) | `FirstCoinTests` | A new game spawns one coin at 30 hair and never again; the first coin and a roll in the same call both spawn; a schema 2 save gets its first coin after 30 more hair |
 | Unit (EditMode) | `FindCollectTests` | Collecting a coin adds 1 and a bundle 10 to the balance, `CoinsEarned` and `CoinsFound`, and 1 to `FindsCollected`; publishes `FindCollected` then `BalanceChanged`; a second collect returns false; paused returns false; ids count up from 1; `Land` moves a pending find and ignores an unknown id; `DevSpawn` throws for an unknown zone |
-| Unit (EditMode) | `FindsSaveTests` | Pending finds, progress and the first coin round-trip; schema 2 migrates to 3; each rejected case of `SaveValidator` |
+| Unit (EditMode) | `FindsSaveTests` | Pending finds, progress, the first coin and the lifetime counts round-trip; schema 2 migrates to 3 with no finds and gets its first coin after 30 more hair; each repair of `SaveValidator`; the committed fixture `Fixtures/Saves/v3.json` is the serialized played state, and v1 and v2 both migrate to it |
 | Unit (EditMode) | `FindsConfigTests` | The playground asset builds `TestDefinitions.Finds()`; each rejected case of `ConfigValidator`; a missing `finds` is a problem |
 | Functional (PlayMode) | `FindPlayTests` | In the playground, 30 hair from a pile pops one coin that lands outside the pile's blocker, on the floor, between the pile and the player; walking within 1.5 m collects it and adds 1 coin; a find is not picked up during its pop; a pending find reloads where it landed; a find landing toward a wall stops before it |
 | Functional (PlayMode) | `FindArtTests` | Both prefabs show their model, not the fallback; each model keeps its triangle and material budget; a coin rests with its bottom edge on the floor |
@@ -285,7 +286,7 @@ The root `Finds` in `Playground.unity` and `House.unity` holds `FindSpawner`, `F
 ### FIND-1: The find rule
 
 1. Requires: `ECO-1`, `SAVE-3`, `TOOL-5`, `BOSS-1`.
-2. Build: section 4.1 and 4.2, rules 3.1 to 3.3, `PlaygroundFinds.asset` assigned to both balance profiles.
+2. Build: section 4.1 and 4.2, rules 3.1 to 3.3, `PlaygroundFinds.asset` assigned to both balance profiles, the schema 3 fixture, and the earlier save tests moved to schema 3.
 3. Tests: `FindRollTests`, `FirstCoinTests`, `FindCollectTests`, `FindsSaveTests`, `FindsConfigTests`.
 4. Done when: every gate passes; `Golden.Core` coverage stays at 90% or more per file.
 5. Playground check: None.
@@ -308,4 +309,4 @@ The root `Finds` in `Playground.unity` and `House.unity` holds `FindSpawner`, `F
 
 ## Appendix: Implementation Progress
 
-None yet.
+1. 2027-01-01, FIND-1: `FindSystem`, `Find`, `FindsState`, `FindsDefinition`, `FindKind`, `FindSpawned` and `FindCollected` in `Scripts/Core/Finds`; `CollectionSystem` and `BlackHoleSystem` report each level `Remove` to `Progress`, so `DevClear` and boss hair never roll. `EconomySystem.AddFound`, `LifetimeStats.CoinsFound` and `FindsCollected`. Save schema 3: `SaveJson` writes and reads `finds` and the two lifetime counts, `MigrationV2ToV3` adds them, and `SaveValidator` repairs finds instead of rejecting the save. `FindsConfig` and `Config/Playground/PlaygroundFinds.asset`, shared by both balance profiles. The save tests that named schema 2 moved to 3, with the new fixture `Fixtures/Saves/v3.json`. Batch verify: EditMode 1,085 of 1,085, coverage lowest 96.43%, PlayMode 512 of 512, build and smoke pass.

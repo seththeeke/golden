@@ -5,6 +5,7 @@ using Golden.Core.Boss;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
+using Golden.Core.Finds;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.State;
@@ -30,15 +31,17 @@ namespace Golden.Core.Collection
         private readonly List<BlackHole> _collapsed = new List<BlackHole>();
         private readonly List<ZoneId> _bossCandidates = new List<ZoneId>();
         private readonly BossHair? _bossHair;
+        private readonly FindSystem? _finds;
         private int _nextId = 1;
         private double _lastRadius;
         private double _lastRate;
         private double _lastLifetime;
 
         /// <summary>Creates the system with no bodies; bodies also pull from <paramref name="bossHair"/>'s piles, which bank nothing (docs/specs/27-final-boss.md rules 3.3.3 and 3.3.4).</summary>
-        public BlackHoleSystem(GameState state, HairWorld hair, Loadout loadout, StatSheet stats, EconomySystem economy, IGameEvents events, Func<bool> isPaused, BossHair? bossHair = null)
+        public BlackHoleSystem(GameState state, HairWorld hair, Loadout loadout, StatSheet stats, EconomySystem economy, IGameEvents events, Func<bool> isPaused, BossHair? bossHair = null, FindSystem? finds = null)
         {
             _bossHair = bossHair;
+            _finds = finds;
             _state = state;
             _hair = hair;
             _loadout = loadout;
@@ -207,7 +210,9 @@ namespace Golden.Core.Collection
                 {
                     if (level)
                     {
-                        removed += _hair.Remove(zone, share);
+                        var taken = _hair.Remove(zone, share);
+                        _finds?.Progress(zone, taken);
+                        removed += taken;
                     }
                     else
                     {

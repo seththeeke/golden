@@ -17,6 +17,7 @@ namespace Golden.Config
         [SerializeField] private MarketOfferConfig[] market = Array.Empty<MarketOfferConfig>();
         [SerializeField] private int devMarketPriceCoins = 1;
         [SerializeField] private PersistenceConfig? persistence;
+        [SerializeField] private FindsConfig? finds;
 
         /// <summary>The player's values.</summary>
         public PlayerConfig? Player => player;
@@ -68,6 +69,15 @@ namespace Golden.Config
         internal void ConfigurePersistence(PersistenceConfig? persistenceConfig)
         {
             persistence = persistenceConfig;
+        }
+
+        /// <summary>The finds in the hair.</summary>
+        public FindsConfig? Finds => finds;
+
+        /// <summary>Sets the finds reference; for tests and asset builders.</summary>
+        internal void ConfigureFinds(FindsConfig? findsConfig)
+        {
+            finds = findsConfig;
         }
 
         /// <summary>Sets the economy; for tests and asset builders.</summary>

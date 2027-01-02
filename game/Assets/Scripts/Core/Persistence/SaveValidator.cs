@@ -170,6 +170,20 @@ namespace Golden.Core.Persistence
                 bossHair = 0;
             }
 
+            var finds = RepairFinds(data.Finds, level, log);
+            var coinsFound = data.Lifetime.CoinsFound;
+            if (coinsFound < 0)
+            {
+                log.Add($"Replaced negative lifetime.coinsFound {coinsFound} with 0");
+                coinsFound = 0;
+            }
+
+            var findsCollected = Math.Max(0, data.Lifetime.FindsCollected);
+            if (findsCollected != data.Lifetime.FindsCollected)
+            {
+                log.Add($"Replaced negative lifetime.findsCollected {data.Lifetime.FindsCollected} with 0");
+            }
+
             owned.Sort(string.CompareOrdinal);
             openDoors.Sort(string.CompareOrdinal);
             var fixedData = new SaveData
@@ -195,10 +209,78 @@ namespace Golden.Core.Persistence
                     CoinsSpent = data.Lifetime.CoinsSpent,
                     Deposits = data.Lifetime.Deposits,
                     BossHairCollected = bossHair,
+                    CoinsFound = coinsFound,
+                    FindsCollected = findsCollected,
                 },
+                Finds = finds,
             };
             return new SaveValidation(true, Array.Empty<string>(), log, fixedData);
         }
+
+        /// <summary>
+        /// Repairs the saved finds rather than rejecting the save, because a room's layout may drop the zone a find came from
+        /// (docs/specs/31-hair-finds.md rule 3.3.5): progress that is negative or not finite becomes 0; a find with an unknown kind,
+        /// an unknown zone, a coordinate that is not finite, an id below 1 or an id seen before is dropped; <c>nextId</c> rises above every id kept.
+        /// </summary>
+        private static FindsSave RepairFinds(FindsSave? saved, LevelDefinition level, List<string> log)
+        {
+            if (saved == null)
+            {
+                log.Add("Replaced missing finds with none");
+                return new FindsSave();
+            }
+
+            var repaired = new FindsSave
+            {
+                ProgressHair = Progress(saved.ProgressHair, "finds.progressHair", log),
+                FirstCoinProgressHair = Progress(saved.FirstCoinProgressHair, "finds.firstCoinProgressHair", log),
+                FirstCoinGiven = saved.FirstCoinGiven,
+            };
+            var ids = new HashSet<int>();
+            var nextId = 1;
+            foreach (var find in saved.Pending ?? new List<FindSave>())
+            {
+                if (find == null)
+                {
+                    log.Add("Dropped an empty find");
+                    continue;
+                }
+
+                var known = Enum.TryParse<Golden.Core.Finds.FindKind>(find.Kind, false, out var kind) && Enum.IsDefined(typeof(Golden.Core.Finds.FindKind), kind)
+                    && !int.TryParse(find.Kind, out _);
+                var zone = IdFormat.IsValid(find.Zone) && level.Zones.Contains(new ZoneId(find.Zone));
+                var finite = Finite(find.X) && Finite(find.Y) && Finite(find.Z);
+                if (!known || !zone || !finite || find.Id < 1 || !ids.Add(find.Id))
+                {
+                    log.Add($"Dropped find {find.Id}");
+                    continue;
+                }
+
+                repaired.Pending.Add(new FindSave { Id = find.Id, Kind = kind.ToString(), Zone = find.Zone, X = find.X, Y = find.Y, Z = find.Z });
+                nextId = Math.Max(nextId, find.Id + 1);
+            }
+
+            repaired.NextId = Math.Max(nextId, saved.NextId);
+            if (repaired.NextId != saved.NextId)
+            {
+                log.Add($"Raised finds.nextId from {saved.NextId} to {repaired.NextId}");
+            }
+
+            return repaired;
+        }
+
+        private static double Progress(double value, string path, List<string> log)
+        {
+            if (value >= 0 && !double.IsInfinity(value))
+            {
+                return value;
+            }
+
+            log.Add($"Replaced {path} {Format(value)} with 0");
+            return 0;
+        }
+
+        private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
         private static List<string> Problems(SaveData data, GameDefinition definition)
         {

@@ -22,5 +22,11 @@ namespace Golden.Core.Persistence
 
         /// <summary>Boss hair taken from the final battle's piles; null when the document has none, which the validator repairs to 0.</summary>
         [JsonProperty("bossHairCollected")] public double? BossHairCollected { get; set; }
+
+        /// <summary>Coins added by finds picked up.</summary>
+        [JsonProperty("coinsFound")] public decimal CoinsFound { get; set; }
+
+        /// <summary>Finds picked up.</summary>
+        [JsonProperty("findsCollected")] public int FindsCollected { get; set; }
     }
 }

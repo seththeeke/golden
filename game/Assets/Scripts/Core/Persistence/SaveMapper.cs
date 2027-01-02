@@ -5,6 +5,7 @@ using Golden.Core.Containers;
 using Golden.Core.Definitions;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
+using Golden.Core.Finds;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.State;
@@ -38,6 +39,24 @@ namespace Golden.Core.Persistence
                     CoinsSpent = state.Lifetime.CoinsSpent,
                     Deposits = state.Lifetime.Deposits,
                     BossHairCollected = state.Lifetime.BossHairCollected,
+                    CoinsFound = state.Lifetime.CoinsFound,
+                    FindsCollected = state.Lifetime.FindsCollected,
+                },
+                Finds = new FindsSave
+                {
+                    ProgressHair = state.Finds.ProgressHair,
+                    FirstCoinProgressHair = state.Finds.FirstCoinProgressHair,
+                    FirstCoinGiven = state.Finds.FirstCoinGiven,
+                    NextId = state.Finds.NextId,
+                    Pending = state.Finds.Pending.Select(find => new FindSave
+                    {
+                        Id = find.Id,
+                        Kind = find.Kind.ToString(),
+                        Zone = find.ZoneId.Value,
+                        X = find.Position.X,
+                        Y = find.Position.Y,
+                        Z = find.Position.Z,
+                    }).ToList(),
                 },
             };
             foreach (var pair in state.OfferLevels)
@@ -79,6 +98,21 @@ namespace Golden.Core.Persistence
             state.Lifetime.BossHairCollected = validData.Lifetime.BossHairCollected ?? 0;
             state.Boss.Attempts = validData.Boss.Attempts ?? 0;
             state.Boss.CampaignComplete = validData.Boss.CampaignComplete;
+            state.Lifetime.CoinsFound = validData.Lifetime.CoinsFound;
+            state.Lifetime.FindsCollected = validData.Lifetime.FindsCollected;
+            var finds = state.Finds;
+            finds.ProgressHair = validData.Finds.ProgressHair;
+            finds.FirstCoinProgressHair = validData.Finds.FirstCoinProgressHair;
+            finds.FirstCoinGiven = validData.Finds.FirstCoinGiven;
+            finds.NextId = validData.Finds.NextId;
+            foreach (var saved in validData.Finds.Pending)
+            {
+                var kind = (FindKind)Enum.Parse(typeof(FindKind), saved.Kind, false);
+                var value = kind == FindKind.BUNDLE ? definition.Finds.BundleValue : definition.Finds.CoinValue;
+                var position = new System.Numerics.Vector3((float)saved.X, (float)saved.Y, (float)saved.Z);
+                finds.MutablePending.Add(new Find(saved.Id, kind, value, new ZoneId(saved.Zone), position));
+            }
+
             return state;
         }
 

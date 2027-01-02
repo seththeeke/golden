@@ -5,6 +5,7 @@ using Golden.Core.Collection;
 using Golden.Core.Containers;
 using Golden.Core.Doors;
 using Golden.Core.Economy;
+using Golden.Core.Finds;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
 using Golden.Core.Hair;
@@ -33,8 +34,9 @@ namespace Golden.Core.Session
             Loadout = new Loadout(definition, state, Events);
             Container = new ContainerSystem(definition, state, Events);
             Economy = new EconomySystem(definition, state, Container, Events);
-            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused, Economy, BossHair);
-            BlackHoles = new BlackHoleSystem(state, Hair, Loadout, Stats, Economy, Events, () => Paused, BossHair);
+            Finds = new FindSystem(definition, state, Economy, services.Random, Events, () => Paused);
+            Collection = new CollectionSystem(state, Hair, Container, Loadout, Stats, Events, () => Paused, Economy, BossHair, Finds);
+            BlackHoles = new BlackHoleSystem(state, Hair, Loadout, Stats, Economy, Events, () => Paused, BossHair, Finds);
             Market = new MarketSystem(definition, state, Economy, Loadout, Container, Stats, Events);
             Saves = new SaveSystem(definition, state, services, Events);
         }
@@ -77,6 +79,9 @@ namespace Golden.Core.Session
 
         /// <summary>The wallet and depositing.</summary>
         public EconomySystem Economy { get; }
+
+        /// <summary>Finds in the hair (docs/specs/31-hair-finds.md).</summary>
+        public FindSystem Finds { get; }
 
         /// <summary>Offer levels and purchases; every offer is attached when the session is built.</summary>
         public MarketSystem Market { get; }

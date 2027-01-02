@@ -391,7 +391,7 @@ namespace Golden.Core.Tests.Scenarios
         [TestCase("wallet.balanceCoins", "<", "2.5")]
         [TestCase("container.contentsHair", "==", "0")]
         [TestCase("zones.zone-b", "==", "200")]
-        [TestCase("schemaVersion", "==", "2")]
+        [TestCase("schemaVersion", "==", "3")]
         [TestCase("loadout.equipped", "==", "\"tweezers\"")]
         [TestCase("container.containerId", "==", "\"small-bag\"")]
         [TestCase("wallet.balanceCoins", "==", "\"2\"")]
@@ -433,7 +433,7 @@ namespace Golden.Core.Tests.Scenarios
         [Test]
         public void MeasureRateRecordsOnlyTheNextCollectionStep()
         {
-            var runner = Passes(Target("zone-b"), Measure("first"), Expect("schemaVersion", "==", "2"), Click(2), Click(2));
+            var runner = Passes(Target("zone-b"), Measure("first"), Expect("schemaVersion", "==", "3"), Click(2), Click(2));
             Assert.AreEqual(1, runner.Rates.Count);
             Assert.AreEqual(7.5, runner.Rates["first"], 1e-6);
         }

@@ -8,23 +8,30 @@ namespace Golden.Core.Tests.Persistence
 {
     public sealed class SaveMigrationTests
     {
-        private JObject Fixture() => SaveJson.Parse(SaveFixtures.ReadFixture("v2.json"));
+        private JObject Fixture() => SaveJson.Parse(SaveFixtures.ReadFixture("v3.json"));
 
         private JObject FixtureV1() => SaveJson.Parse(SaveFixtures.ReadFixture("v1.json"));
 
         [Test]
-        public void V1MigratesToTheV2Fixture()
+        public void V1MigratesToTheV3Fixture()
         {
             var after = SaveMigrations.Migrate(FixtureV1());
-            Assert.IsTrue(JToken.DeepEquals(SaveJson.Parse(SaveFixtures.ReadFixture("v2.json")), after), after.ToString());
-            Assert.AreEqual(2, SaveMigrations.CurrentSchemaVersion);
+            Assert.IsTrue(JToken.DeepEquals(SaveJson.Parse(SaveFixtures.ReadFixture("v3.json")), after), after.ToString());
+            Assert.AreEqual(3, SaveMigrations.CurrentSchemaVersion);
         }
 
         [Test]
-        public void V2MigratesToItself()
+        public void V2MigratesToTheV3Fixture()
         {
-            var before = SaveJson.Parse(SaveFixtures.ReadFixture("v2.json"));
             var after = SaveMigrations.Migrate(SaveJson.Parse(SaveFixtures.ReadFixture("v2.json")));
+            Assert.IsTrue(JToken.DeepEquals(SaveJson.Parse(SaveFixtures.ReadFixture("v3.json")), after), after.ToString());
+        }
+
+        [Test]
+        public void V3MigratesToItself()
+        {
+            var before = SaveJson.Parse(SaveFixtures.ReadFixture("v3.json"));
+            var after = SaveMigrations.Migrate(SaveJson.Parse(SaveFixtures.ReadFixture("v3.json")));
             Assert.IsTrue(JToken.DeepEquals(before, after));
         }
 
@@ -59,7 +66,7 @@ namespace Golden.Core.Tests.Persistence
 
         [TestCase("0")]
         [TestCase("-1")]
-        [TestCase("3")]
+        [TestCase("4")]
         [TestCase("99999999999999999999999999")]
         public void UnsupportedVersionThrows(string version)
         {

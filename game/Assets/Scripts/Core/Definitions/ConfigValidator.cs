@@ -27,6 +27,7 @@ namespace Golden.Core.Definitions
             ValidateEquipment(definition, problems);
             ValidateContainers(definition, problems);
             ValidateEconomy(definition.Economy, problems);
+            ValidateFinds(definition.Finds, problems);
             ValidateMarket(definition, problems);
             ValidateDoors(definition.Level, problems);
             if (definition.Level.Boss is BossDefinition boss)
@@ -391,6 +392,40 @@ namespace Golden.Core.Definitions
             if (string.IsNullOrWhiteSpace(economy.CurrencyName))
             {
                 problems.Add(new ConfigProblem("Economy.CurrencyName", "is empty"));
+            }
+        }
+
+        /// <summary>docs/specs/31-hair-finds.md section 4.1.</summary>
+        private static void ValidateFinds(Golden.Core.Finds.FindsDefinition finds, List<ConfigProblem> problems)
+        {
+            PositiveAt(problems, "Finds.HairPerRoll", finds.HairPerRoll);
+            PositiveAt(problems, "Finds.FirstCoinHair", finds.FirstCoinHair);
+            PositiveAt(problems, "Finds.PopSeconds", finds.PopSeconds);
+            PositiveAt(problems, "Finds.MagnetMeters", finds.MagnetMeters);
+            Chance(problems, "Finds.CoinChance", finds.CoinChance);
+            Chance(problems, "Finds.BundleChance", finds.BundleChance);
+            if (finds.CoinChance + finds.BundleChance > 1)
+            {
+                problems.Add(new ConfigProblem("Finds", "CoinChance and BundleChance must sum to at most 1"));
+            }
+
+            FindValue(problems, "Finds.CoinValue", finds.CoinValue);
+            FindValue(problems, "Finds.BundleValue", finds.BundleValue);
+        }
+
+        private static void Chance(List<ConfigProblem> problems, string path, double chance)
+        {
+            if (!(chance >= 0 && chance <= 1))
+            {
+                problems.Add(new ConfigProblem(path, "must be from 0 to 1"));
+            }
+        }
+
+        private static void FindValue(List<ConfigProblem> problems, string path, decimal value)
+        {
+            if (value <= 0 || decimal.Floor(value * 100) != value * 100)
+            {
+                problems.Add(new ConfigProblem(path, "must be above 0 and a multiple of 0.01"));
             }
         }
 

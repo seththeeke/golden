@@ -5,6 +5,7 @@ using Golden.Core.Containers;
 using Golden.Core.Economy;
 using Golden.Core.Equipment;
 using Golden.Core.Events;
+using Golden.Core.Finds;
 using Golden.Core.Hair;
 using Golden.Core.Ids;
 using Golden.Core.State;
@@ -24,6 +25,7 @@ namespace Golden.Core.Collection
         private readonly Func<bool> _isPaused;
         private readonly EconomySystem? _bank;
         private readonly BossHair? _bossHair;
+        private readonly FindSystem? _finds;
         private readonly List<ZoneId> _candidates = new List<ZoneId>();
         private readonly List<ZoneId> _touched = new List<ZoneId>();
         private readonly List<ZoneId> _bossCandidates = new List<ZoneId>();
@@ -32,10 +34,11 @@ namespace Golden.Core.Collection
         private bool _holdActivated;
 
         /// <summary>Creates the system; it clears the cooldown and hold state when the equipped tool changes. <paramref name="bank"/> pays for a banking tool's hair (docs/specs/16-equipment-tiers.md rule 3.2.5); <paramref name="bossHair"/> holds the final battle's piles.</summary>
-        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused, EconomySystem? bank = null, BossHair? bossHair = null)
+        public CollectionSystem(GameState state, HairWorld hair, ContainerSystem container, Loadout loadout, StatSheet stats, IGameEvents events, Func<bool> isPaused, EconomySystem? bank = null, BossHair? bossHair = null, FindSystem? finds = null)
         {
             _bank = bank;
             _bossHair = bossHair;
+            _finds = finds;
             _state = state;
             _hair = hair;
             _container = container;
@@ -238,7 +241,7 @@ namespace Golden.Core.Collection
                         }
                         else
                         {
-                            removed += _hair.Remove(zone, share);
+                            removed += Take(zone, share);
                         }
 
                         _touched.Add(zone);
@@ -253,7 +256,7 @@ namespace Golden.Core.Collection
                     var share = actual * _hair.Remaining(zone) / available;
                     if (share > 0)
                     {
-                        removed += _hair.Remove(zone, share);
+                        removed += Take(zone, share);
                         _touched.Add(zone);
                     }
                 }
@@ -282,7 +285,7 @@ namespace Golden.Core.Collection
             var removed = 0.0;
             foreach (var zone in _candidates)
             {
-                removed += IsBoss(zone) ? _bossHair!.Remove(zone, _bossHair.Remaining(zone)) : _hair.Remove(zone, _hair.Remaining(zone));
+                removed += IsBoss(zone) ? _bossHair!.Remove(zone, _bossHair.Remaining(zone)) : Take(zone, _hair.Remaining(zone));
                 _touched.Add(zone);
             }
 
@@ -290,6 +293,14 @@ namespace Golden.Core.Collection
         }
 
         /// <summary>True for a boss pile, and for an id that is neither a level zone nor a standing pile: a pile already cleared.</summary>
+        /// <summary>Removes level hair and counts it toward finds (docs/specs/31-hair-finds.md rule 3.1.1).</summary>
+        private double Take(ZoneId zone, double amount)
+        {
+            var taken = _hair.Remove(zone, amount);
+            _finds?.Progress(zone, taken);
+            return taken;
+        }
+
         private bool IsBoss(ZoneId zone) => _bossHair != null && (_bossHair.Contains(zone) || !_state.Zones.ContainsKey(zone));
 
         private double Remaining(ZoneId zone) => IsBoss(zone) ? _bossHair!.Remaining(zone) : _hair.Remaining(zone);
